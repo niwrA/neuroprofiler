@@ -1,15 +1,16 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { RESEARCH_QUESTIONS } from './domain/hypotheses.js' // EXPLANATORY_MODEL_V3
 import { evidenceOverview, CONSTRUCT_REGISTRY } from './domain/validation.js' // SCIENTIFIC_VALIDATION_V5
 import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary } from './domain/research-protocol.js' // RESEARCH_PROTOCOL_V6
 import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
-import { recordedResponseLabel } from './domain/pilot-response.js'
-import { FACET_TOPICS, CONDITION_FIELDS } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
-import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
+import { ACTIVITY_OPTIONS } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
+import MomentObservation from './components/MomentObservation.vue'
+import FacetObservation from './components/FacetObservation.vue'
+import FocusedObservation from './components/FocusedObservation.vue'
 import { createWorkspaceCapabilities, readDashboard } from './application/workspace-capabilities.js'
 import { defaultDashboardPreferences } from './experience/dashboard-composition.js'
 import { contextIntakeFields, contextQuestionStats, contexts, defaults, groups, questions, stats } from './data'
@@ -158,90 +159,7 @@ function openResearch(mode='plans'){
   researchMode.value=mode
   go('research')
 }
-const dynamicFields=DYNAMIC_FIELDS
 const dynamicActivities=ACTIVITY_OPTIONS
-const dynamicFieldId=ref('energy')
-const dynamicSecondId=ref('effort')
-const dynamicContextFilter=ref('all')
-const emptyDynamicDraft=()=>({contextId:'self',activity:'unknown',answers:{},note:'',consent:false})
-const dynamicDraft=reactive(emptyDynamicDraft())
-const dynamicError=ref('')
-const dynamicTimeline=computed(()=>executeCapability('observation.series',{fieldId:dynamicFieldId.value,contextId:dynamicContextFilter.value}))
-const dynamicTransitions=computed(()=>executeCapability('observation.transitions',{fieldId:dynamicFieldId.value,contextId:dynamicContextFilter.value}))
-const dynamicPairs=computed(()=>dynamicFieldId.value===dynamicSecondId.value?null:executeCapability('observation.coincidence',{first:dynamicFieldId.value,second:dynamicSecondId.value,contextId:dynamicContextFilter.value}))
-const visibleDynamicMoments=computed(()=>executeCapability('observation.records',{contextId:dynamicContextFilter.value}))
-const dynamicFieldLabel=id=>dynamicFields.find(field=>field.id===id)?.label||id
-const dynamicResponseLabel=(fieldId,responseId)=>recordedResponseLabel(dynamicFields.find(field=>field.id===fieldId)?.options || [],responseId)
-function resetDynamicDraft(){
-  Object.assign(dynamicDraft,emptyDynamicDraft())
-  dynamicError.value=''
-}
-
-function recordDynamicMoment(){
-  dynamicError.value=''
-  try{
-    workspaceCapabilities.execute('observation.record-moment',{...dynamicDraft})
-    resetDynamicDraft()
-    savedNotice.value='Momentary check-in saved locally'
-  }catch(error){dynamicError.value=error.message}
-}
-function deleteDynamicMoment(id){
-  if(!confirm('Delete this momentary check-in from this browser?'))return
-  dynamicError.value=''
-  try{
-    workspaceCapabilities.execute('observation.delete-moment',{id,confirmed:true})
-    savedNotice.value='Momentary check-in deleted'
-  }catch(error){dynamicError.value=error.message}
-}
-function exportDynamicsInstrument(){
-  downloadResearchJson(executeCapability('export.definition',{definitionId:'moment'}),'neuroprofiler-momentary-pilot-v9-DRAFT.json')
-}
-function formatMomentTime(timestamp){
-  return new Date(timestamp).toLocaleString()
-}
-watch(dynamicFieldId,fieldId=>{
-  if(dynamicSecondId.value===fieldId)dynamicSecondId.value=dynamicFields.find(field=>field.id!==fieldId).id
-})
-const facetTopics = FACET_TOPICS
-const facetConditionFields = CONDITION_FIELDS
-const facetTopicId = ref('focus')
-const facetFilterContext = ref('all')
-const facetTopic = computed(() => facetTopics.find(topic => topic.id === facetTopicId.value))
-const facetToday = () => new Date().toISOString().slice(0,10)
-const emptyFacetDraft = () => ({
-  contextId:'self', occasionDate:facetToday(), answers:{},
-  conditions:Object.fromEntries(facetConditionFields.map(field=>[field.id,'unknown'])),
-  note:'', consent:false,
-})
-const facetDraft = reactive(emptyFacetDraft())
-const facetError = ref('')
-const facetSummary = computed(() => executeCapability('experience.summary',{topicId:facetTopicId.value,contextId:facetFilterContext.value}))
-const visibleFacetSessions = computed(() => executeCapability('experience.records',{topicId:facetTopicId.value,contextId:facetFilterContext.value}))
-function resetFacetDraft() {
-  Object.assign(facetDraft,emptyFacetDraft())
-  facetError.value=''
-}
-
-function recordFacetCheckin() {
-  facetError.value=''
-  try {
-    workspaceCapabilities.execute('experience.record',{topicId:facetTopicId.value,...facetDraft,answers:Object.fromEntries(Object.entries(facetDraft.answers).filter(([,value])=>value!==undefined))})
-    resetFacetDraft()
-    savedNotice.value='Multidimensional check-in saved locally'
-  } catch(error) { facetError.value=error.message }
-}
-function deleteFacetCheckin(id) {
-  if(!confirm('Delete this multidimensional check-in from this browser?'))return
-  facetError.value=''
-  try {
-    workspaceCapabilities.execute('experience.delete',{id,confirmed:true})
-    savedNotice.value='Multidimensional check-in deleted'
-  } catch(error) { facetError.value=error.message }
-}
-function exportFacetInstrument() {
-  downloadResearchJson(executeCapability('export.definition',{definitionId:'facet'}),'neuroprofiler-multidimensional-pilot-v8-DRAFT.json')
-}
-watch(facetTopicId,resetFacetDraft)
 const conditionFields = [
   { id: 'sensoryLoad', label: 'Sensory load' },
   { id: 'socialDemand', label: 'Social demand' },
@@ -252,16 +170,10 @@ const conditionFields = [
 ]
 const emptyConditions = () => Object.fromEntries(conditionFields.map(field => [field.id, 'unknown']))
 const contextStateDraft = reactive(emptyConditions())
-const emptyResearchDraft = () => ({ ...emptyConditions(), contextId: 'self', value: '', note: '', consent: false })
-const researchDraft = reactive(emptyResearchDraft())
-const researchError = ref('')
-const researchLogHeading = ref(null)
-const researchQuestions = RESEARCH_QUESTIONS
-const researchQuestionId = ref('interruption')
-const researchFactor = computed(() => researchQuestions.find(q => q.id === researchQuestionId.value)?.contextFactor || 'timePressure')
-const researchInspection = computed(() => executeCapability('research.inspect',{questionId:researchQuestionId.value}))
-const researchResults = computed(() => executeCapability('research.summary',{questionId:researchQuestionId.value,factor:researchFactor.value}))
-const recentResearchSessions = computed(() => executeCapability('research.records',{questionId:researchQuestionId.value}))
+const researchQuestions=RESEARCH_QUESTIONS
+const researchQuestionId=ref('interruption')
+const focusedInitialContext=ref('self')
+const researchInspection=computed(()=>executeCapability('research.inspect',{questionId:researchQuestionId.value}))
 const validationDataQuality = computed(() => executeCapability('evidence.audit'))
 const validationEvidence = evidenceOverview()
 const validationConstructs = CONSTRUCT_REGISTRY.length
@@ -281,12 +193,7 @@ function resetResearchDrafts() {
   assessmentSession.value=null
   assessmentError.value=''
   Object.assign(contextStateDraft, emptyConditions())
-  Object.assign(researchDraft, emptyResearchDraft())
-  researchError.value = ''
-  resetFacetDraft()
-  facetFilterContext.value='all'
-  resetDynamicDraft()
-  dynamicContextFilter.value='all'
+  focusedInitialContext.value='self'
   planError.value=''
   observeMode.value='moment'
   researchMode.value='plans'
@@ -297,34 +204,11 @@ function splitConditions(draft) {
     state: { fatigue: draft.fatigue, stress: draft.stress, energy: draft.energy },
   }
 }
-async function openResearchCheckin() {
-  const setting = selectedContext.value
-  openObservation('linked')
-  if (availableContexts.value.some(context => context.id === setting)) researchDraft.contextId = setting
-  await nextTick()
-  researchLogHeading.value?.focus({ preventScroll: true })
-  researchLogHeading.value?.scrollIntoView({ block: 'start' })
+function openResearchCheckin(){
+ focusedInitialContext.value=availableContexts.value.some(c=>c.id===selectedContext.value)?selectedContext.value:'self'
+ openObservation('linked')
 }
 
-function recordResearchCheckin() {
-  researchError.value = ''
-  try {
-    workspaceCapabilities.execute('research.record-focused',{
-      questionId:researchQuestionId.value,contextId:researchDraft.contextId,value:researchDraft.value,
-      ...splitConditions(researchDraft),note:researchDraft.note,consent:researchDraft.consent,
-    })
-    Object.assign(researchDraft, emptyResearchDraft())
-    savedNotice.value = 'Research check-in saved locally'
-  } catch (error) { researchError.value = error.message }
-}
-function deleteResearchCheckin(id) {
-  if (!confirm('Delete this research check-in from this browser?')) return
-  researchError.value = ''
-  try {
-    workspaceCapabilities.execute('research.delete-focused',{id,confirmed:true})
-    savedNotice.value = 'Research check-in deleted'
-  } catch (error) { researchError.value = error.message }
-}
 const downloadResearchJson=downloadJson
 function exportValidationReport() {
   downloadResearchJson(executeCapability('export.definition',{definitionId:'validation'}), 'neuroprofiler-validation-methodology-v5.json')
@@ -667,7 +551,7 @@ onMounted(()=>{
  }catch(error){startupError.value='Local data could not be opened. Existing storage has not been erased or replaced. '+error.message}
 })
 
-watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraft()); researchError.value = '' })
+
 </script>
 
 <template>
@@ -884,178 +768,9 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
       <section v-else-if="screen === 'observe'" class="workspace-view">
         <div class="page-intro"><p class="eyebrow">Observe · your local log</p><h1>Notice your<br><em>changing experience.</em></h1><p>Record only what interests you. Current moments, recent experiences and focused check-ins use different instruments and stay separate.</p></div>
         <nav class="workspace-subnav" aria-label="Observation instrument"><button v-for="page in observePages" :key="page.id" :class="{active:observeMode===page.id}" :aria-pressed="observeMode===page.id" @click="observeMode=page.id">{{ page.label }}</button><button @click="go('rhythms')">Wearable exploration</button></nav>
-        <section v-if="observeMode === 'moment'" class="interpretation-method research-workspace" aria-label="Individual dynamics pilot">
-          <div>
-            <span class="section-kicker">Individual dynamics · unvalidated pilot</span>
-            <h2>How does your experience change over time?</h2>
-            <p>Record your current state at different moments, rather than estimating a typical day. Nothing is collected automatically. These are separate momentary self-reports, not inferred brain states.</p>
-            <p>Compare actual recorded moments and simultaneous responses. No missing observations are filled in, and no energy or recovery predictions are generated.</p>
-          </div>
-          <div>
-            <form class="research-alternative" @submit.prevent="recordDynamicMoment">
-              <h3>How are things right now?</h3>
-              <p>Answer about the present moment, not a past activity. Each entry receives the recording time from your device.</p>
-              <label>Setting
-                <select v-model="dynamicDraft.contextId"><option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option></select>
-              </label>
-              <label>Current activity
-                <select v-model="dynamicDraft.activity"><option v-for="activity in dynamicActivities" :key="activity" :value="activity">{{ activity }}</option></select>
-              </label>
-              <fieldset v-for="field in dynamicFields" :key="field.id" class="facet-item">
-                <legend>{{ field.label }} · {{ field.kind }}</legend>
-                <label :for="'moment-'+field.id">{{ field.question }}</label>
-                <select :id="'moment-'+field.id" v-model="dynamicDraft.answers[field.id]">
-                  <option :value="undefined">Not answered (optional)</option>
-                  <option v-for="option in field.options" :key="option.id" :value="option.id">{{ option.label }}</option>
-                </select>
-              </fieldset>
-              <label>Optional note<textarea v-model="dynamicDraft.note" maxlength="1000" rows="2"></textarea></label>
-              <label class="research-consent"><input type="checkbox" v-model="dynamicDraft.consent" /> I consent to saving this entry on this device.</label>
-              <button type="submit" class="primary" :disabled="!dynamicDraft.consent">Save current moment</button>
-              <p v-if="dynamicError" role="alert">{{ dynamicError }}</p>
-            </form>
-            <h3>Observed timeline</h3>
-            <label>Setting<select v-model="dynamicContextFilter"><option value="all">All settings</option><option v-for="context in contexts" :key="context.id" :value="context.id">{{ context.label }}</option></select></label>
-            <label>Reported field<select v-model="dynamicFieldId"><option v-for="field in dynamicFields" :key="field.id" :value="field.id">{{ field.label }}</option></select></label>
-            <p>{{ dynamicTimeline.length }} recorded moments in the selected setting. Times are displayed in your local timezone.</p>
-            <p v-if="!dynamicTimeline.length">Save a check-in to start your timeline. There is no example data.</p>
-            <ol v-else class="moment-timeline">
-              <li v-for="point in dynamicTimeline.slice().reverse()" :key="point.id">
-                <time :datetime="point.recordedAt">{{ formatMomentTime(point.recordedAt) }}</time>
-                <span>{{ contexts.find(context=>context.id===point.contextId)?.label || point.contextId }} · {{ point.activity }}</span>
-                <b>{{ point.label }}</b>
-              </li>
-            </ol>
-            <div class="research-alternative">
-              <h4>Observed transitions</h4>
-              <p>Only adjacent records in the complete log, in the same setting, with substantive responses and a positive interval of at most {{ dynamicTransitions.maxGapHours }} hours.</p>
-              <p>{{ dynamicTransitions.counts.higher }} higher · {{ dynamicTransitions.counts.same }} unchanged · {{ dynamicTransitions.counts.lower }} lower.</p>
-              <p>Excluded pairs: {{ dynamicTransitions.excluded.missing }} missing response · {{ dynamicTransitions.excluded.longGap }} long gap · {{ dynamicTransitions.excluded.sameTimestamp }} same timestamp · {{ dynamicTransitions.excluded.ambiguousOrder }} next to a tied timestamp · {{ dynamicTransitions.excluded.differentContext }} different setting · {{ dynamicTransitions.excluded.outsideFilter }} outside filter.</p>
-              <details v-if="dynamicTransitions.pairs.length"><summary>Recorded transitions ({{ dynamicTransitions.pairs.length }})</summary>
-                <ul><li v-for="pair in dynamicTransitions.pairs" :key="pair.fromId+'-'+pair.toId">{{ formatMomentTime(pair.fromAt) }} → {{ formatMomentTime(pair.toAt) }} · {{ pair.elapsedMinutes }} minutes · {{ dynamicResponseLabel(dynamicFieldId,pair.fromResponseId) }} → {{ dynamicResponseLabel(dynamicFieldId,pair.toResponseId) }}</li></ul>
-              </details>
-              <p><small>{{ dynamicTransitions.interpretation }}</small></p>
-            </div>
-            <div class="research-alternative">
-              <h4>Reports occurring together</h4>
-              <label>Second field<select v-model="dynamicSecondId"><option v-for="field in dynamicFields.filter(field=>field.id!==dynamicFieldId)" :key="field.id" :value="field.id">{{ field.label }}</option></select></label>
-              <template v-if="dynamicPairs">
-                <p>{{ dynamicPairs.paired }} check-ins with both responses · {{ dynamicPairs.missing }} with at least one missing response.</p>
-                <div v-if="dynamicPairs.paired" class="moment-table-scroll">
-                  <table class="moment-table">
-                    <caption>Same-check-in counts: {{ dynamicFieldLabel(dynamicFieldId) }} (rows), {{ dynamicFieldLabel(dynamicSecondId) }} (columns)</caption>
-                    <thead><tr><th scope="col">Category</th><th v-for="n in 5" :key="n" scope="col">{{ dynamicResponseLabel(dynamicSecondId,'level_'+n) }}</th></tr></thead>
-                    <tbody><tr v-for="(row,i) in dynamicPairs.cells" :key="i"><th scope="row">{{ dynamicResponseLabel(dynamicFieldId,'level_'+(i+1)) }}</th><td v-for="(count,j) in row" :key="j" :class="{'moment-count':count>0}">{{ count }}</td></tr></tbody>
-                  </table>
-                </div>
-                <p><small>{{ dynamicPairs.interpretation }}</small></p>
-              </template>
-            </div>
-            <details v-if="visibleDynamicMoments.length"><summary>Manage recorded moments ({{ visibleDynamicMoments.length }})</summary>
-              <article v-for="moment in visibleDynamicMoments" :key="moment.id" class="research-alternative">
-                <p><b>{{ formatMomentTime(moment.recordedAt) }}</b> · {{ contexts.find(context=>context.id===moment.contextId)?.label || moment.contextId }} · {{ moment.activity }}</p>
-                <ul><li v-for="response in moment.responses" :key="response.fieldId">{{ dynamicFieldLabel(response.fieldId) }}: {{ dynamicResponseLabel(response.fieldId,response.responseId) }}</li></ul>
-                <p v-if="moment.note">{{ moment.note }}</p>
-                <button class="secondary" @click="deleteDynamicMoment(moment.id)">Delete moment</button>
-              </article>
-            </details>
-            <button class="secondary" @click="exportDynamicsInstrument">Export momentary instrument (JSON, no personal data)</button>
-          </div>
-        </section>
-
-        <section v-else-if="observeMode === 'facet'" class="interpretation-method research-workspace" aria-label="Multidimensional measurement pilot">
-          <div>
-            <span class="section-kicker">Multidimensional measurement · unvalidated pilot</span>
-            <h2>Ability, preference and cost are different.</h2>
-            <p>You may enjoy an activity, feel capable of doing it and still need recovery afterwards. Report each aspect separately, for one recent occasion. These new records do not change your original map.</p>
-            <p>Only perceived capacity and reported behavior are collected here, not objective performance. Conditions are descriptors, and an energy change is not evidence that the activity caused it.</p>
-          </div>
-          <div>
-            <label for="facet-topic">Pilot topic</label>
-            <select id="facet-topic" v-model="facetTopicId">
-              <option v-for="topic in facetTopics" :key="topic.id" :value="topic.id">{{ topic.label }}</option>
-            </select>
-            <form @submit.prevent="recordFacetCheckin" class="research-alternative">
-              <p><b>{{ facetTopic.activity }}</b> Use the same occasion for every question, within the last seven UTC calendar days, including today.</p>
-              <label>Occasion date <input v-model="facetDraft.occasionDate" type="date" :max="facetToday()" required /></label>
-              <label>Setting
-                <select v-model="facetDraft.contextId">
-                  <option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option>
-                </select>
-              </label>
-              <fieldset v-for="item in facetTopic.items" :key="item.id" class="facet-item">
-                <legend>{{ item.label }}</legend>
-                <label :for="'facet-'+item.id">{{ item.question }}</label>
-                <select :id="'facet-'+item.id" v-model="facetDraft.answers[item.facetId]">
-                  <option :value="undefined">Not answered (optional)</option>
-                  <option v-for="option in item.options" :key="option.id" :value="option.id">{{ option.label }}</option>
-                </select>
-              </fieldset>
-              <fieldset class="facet-item">
-                <legend>Conditions during that occasion</legend>
-                <label v-for="field in facetConditionFields" :key="field.id">{{ field.label }}
-                  <select v-model="facetDraft.conditions[field.id]">
-                    <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
-                  </select>
-                </label>
-              </fieldset>
-              <label>Optional personal note<textarea v-model="facetDraft.note" maxlength="1000" rows="2"></textarea></label>
-              <label class="research-consent"><input type="checkbox" v-model="facetDraft.consent" /> I consent to saving this entry on this device.</label>
-              <button type="submit" class="primary" :disabled="!facetDraft.consent">Save separate responses</button>
-              <p v-if="facetError" role="alert">{{ facetError }}</p>
-            </form>
-            <h3>Reported experiences</h3>
-            <label for="facet-context-filter">Filter by setting</label>
-            <select id="facet-context-filter" v-model="facetFilterContext">
-              <option value="all">All settings (combined)</option>
-              <option v-for="context in contexts" :key="context.id" :value="context.id">{{ context.label }}</option>
-            </select>
-            <p>{{ facetSummary.sessionCount }} saved entries across {{ facetSummary.distinctOccasionDates }} distinct dates. Same-day entries may refer to the same event.</p>
-            <div v-if="facetSummary.sessionCount">
-              <article v-for="facet in facetSummary.facets" :key="facet.facetId" class="research-alternative">
-                <h4>{{ facet.label }}</h4>
-                <p>Most recent response: {{ facet.latest || 'No response' }} · {{ facet.answered }} substantive, {{ facet.missing }} missing.</p>
-                <details><summary>Response distribution</summary><ul><li v-for="category in facet.counts" :key="category.id">{{ category.label }}: {{ category.count }}</li></ul></details>
-              </article>
-              <details><summary>Saved entries ({{ visibleFacetSessions.length }})</summary>
-                <article v-for="entry in visibleFacetSessions" :key="entry.id" class="research-alternative">
-                  <p><b>{{ entry.occasionDate }}</b> · {{ contexts.find(context=>context.id===entry.contextId)?.label || entry.contextId }}</p>
-                  <ul><li v-for="response in entry.responses" :key="response.itemId">{{ facetTopic.items.find(item=>item.id===response.itemId)?.label }}: {{ recordedResponseLabel(facetTopic.items.find(item=>item.id===response.itemId)?.options || [], response.responseId) }}</li></ul>
-                  <details><summary>Recorded conditions</summary><ul><li v-for="field in facetConditionFields" :key="field.id">{{ field.label }}: {{ entry.conditions[field.id] || 'unknown' }}</li></ul><p v-if="entry.note">{{ entry.note }}</p></details>
-                  <button class="secondary" @click="deleteFacetCheckin(entry.id)">Delete entry</button>
-                </article>
-              </details>
-            </div>
-            <p><small>{{ facetSummary.interpretation }}</small></p>
-            <button class="secondary" @click="exportFacetInstrument">Export pilot instrument (JSON, no personal data)</button>
-          </div>
-        </section>
-
-        <section v-else-if="observeMode === 'linked'" class="interpretation-method research-workspace" aria-label="Personal research log">
-          <div><span class="section-kicker">Personal research · opt-in check-ins</span><h2 ref="researchLogHeading" tabindex="-1">Explore your own question</h2><p>Each new entry explicitly links one current rating to the conditions you report at the same time. Older assessments are not linked or rewritten. Entries remain in this browser.</p></div>
-          <div>
-            <label for="focused-checkin-question">Question</label>
-            <select id="focused-checkin-question" v-model="researchQuestionId"><option v-for="question in researchQuestions" :key="question.id" :value="question.id">{{ question.title }}</option></select>
-            <div class="research-fields">
-              <label>Setting <select v-model="researchDraft.contextId"><option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option></select></label>
-              <label>Current {{ researchInspection.constructId }} rating (0–100; higher means more of this tendency) <input v-model.number="researchDraft.value" type="number" min="0" max="100" step="1" placeholder="Enter rating" /></label>
-              <label v-for="field in conditionFields" :key="field.id">{{ field.label }}<select v-model="researchDraft[field.id]"><option value="unknown">Not recorded</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-            </div>
-            <label>Optional note (up to 1000 characters)<textarea v-model="researchDraft.note" maxlength="1000" rows="2"></textarea></label>
-            <label class="research-consent"><input v-model="researchDraft.consent" type="checkbox" /><span>I choose to save this check-in in my local personal research log.</span></label>
-            <button class="primary" :disabled="!researchDraft.consent || !Number.isInteger(researchDraft.value) || researchDraft.value < 0 || researchDraft.value > 100" @click="recordResearchCheckin">Save linked check-in</button>
-            <p v-if="researchError" role="alert">{{ researchError }}</p>
-            <p><b>{{ researchResults.count }} linked check-ins</b> for this question · {{ researchResults.distinctContexts }} setting(s).</p>
-            <p>Exploratory view by {{ researchFactor }}: <span v-for="level in ['low','medium','high','unknown']" :key="level">{{ level }}: {{ researchResults.byLevel[level].count }} (mean {{ researchResults.byLevel[level].mean ?? '—' }}) · </span></p>
-            <p v-if="researchResults.comparison"><b>Descriptive high–low difference:</b> {{ researchResults.comparison.difference }} points. Not an estimated causal effect, validated test or significance result.</p>
-            <p v-else>At least two low and two high reports are required before showing a descriptive comparison. Missing data are not inferred.</p>
-            <div v-if="recentResearchSessions.length"><b>Recent check-ins for this question</b>
-              <div v-for="entry in recentResearchSessions" :key="entry.id" class="research-entry"><span>{{ entry.recordedAt.slice(0,16).replace('T',' ') }} · {{ entry.contextId }} · {{ entry.observation.value }}/100</span><button class="secondary" @click="deleteResearchCheckin(entry.id)">Delete</button></div>
-            </div>
-            <button class="secondary" @click="exportResearchRecords">Export private raw records (JSON)</button>
-            <p><small>Raw export includes timestamps, responses, conditions and notes; the existing profile summary export does not.</small></p>
-          </div>
-        </section>
+        <MomentObservation v-if="observeMode==='moment'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" @notice="savedNotice=$event" />
+        <FacetObservation v-else-if="observeMode==='facet'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" @notice="savedNotice=$event" />
+        <FocusedObservation v-else-if="observeMode==='linked'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" v-model:question-id="researchQuestionId" :initial-context="focusedInitialContext" @notice="savedNotice=$event" @export="exportResearchRecords" />
         <div class="workspace-privacy"><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></div>
       </section>
 

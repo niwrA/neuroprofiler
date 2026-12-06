@@ -25,7 +25,7 @@ export const CAPABILITIES=Object.freeze([
  ...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,
 ]);
 const asList=value=>Array.isArray(value)?value:[];
-const fields=()=>DYNAMIC_FIELDS.map(f=>({id:f.id,label:f.label,question:f.question,options:f.options.map(o=>({...o}))}));
+const fields=()=>DYNAMIC_FIELDS.map(f=>({id:f.id,label:f.label,question:f.question,kind:f.kind,options:f.options.map(o=>({...o}))}));
 const sortRecent=records=>records.slice().sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)||a.id.localeCompare(b.id));
 function responseView(moment){
  return {recordedAt:moment.recordedAt,contextId:moment.contextId,activity:moment.activity,responses:moment.responses.map(r=>{
