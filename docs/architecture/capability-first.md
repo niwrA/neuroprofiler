@@ -43,3 +43,6 @@ The forward serial digit recall pilot uses versioned visual and spoken administr
 
 ## V19 recall family
 Reverse recall is a separate instrument, using the same controller with a protocol-defined response order. Existing forward identifiers and records remain valid. Presentation tokens and styles are separate from administration; no animations are applied to recall stimuli. See [V19 notes](../recall-and-visual-system-v19.md).
+
+## V20 dashboard editing
+Dashboard customization is a temporary presentation draft, never a sequence of persistent changes. The same editor and draft are used in a desktop side panel and a mobile native dialog; preview uses the normal dashboard composition. Apply invokes one existing profile.save-presentation command; Cancel, Escape, profile switch and navigation discard uncommitted changes. Storage errors retain the draft. No measurement data or protocol changes.

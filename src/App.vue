@@ -88,12 +88,8 @@ function recordDashboardMoment(input){
   return result
 }
 function saveDashboardPreferences(value){
-  dashboardError.value=''
-  try{
-    const profile=activeProfile.value
-    if(!profile)throw Error('Select a local profile first')
-    executeCapability('profile.save-presentation',{preferences:value,consent:true})
-  }catch(error){dashboardError.value=error.message}
+  if(!activeProfile.value)throw Error('Select a local profile first')
+  return executeCapability('profile.save-presentation',{preferences:value,consent:true})
 }
 function dashboardAction(action){
   switch(action){
@@ -449,7 +445,7 @@ onMounted(()=>{
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
       <nav v-if="['map','worlds','compare','interactive'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
       <section v-if="screen === 'home'" class="home-view workspace-home">
-        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :storage-error="dashboardError" @preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
+        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
         <p v-else>Loading local profile…</p>
       </section>
 

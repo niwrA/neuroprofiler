@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { contexts } from '../data.js'
-const props=defineProps({widget:{type:Object,required:true},data:{type:Object,required:true},timelineView:{type:String,required:true},presentation:{type:String,required:true}})
+const props=defineProps({widget:{type:Object,required:true},data:{type:Object,required:true},timelineView:{type:String,required:true},presentation:{type:String,required:true},preview:{type:Boolean,default:false}})
 const emit=defineEmits(['action'])
 const setting=id=>contexts.find(c=>c.id===id)?.label||id
 const time=ts=>new Date(ts).toLocaleString()
@@ -77,6 +77,6 @@ const coverageRows=computed(()=>[
     <dl class="widget-values"><div v-for="row in coverageRows" :key="row[0]"><dt>{{ row[0] }}</dt><dd>{{ row[1] }}</dd></div></dl>
     <p class="widget-meta">Coverage only, not a performance score or evidence of validity.</p>
   </template>
-  <button class="widget-action" @click="emit('action',widget.action)">{{ {latest:'Open momentary log',timeline:'Explore observations',experiences:'Explore experiences',questions:'Open functional model',plans:'Open research plans',summary:'Explore profile'}[widget.id] }} →</button>
+  <button class="widget-action" :disabled="preview" @click="emit('action',widget.action)">{{ {latest:'Open momentary log',timeline:'Explore observations',experiences:'Explore experiences',questions:'Open functional model',plans:'Open research plans',summary:'Explore profile'}[widget.id] }} →</button>
  </article>
 </template>
