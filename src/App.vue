@@ -11,6 +11,8 @@ import { recordedResponseLabel } from './domain/pilot-response.js'
 import { FACET_TOPICS, CONDITION_FIELDS, createFacetSession, loadFacetSessions, appendFacetSession, summarizeFacets, facetInstrumentDraft } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
 import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS, createMoment, loadMoments, appendMoment, observedTimeline, observedTransitions, simultaneousReports, dynamicsInstrumentDraft } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
+import ObservationDesign from './components/ObservationDesign.vue'
+import { loadObservationPlans, isValidObservationPlan, stopObservationPlan } from './domain/personal-research-design.js'
 import { contextIntakeFields, contextOffsets, contextQuestionEnds, contextQuestionStats, contextResponseOptions, contextScenes, contexts, defaults, groups, questions, stats } from './data'
 
 const screen = ref('home')
@@ -33,6 +35,50 @@ const contextSessions = ref([])
 const researchSessions = ref([])
 const facetSessions = ref([])
 const dynamicMoments=ref([])
+const observationPlans=ref([])
+const planError=ref('')
+const observeMode=ref('moment')
+const researchMode=ref('plans')
+function persistObservationPlans(next){
+  const profile=activeProfile.value
+  if(!profile)throw Error('Select a local profile first')
+  const updatedAt=new Date().toISOString()
+  persistProfiles(profiles.value.map(item=>item.id===profile.id?{...item,observationPlans:next,updatedAt}:item))
+  profile.observationPlans=next
+  profile.updatedAt=updatedAt
+  observationPlans.value=next
+}
+function saveObservationPlan(plan){
+  planError.value=''
+  try{
+    if(!isValidObservationPlan(plan)||observationPlans.value.some(p=>p.id===plan.id))throw Error('Invalid or duplicate observation plan')
+    persistObservationPlans([...observationPlans.value,plan])
+    savedNotice.value='Observation plan saved locally'
+  }catch(error){planError.value=error.message}
+}
+function endObservationPlan(id){
+  planError.value=''
+  try{
+    const plan=observationPlans.value.find(p=>p.id===id)
+    const stopped=stopObservationPlan(plan)
+    persistObservationPlans(observationPlans.value.map(p=>p.id===id?stopped:p))
+    savedNotice.value='Observation plan stopped'
+  }catch(error){planError.value=error.message}
+}
+function deleteObservationPlan(id){
+  if(!confirm('Delete this observation plan? Your existing check-ins will stay in the local log.'))return
+  planError.value=''
+  try{persistObservationPlans(observationPlans.value.filter(p=>p.id!==id))}
+  catch(error){planError.value=error.message}
+}
+function openObservation(mode='moment'){
+  observeMode.value=mode
+  go('observe')
+}
+function openResearch(mode='plans'){
+  researchMode.value=mode
+  go('research')
+}
 const dynamicFields=DYNAMIC_FIELDS
 const dynamicActivities=ACTIVITY_OPTIONS
 const dynamicFieldId=ref('energy')
@@ -182,6 +228,9 @@ function resetResearchDrafts() {
   facetFilterContext.value='all'
   resetDynamicDraft()
   dynamicContextFilter.value='all'
+  planError.value=''
+  observeMode.value='moment'
+  researchMode.value='plans'
 }
 function splitConditions(draft) {
   return {
@@ -191,7 +240,7 @@ function splitConditions(draft) {
 }
 async function openResearchCheckin() {
   const setting = selectedContext.value
-  go('patterns')
+  openObservation('linked')
   if (availableContexts.value.some(context => context.id === setting)) researchDraft.contextId = setting
   await nextTick()
   researchLogHeading.value?.focus({ preventScroll: true })
@@ -245,7 +294,7 @@ function exportResearchProtocolDraft() {
 }
 function exportResearchRecords() {
   if (!confirm('Export raw local research records? This file includes exact timestamps, answers, conditions and any notes. Share it only if you choose to.')) return
-  downloadResearchJson({ schemaVersion: 1, profileId: activeProfileId.value, observations: observations.value, contextSessions: contextSessions.value, researchSessions: researchSessions.value, facetSessions: facetSessions.value, dynamicMoments: dynamicMoments.value }, 'neuroprofiler-private-research-records.json')
+  downloadResearchJson({ schemaVersion: 1, profileId: activeProfileId.value, observations: observations.value, contextSessions: contextSessions.value, researchSessions: researchSessions.value, facetSessions: facetSessions.value, dynamicMoments: dynamicMoments.value, observationPlans: observationPlans.value }, 'neuroprofiler-private-research-records.json')
 }
 const contextScores = reactive({})
 const contextWeights = reactive({})
@@ -264,14 +313,15 @@ const interpretationFilter = ref('all')
 const wearable = reactive({ loaded: false, name: '', size: 0, updated: '', metrics: [] })
 
 const navItems = [
-  { id: 'map', label: 'My map' },
-  { id: 'patterns', label: 'Strengths & challenges' },
-  { id: 'compare', label: 'Compare profiles' },
-  { id: 'worlds', label: 'Different worlds' },
-  { id: 'rhythms', label: 'Observed rhythms' },
-  { id: 'about', label: 'What it’s for' },
-  { id: 'method', label: 'How it works' },
+  { id:'home', label:'Overview', screens:['home'] },
+  { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment'] },
+  { id:'observe', label:'Observe', screens:['observe','rhythms'] },
+  { id:'patterns', label:'Understand', screens:['patterns','functional-model'] },
+  { id:'research', label:'Research', screens:['research','method','about'] },
 ]
+const profilePages=[{id:'map',label:'General map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'}]
+const observePages=[{id:'moment',label:'Current moment'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
+const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
 
 const currentContext = computed(() => contexts.find(c => c.id === selectedContext.value))
 const compared = computed(() => contexts.find(c => c.id === compareContext.value))
@@ -579,6 +629,7 @@ function syncActiveProfile() {
   profile.researchSessions = JSON.parse(JSON.stringify(researchSessions.value))
   profile.facetSessions = JSON.parse(JSON.stringify(facetSessions.value))
   profile.dynamicMoments = JSON.parse(JSON.stringify(dynamicMoments.value))
+  profile.observationPlans = JSON.parse(JSON.stringify(observationPlans.value))
   profile.contextIntake = { ...contextIntake }
   profile.contextAnswers = JSON.parse(JSON.stringify(contextAnswers))
   profile.contextScores = JSON.parse(JSON.stringify(contextScores))
@@ -602,6 +653,7 @@ function switchProfile(id) {
   researchSessions.value = migrateResearchSessions(target)
   facetSessions.value = loadFacetSessions(target)
   dynamicMoments.value = loadMoments(target)
+  observationPlans.value = loadObservationPlans(target)
   resetResearchDrafts()
   if (['assessment','context-assessment'].includes(screen.value)) screen.value = 'home'
   Object.assign(contextIntake, { workType: 'knowledge', workSetting: 'shared', learningType: 'self', living: 'alone', relationship: 'none', friendsPattern: 'small' }, target.contextIntake || {})
@@ -634,7 +686,7 @@ function createProfile() {
   const profile = {
     id: makeId(), name,
     scores: Object.fromEntries(stats.map(stat => [stat.id, 50])),
-    answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
+    answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], observationPlans: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
   }
   syncActiveProfile()
@@ -724,7 +776,7 @@ function resetLocal() {
   hydratingProfile = true
   localStorage.removeItem('neuroprofile-v01')
   localStorage.removeItem('neuroprofile-profiles-v01')
-  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], observationPlans: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
   profiles.value = [replacement]
   activeProfileId.value = replacement.id
   compareProfileIds.value = [replacement.id]
@@ -738,6 +790,7 @@ function resetLocal() {
   researchSessions.value = []
   facetSessions.value = []
   dynamicMoments.value = []
+  observationPlans.value = []
   resetResearchDrafts()
   selectedContext.value = 'self'
   compareContext.value = 'work'
@@ -846,6 +899,7 @@ onMounted(() => {
     researchSessions.value = migrateResearchSessions(selected)
     facetSessions.value = loadFacetSessions(selected)
     dynamicMoments.value = loadMoments(selected)
+    observationPlans.value = loadObservationPlans(selected)
     Object.assign(contextIntake, selected.contextIntake || {})
     Object.assign(contextAnswers, selected.contextAnswers || {})
     Object.assign(contextScores, selected.contextScores || {})
@@ -876,11 +930,11 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <span>neuroprofile</span>
       </button>
       <nav :class="{ open: mobileMenu }" aria-label="Primary navigation">
-        <button v-for="item in navItems" :key="item.id" :class="{ active: screen === item.id }" @click="go(item.id)">{{ item.label }}</button>
+        <button v-for="item in navItems" :key="item.id" :class="{ active: item.screens.includes(screen) }" :aria-current="item.screens.includes(screen) ? 'page' : undefined" @click="go(item.id)">{{ item.label }}</button>
       </nav>
       <div class="top-actions">
         <span class="privacy-pill"><span></span> Private by design</span>
-        <button class="icon-button menu-button" @click="mobileMenu = !mobileMenu" aria-label="Toggle menu">☰</button>
+        <button class="icon-button menu-button" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu" aria-label="Toggle menu">☰</button>
         <div class="profile-switcher">
           <button class="profile-trigger" @click="profileMenu = !profileMenu" :aria-expanded="profileMenu" aria-haspopup="menu">
             <span>{{ activeProfile?.name?.charAt(0) || 'P' }}</span><b>{{ activeProfile?.name || 'Profile' }}</b><i>⌄</i>
@@ -901,43 +955,29 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
     </header>
 
     <main>
-      <section v-if="screen === 'home'" class="home-view">
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow"><span>✦</span> Understand yourself without putting yourself in a box</p>
-            <h1>Your mind.<br><em>In context.</em></h1>
-            <p class="lede">Build a nuanced map of how you think, work, connect and recharge — including how different people, places and energy levels bring out different parts of you.</p>
-            <div class="hero-actions">
-              <button class="primary large" @click="startJourney">Start with my worlds <span>→</span></button>
-              <button class="text-button" @click="go('method')">See how it works <span>↗</span></button>
-            </div>
-            <div class="trust-row">
-              <span>✓ No diagnosis</span><span>✓ No fixed types</span><span>✓ Your data stays with you</span>
-            </div>
+      <nav v-if="['map','worlds','compare'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
+      <section v-if="screen === 'home'" class="home-view workspace-home">
+        <div class="workspace-hero">
+          <div>
+            <p class="eyebrow">Your personal understanding workspace</p>
+            <h1>How you function.<br><em>In your own context.</em></h1>
+            <p class="lede">Explore your experiences, how they vary, and possible explanations. No required questionnaire, fixed personality type, diagnosis or goal to improve yourself.</p>
+            <div class="hero-actions"><button class="primary large" @click="openObservation('moment')">Record a moment →</button><button class="secondary" @click="go('map')">Explore my profile</button></div>
           </div>
-          <div class="hero-visual" aria-label="Example multidimensional profile">
-            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div>
-            <div class="map-card map-card-a"><span class="mini-icon coral">◉</span><b>Focus</b><strong>82</strong><small>Deep & sustained</small></div>
-            <div class="map-card map-card-b"><span class="mini-icon green">◇</span><b>Perspective</b><strong>81</strong><small>Many lenses</small></div>
-            <div class="map-card map-card-c"><span class="mini-icon gold">✦</span><b>Curiosity</b><strong>91</strong><small>Discovery driven</small></div>
-            <div class="map-card map-card-d"><span class="mini-icon blue">≈</span><b>Recovery</b><strong>38</strong><small>Needs more time</small></div>
-            <div class="center-token"><span>you</span><small>not a type</small></div>
+          <div class="workspace-overview">
+            <span class="section-kicker">Your saved observations</span>
+            <h2>{{ activeProfile?.name || 'Local profile' }}</h2>
+            <dl><div><dt>General questionnaire</dt><dd>{{ hasGeneralEvidence ? 'Reported' : 'Not fully answered' }}</dd></div><div><dt>Reported contexts</dt><dd>{{ measuredContexts.length }}</dd></div><div><dt>Momentary check-ins</dt><dd>{{ dynamicMoments.length }}</dd></div><div><dt>Recent experience entries</dt><dd>{{ facetSessions.length }}</dd></div><div><dt>Observation plans</dt><dd>{{ observationPlans.length }}</dd></div></dl>
+            <p><small>These are coverage counts, not a score, progress target or evidence of validity. You choose what to record.</small></p>
           </div>
         </div>
-        <div class="home-strip">
-          <div><span>01</span><b>Describe your worlds first</b><p>A few broad answers make later scenarios recognisable and relevant to your life.</p></div>
-          <div><span>02</span><b>Map one context at a time</b><p>Work through the suggested setting, then continue with the next unfinished one.</p></div>
-          <div><span>03</span><b>Compare what changes</b><p>See stable patterns, context shifts and possible meanings without treating either as better.</p></div>
+        <div class="workspace-task-grid">
+          <article><span class="section-kicker">01 · Profile</span><h2>Explore your reported tendencies</h2><p>See the original general map, preferences and different settings. The legacy 0–100 codes are exploratory, not calibrated abilities.</p><button class="secondary" @click="go('map')">View profile →</button><button class="text-button" @click="startJourney">{{ hasGeneralEvidence ? 'Explore context questionnaires' : 'Optional guided questionnaire' }}</button></article>
+          <article><span class="section-kicker">02 · Observe</span><h2>Notice what happens</h2><p>Save a current moment or describe a recent experience. Keep perceived capacity, preference, effort, behavior and after-effects separate.</p><button class="secondary" @click="openObservation('facet')">Describe an experience →</button><button class="text-button" @click="openObservation('moment')">View momentary log</button></article>
+          <article><span class="section-kicker">03 · Understand</span><h2>Consider different explanations</h2><p>Inspect reported patterns, possible mechanisms and the observations behind them. Explore the functional model and how its candidate predictions perform on later records.</p><button class="secondary" @click="go('functional-model')">Explore the functional model →</button><button class="text-button" @click="go('patterns')">Reported patterns</button></article>
+          <article><span class="section-kicker">04 · Research</span><h2>Follow a question that matters to you</h2><p>Choose an unanswered question and optionally set up a naturalistic observation plan. Scientific method and instrument limitations remain inspectable.</p><button class="secondary" @click="openResearch('plans')">My research questions →</button><button class="text-button" @click="openResearch('evidence')">Instrument and evidence</button></article>
         </div>
-        <div class="manifesto-section">
-          <div class="section-kicker">A personal operating manual</div>
-          <h2>More useful than four letters.<br><em>More human than a score.</em></h2>
-          <div class="manifesto-grid">
-            <article><span class="article-num">01</span><h3>Traits are not types</h3><p>You are not one of sixteen kinds of person. Every dimension remains continuous, and qualities that look opposite can coexist.</p></article>
-            <article><span class="article-num">02</span><h3>Context changes expression</h3><p>The way you act at work may differ from how you feel with a close friend. That variation is meaningful, not a contradiction.</p></article>
-            <article><span class="article-num">03</span><h3>Cost matters</h3><p>Being capable of something does not mean it is effortless. Your map distinguishes expression, capacity, preference and energy cost.</p></article>
-          </div>
-        </div>
+        <div class="workspace-privacy"><p><b>Private, exploratory, and optional.</b> Your records stay in your browser unless you explicitly export them. No interpretation is a requirement to change your behavior.</p><button class="text-button" @click="go('method')">Privacy and methodology →</button></div>
       </section>
 
       <section v-else-if="screen === 'assessment'" class="assessment-view">
@@ -993,8 +1033,8 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
 
       <section v-else-if="screen === 'map'" class="dashboard-view">
         <div class="dashboard-heading">
-          <div><p class="eyebrow">Your general map</p><h1>A whole person,<br><em>not a label.</em></h1></div>
-          <div class="heading-actions"><button class="secondary" @click="go('patterns')">Strengths & challenges</button><button class="secondary" @click="beginAssessment">Retake map</button><button class="primary" @click="exportProfile">Export JSON ↓</button></div>
+          <div><p class="eyebrow">Profile · original exploratory questionnaire</p><h1>A whole person,<br><em>not a label.</em></h1><p>These are legacy ordinal self-report codes and illustrative defaults where answers are missing; not measured capacities or percentiles.</p></div>
+          <div class="heading-actions"><button class="secondary" @click="go('patterns')">Understand reported patterns</button><button class="secondary" @click="beginAssessment">Retake map</button><button class="primary" @click="exportProfile">Export JSON ↓</button></div>
         </div>
         <div class="summary-card">
           <div class="summary-copy">
@@ -1067,7 +1107,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
       </section>
 
       <section v-else-if="screen === 'patterns'" class="patterns-view">
-        <div class="patterns-hero"><div><p class="eyebrow">Interpretation layer</p><h1>Potential strengths.<br><em>Possible friction.</em></h1><p>Each pattern combines several results and shows both sides of the same tendency. These are hypotheses to test against experience—not verdicts, diagnoses or predictions of success.</p></div><div class="interpretation-status"><span>Evidence currently available</span><b>{{ activeProfile?.completed ? 'General self' : 'No completed general map' }}</b><b>{{ measuredContexts.length }} measured context{{ measuredContexts.length===1?'':'s' }}</b><small>{{ measuredContexts.length >= 2 ? 'Multiple reported contexts are available; interpretation remains exploratory.' : 'Complete two or more contexts to explore reported differences.' }}</small></div></div>
+        <div class="patterns-hero"><div><p class="eyebrow">Interpretation layer</p><h1>Understand your<br><em>reported patterns.</em></h1><p>Each pattern combines several results and shows both sides of the same tendency. These are hypotheses to test against experience—not verdicts, diagnoses or predictions of success.</p></div><div class="interpretation-status"><span>Evidence currently available</span><b>{{ activeProfile?.completed ? 'General self' : 'No completed general map' }}</b><b>{{ measuredContexts.length }} measured context{{ measuredContexts.length===1?'':'s' }}</b><small>{{ measuredContexts.length >= 2 ? 'Multiple reported contexts are available; interpretation remains exploratory.' : 'Complete two or more contexts to explore reported differences.' }}</small></div></div>
 
         <div v-if="!activeProfile?.completed && !measuredContexts.length" class="patterns-empty"><span>Start with evidence</span><h2>Complete the guided mapping before interpreting results.</h2><p>Strengths and challenges should not be inferred from the example scores shown in an unfinished profile.</p><button class="primary" @click="startJourney">Start guided mapping →</button></div>
         <template v-else>
@@ -1107,123 +1147,18 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
           </div>
         </section>
 
-        <section class="interpretation-method research-workspace" aria-label="Personal research log">
-          <div><span class="section-kicker">Personal research · opt-in check-ins</span><h2 ref="researchLogHeading" tabindex="-1">Explore your own question</h2><p>Each new entry explicitly links one current rating to the conditions you report at the same time. Older assessments are not linked or rewritten. Entries remain in this browser.</p></div>
-          <div>
-            <p><b>Question:</b> {{ researchQuestions.find(q => q.id === researchQuestionId)?.title }}</p>
-            <div class="research-fields">
-              <label>Setting <select v-model="researchDraft.contextId"><option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option></select></label>
-              <label>Current {{ researchInspection.constructId }} rating (0–100; higher means more of this tendency) <input v-model.number="researchDraft.value" type="number" min="0" max="100" step="1" placeholder="Enter rating" /></label>
-              <label v-for="field in conditionFields" :key="field.id">{{ field.label }}<select v-model="researchDraft[field.id]"><option value="unknown">Not recorded</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-            </div>
-            <label>Optional note (up to 1000 characters)<textarea v-model="researchDraft.note" maxlength="1000" rows="2"></textarea></label>
-            <label class="research-consent"><input v-model="researchDraft.consent" type="checkbox" /><span>I choose to save this check-in in my local personal research log.</span></label>
-            <button class="primary" :disabled="!researchDraft.consent || !Number.isInteger(researchDraft.value) || researchDraft.value < 0 || researchDraft.value > 100" @click="recordResearchCheckin">Save linked check-in</button>
-            <p v-if="researchError" role="alert">{{ researchError }}</p>
-            <p><b>{{ researchResults.count }} linked check-ins</b> for this question · {{ researchResults.distinctContexts }} setting(s).</p>
-            <p>Exploratory view by {{ researchFactor }}: <span v-for="level in ['low','medium','high','unknown']" :key="level">{{ level }}: {{ researchResults.byLevel[level].count }} (mean {{ researchResults.byLevel[level].mean ?? '—' }}) · </span></p>
-            <p v-if="researchResults.comparison"><b>Descriptive high–low difference:</b> {{ researchResults.comparison.difference }} points. Not an estimated causal effect, validated test or significance result.</p>
-            <p v-else>At least two low and two high reports are required before showing a descriptive comparison. Missing data are not inferred.</p>
-            <div v-if="recentResearchSessions.length"><b>Recent check-ins for this question</b>
-              <div v-for="entry in recentResearchSessions" :key="entry.id" class="research-entry"><span>{{ entry.recordedAt.slice(0,16).replace('T',' ') }} · {{ entry.contextId }} · {{ entry.observation.value }}/100</span><button class="secondary" @click="deleteResearchCheckin(entry.id)">Delete</button></div>
-            </div>
-            <button class="secondary" @click="exportResearchRecords">Export private raw records (JSON)</button>
-            <p><small>Raw export includes timestamps, responses, conditions and notes; the existing profile summary export does not.</small></p>
-          </div>
+        <section class="interpretation-method research-workspace" aria-label="Individual functional model">
+          <div><span class="section-kicker">Individual functional model · candidate relations</span><h2>Explore how experiences may relate.</h2><p>Inspect competing explanations and the actual observations available to investigate them. This is not a fitted model or a recommendation about how you should function.</p></div>
+          <div><button class="primary" @click="go('functional-model')">Open functional model →</button></div>
         </section>
 
-        <section class="interpretation-method research-workspace" aria-label="Scientific validation status">
-          <div><span class="section-kicker">Scientific foundation · evidence status</span><h2>What has—and has not—been validated?</h2><p>The 0–100 values are exploratory self-reports, not clinical or neural measurements, normative percentiles or diagnostic scores.</p></div>
-          <div>
-            <p><b>{{ validationConstructs }} exploratory constructs</b> · <b>{{ validationEvidence.counts.not_evaluated }} of {{ validationEvidence.totalDomains }} validation domains not yet evaluated.</b></p>
-            <p>Content validity, response processes, internal structure, reliability, measurement invariance, external relations and consequences of use.</p>
-            <p><b>Local data-quality check:</b> {{ validationDataQuality.observations.usable }} usable of {{ validationDataQuality.observations.recorded }} raw self-reports; {{ validationDataQuality.observations.excluded }} excluded; {{ validationDataQuality.observations.legacy }} migrated legacy reports.</p>
-            <p><b>Explicitly linked research sessions:</b> {{ validationDataQuality.linkedResearch.structurallyLinked }} of {{ validationDataQuality.linkedResearch.recorded }}.</p>
-            <p><small>These counts describe provenance and structure, not accuracy, reliability or validity. More entries do not validate the instrument.</small></p>
-            <button class="secondary" @click="exportValidationReport">Export methodology and quality summary (JSON)</button>
-          </div>
-        </section>
+        <div class="workspace-privacy"><p><b>Want to investigate a particular question?</b> You can choose a prospective observation plan, without trying to change your behavior.</p><button class="secondary" @click="openResearch('plans')">Explore research plans →</button></div>
+      </section>
 
-        <section class="interpretation-method research-workspace" aria-label="Research protocol planning">
-          <div><span class="section-kicker">Measurement research · planning only</span><h2>How could these items be tested?</h2><p>Five proposed studies. None is preregistered, approved, executed or used to upgrade validity.</p></div>
-          <div>
-            <p><b>{{ researchProtocolStudies.length }} draft studies</b> · <b>{{ researchItemAudit.recorded }} item definitions</b> · {{ researchItemAudit.incompleteWording.length }} missing general item wordings or options.</p>
-            <p>General item wording and context templates are taken from the live instrument. V7 archives the source definitions separately; a reviewed administration and scoring version is still required before participant research.</p>
-            <ul><li v-for="study in researchProtocolStudies" :key="study.id"><b>{{ study.id }} · {{ study.title }}</b> — {{ study.objective }}</li></ul>
-            <p><small>Draft protocols are planning aids, not ethics approval, preregistration or proof of reliability or validity.</small></p>
-            <button class="secondary" @click="exportResearchProtocolDraft">Export draft research protocol (JSON)</button>
-          </div>
-        </section>
-
-        <section class="interpretation-method research-workspace" aria-label="Multidimensional measurement pilot">
-          <div>
-            <span class="section-kicker">Multidimensional measurement · unvalidated pilot</span>
-            <h2>Ability, preference and cost are different.</h2>
-            <p>You may enjoy an activity, feel capable of doing it and still need recovery afterwards. Report each aspect separately, for one recent occasion. These new records do not change your original map.</p>
-            <p>Only perceived capacity and reported behavior are collected here, not objective performance. Conditions are descriptors, and an energy change is not evidence that the activity caused it.</p>
-          </div>
-          <div>
-            <label for="facet-topic">Pilot topic</label>
-            <select id="facet-topic" v-model="facetTopicId">
-              <option v-for="topic in facetTopics" :key="topic.id" :value="topic.id">{{ topic.label }}</option>
-            </select>
-            <form @submit.prevent="recordFacetCheckin" class="research-alternative">
-              <p><b>{{ facetTopic.activity }}</b> Use the same occasion for every question, within the last seven UTC calendar days, including today.</p>
-              <label>Occasion date <input v-model="facetDraft.occasionDate" type="date" :max="facetToday()" required /></label>
-              <label>Setting
-                <select v-model="facetDraft.contextId">
-                  <option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option>
-                </select>
-              </label>
-              <fieldset v-for="item in facetTopic.items" :key="item.id" class="facet-item">
-                <legend>{{ item.label }}</legend>
-                <label :for="'facet-'+item.id">{{ item.question }}</label>
-                <select :id="'facet-'+item.id" v-model="facetDraft.answers[item.facetId]">
-                  <option :value="undefined">Not answered (optional)</option>
-                  <option v-for="option in item.options" :key="option.id" :value="option.id">{{ option.label }}</option>
-                </select>
-              </fieldset>
-              <fieldset class="facet-item">
-                <legend>Conditions during that occasion</legend>
-                <label v-for="field in facetConditionFields" :key="field.id">{{ field.label }}
-                  <select v-model="facetDraft.conditions[field.id]">
-                    <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
-                  </select>
-                </label>
-              </fieldset>
-              <label>Optional personal note<textarea v-model="facetDraft.note" maxlength="1000" rows="2"></textarea></label>
-              <label class="research-consent"><input type="checkbox" v-model="facetDraft.consent" /> I consent to saving this entry on this device.</label>
-              <button type="submit" class="primary" :disabled="!facetDraft.consent">Save separate responses</button>
-              <p v-if="facetError" role="alert">{{ facetError }}</p>
-            </form>
-            <h3>Reported experiences</h3>
-            <label for="facet-context-filter">Filter by setting</label>
-            <select id="facet-context-filter" v-model="facetFilterContext">
-              <option value="all">All settings (combined)</option>
-              <option v-for="context in contexts" :key="context.id" :value="context.id">{{ context.label }}</option>
-            </select>
-            <p>{{ facetSummary.sessionCount }} saved entries across {{ facetSummary.distinctOccasionDates }} distinct dates. Same-day entries may refer to the same event.</p>
-            <div v-if="facetSummary.sessionCount">
-              <article v-for="facet in facetSummary.facets" :key="facet.facetId" class="research-alternative">
-                <h4>{{ facet.label }}</h4>
-                <p>Most recent response: {{ facet.latest || 'No response' }} · {{ facet.answered }} substantive, {{ facet.missing }} missing.</p>
-                <details><summary>Response distribution</summary><ul><li v-for="category in facet.counts" :key="category.id">{{ category.label }}: {{ category.count }}</li></ul></details>
-              </article>
-              <details><summary>Saved entries ({{ visibleFacetSessions.length }})</summary>
-                <article v-for="entry in visibleFacetSessions" :key="entry.id" class="research-alternative">
-                  <p><b>{{ entry.occasionDate }}</b> · {{ contexts.find(context=>context.id===entry.contextId)?.label || entry.contextId }}</p>
-                  <ul><li v-for="response in entry.responses" :key="response.itemId">{{ facetTopic.items.find(item=>item.id===response.itemId)?.label }}: {{ recordedResponseLabel(facetTopic.items.find(item=>item.id===response.itemId)?.options || [], response.responseId) }}</li></ul>
-                  <details><summary>Recorded conditions</summary><ul><li v-for="field in facetConditionFields" :key="field.id">{{ field.label }}: {{ entry.conditions[field.id] || 'unknown' }}</li></ul><p v-if="entry.note">{{ entry.note }}</p></details>
-                  <button class="secondary" @click="deleteFacetCheckin(entry.id)">Delete entry</button>
-                </article>
-              </details>
-            </div>
-            <p><small>{{ facetSummary.interpretation }}</small></p>
-            <button class="secondary" @click="exportFacetInstrument">Export pilot instrument (JSON, no personal data)</button>
-          </div>
-        </section>
-
-        <section class="interpretation-method research-workspace" aria-label="Individual dynamics pilot">
+      <section v-else-if="screen === 'observe'" class="workspace-view">
+        <div class="page-intro"><p class="eyebrow">Observe · your local log</p><h1>Notice your<br><em>changing experience.</em></h1><p>Record only what interests you. Current moments, recent experiences and focused check-ins use different instruments and stay separate.</p></div>
+        <nav class="workspace-subnav" aria-label="Observation instrument"><button v-for="page in observePages" :key="page.id" :class="{active:observeMode===page.id}" :aria-pressed="observeMode===page.id" @click="observeMode=page.id">{{ page.label }}</button><button @click="go('rhythms')">Wearable exploration</button></nav>
+        <section v-if="observeMode === 'moment'" class="interpretation-method research-workspace" aria-label="Individual dynamics pilot">
           <div>
             <span class="section-kicker">Individual dynamics · unvalidated pilot</span>
             <h2>How does your experience change over time?</h2>
@@ -1302,9 +1237,127 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
           </div>
         </section>
 
-        <section class="interpretation-method research-workspace" aria-label="Individual functional model">
-          <div><span class="section-kicker">Individual functional model · candidate relations</span><h2>Explore how experiences may relate.</h2><p>Inspect competing explanations and the actual observations available to investigate them. This is not a fitted model or a recommendation about how you should function.</p></div>
-          <div><button class="primary" @click="go('functional-model')">Open functional model →</button></div>
+        <section v-else-if="observeMode === 'facet'" class="interpretation-method research-workspace" aria-label="Multidimensional measurement pilot">
+          <div>
+            <span class="section-kicker">Multidimensional measurement · unvalidated pilot</span>
+            <h2>Ability, preference and cost are different.</h2>
+            <p>You may enjoy an activity, feel capable of doing it and still need recovery afterwards. Report each aspect separately, for one recent occasion. These new records do not change your original map.</p>
+            <p>Only perceived capacity and reported behavior are collected here, not objective performance. Conditions are descriptors, and an energy change is not evidence that the activity caused it.</p>
+          </div>
+          <div>
+            <label for="facet-topic">Pilot topic</label>
+            <select id="facet-topic" v-model="facetTopicId">
+              <option v-for="topic in facetTopics" :key="topic.id" :value="topic.id">{{ topic.label }}</option>
+            </select>
+            <form @submit.prevent="recordFacetCheckin" class="research-alternative">
+              <p><b>{{ facetTopic.activity }}</b> Use the same occasion for every question, within the last seven UTC calendar days, including today.</p>
+              <label>Occasion date <input v-model="facetDraft.occasionDate" type="date" :max="facetToday()" required /></label>
+              <label>Setting
+                <select v-model="facetDraft.contextId">
+                  <option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option>
+                </select>
+              </label>
+              <fieldset v-for="item in facetTopic.items" :key="item.id" class="facet-item">
+                <legend>{{ item.label }}</legend>
+                <label :for="'facet-'+item.id">{{ item.question }}</label>
+                <select :id="'facet-'+item.id" v-model="facetDraft.answers[item.facetId]">
+                  <option :value="undefined">Not answered (optional)</option>
+                  <option v-for="option in item.options" :key="option.id" :value="option.id">{{ option.label }}</option>
+                </select>
+              </fieldset>
+              <fieldset class="facet-item">
+                <legend>Conditions during that occasion</legend>
+                <label v-for="field in facetConditionFields" :key="field.id">{{ field.label }}
+                  <select v-model="facetDraft.conditions[field.id]">
+                    <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+                  </select>
+                </label>
+              </fieldset>
+              <label>Optional personal note<textarea v-model="facetDraft.note" maxlength="1000" rows="2"></textarea></label>
+              <label class="research-consent"><input type="checkbox" v-model="facetDraft.consent" /> I consent to saving this entry on this device.</label>
+              <button type="submit" class="primary" :disabled="!facetDraft.consent">Save separate responses</button>
+              <p v-if="facetError" role="alert">{{ facetError }}</p>
+            </form>
+            <h3>Reported experiences</h3>
+            <label for="facet-context-filter">Filter by setting</label>
+            <select id="facet-context-filter" v-model="facetFilterContext">
+              <option value="all">All settings (combined)</option>
+              <option v-for="context in contexts" :key="context.id" :value="context.id">{{ context.label }}</option>
+            </select>
+            <p>{{ facetSummary.sessionCount }} saved entries across {{ facetSummary.distinctOccasionDates }} distinct dates. Same-day entries may refer to the same event.</p>
+            <div v-if="facetSummary.sessionCount">
+              <article v-for="facet in facetSummary.facets" :key="facet.facetId" class="research-alternative">
+                <h4>{{ facet.label }}</h4>
+                <p>Most recent response: {{ facet.latest || 'No response' }} · {{ facet.answered }} substantive, {{ facet.missing }} missing.</p>
+                <details><summary>Response distribution</summary><ul><li v-for="category in facet.counts" :key="category.id">{{ category.label }}: {{ category.count }}</li></ul></details>
+              </article>
+              <details><summary>Saved entries ({{ visibleFacetSessions.length }})</summary>
+                <article v-for="entry in visibleFacetSessions" :key="entry.id" class="research-alternative">
+                  <p><b>{{ entry.occasionDate }}</b> · {{ contexts.find(context=>context.id===entry.contextId)?.label || entry.contextId }}</p>
+                  <ul><li v-for="response in entry.responses" :key="response.itemId">{{ facetTopic.items.find(item=>item.id===response.itemId)?.label }}: {{ recordedResponseLabel(facetTopic.items.find(item=>item.id===response.itemId)?.options || [], response.responseId) }}</li></ul>
+                  <details><summary>Recorded conditions</summary><ul><li v-for="field in facetConditionFields" :key="field.id">{{ field.label }}: {{ entry.conditions[field.id] || 'unknown' }}</li></ul><p v-if="entry.note">{{ entry.note }}</p></details>
+                  <button class="secondary" @click="deleteFacetCheckin(entry.id)">Delete entry</button>
+                </article>
+              </details>
+            </div>
+            <p><small>{{ facetSummary.interpretation }}</small></p>
+            <button class="secondary" @click="exportFacetInstrument">Export pilot instrument (JSON, no personal data)</button>
+          </div>
+        </section>
+
+        <section v-else-if="observeMode === 'linked'" class="interpretation-method research-workspace" aria-label="Personal research log">
+          <div><span class="section-kicker">Personal research · opt-in check-ins</span><h2 ref="researchLogHeading" tabindex="-1">Explore your own question</h2><p>Each new entry explicitly links one current rating to the conditions you report at the same time. Older assessments are not linked or rewritten. Entries remain in this browser.</p></div>
+          <div>
+            <p><b>Question:</b> {{ researchQuestions.find(q => q.id === researchQuestionId)?.title }}</p>
+            <div class="research-fields">
+              <label>Setting <select v-model="researchDraft.contextId"><option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option></select></label>
+              <label>Current {{ researchInspection.constructId }} rating (0–100; higher means more of this tendency) <input v-model.number="researchDraft.value" type="number" min="0" max="100" step="1" placeholder="Enter rating" /></label>
+              <label v-for="field in conditionFields" :key="field.id">{{ field.label }}<select v-model="researchDraft[field.id]"><option value="unknown">Not recorded</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+            </div>
+            <label>Optional note (up to 1000 characters)<textarea v-model="researchDraft.note" maxlength="1000" rows="2"></textarea></label>
+            <label class="research-consent"><input v-model="researchDraft.consent" type="checkbox" /><span>I choose to save this check-in in my local personal research log.</span></label>
+            <button class="primary" :disabled="!researchDraft.consent || !Number.isInteger(researchDraft.value) || researchDraft.value < 0 || researchDraft.value > 100" @click="recordResearchCheckin">Save linked check-in</button>
+            <p v-if="researchError" role="alert">{{ researchError }}</p>
+            <p><b>{{ researchResults.count }} linked check-ins</b> for this question · {{ researchResults.distinctContexts }} setting(s).</p>
+            <p>Exploratory view by {{ researchFactor }}: <span v-for="level in ['low','medium','high','unknown']" :key="level">{{ level }}: {{ researchResults.byLevel[level].count }} (mean {{ researchResults.byLevel[level].mean ?? '—' }}) · </span></p>
+            <p v-if="researchResults.comparison"><b>Descriptive high–low difference:</b> {{ researchResults.comparison.difference }} points. Not an estimated causal effect, validated test or significance result.</p>
+            <p v-else>At least two low and two high reports are required before showing a descriptive comparison. Missing data are not inferred.</p>
+            <div v-if="recentResearchSessions.length"><b>Recent check-ins for this question</b>
+              <div v-for="entry in recentResearchSessions" :key="entry.id" class="research-entry"><span>{{ entry.recordedAt.slice(0,16).replace('T',' ') }} · {{ entry.contextId }} · {{ entry.observation.value }}/100</span><button class="secondary" @click="deleteResearchCheckin(entry.id)">Delete</button></div>
+            </div>
+            <button class="secondary" @click="exportResearchRecords">Export private raw records (JSON)</button>
+            <p><small>Raw export includes timestamps, responses, conditions and notes; the existing profile summary export does not.</small></p>
+          </div>
+        </section>
+        <div class="workspace-privacy"><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></div>
+      </section>
+
+      <section v-else-if="screen === 'research'" class="workspace-view">
+        <div class="page-intro"><p class="eyebrow">Research · optional personal inquiry</p><h1>Follow the questions<br><em>that matter to you.</em></h1><p>Choose what you want to understand. Collecting additional information is optional and is never a condition for using your profile.</p></div>
+        <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id">{{ page.label }}</button><button @click="go('method')">Methods and privacy</button></nav>
+        <ObservationDesign v-if="researchMode === 'plans'" :key="activeProfileId" :moments="dynamicMoments" :plans="observationPlans" :contexts="availableContexts" :storage-error="planError" @save="saveObservationPlan" @stop="endObservationPlan" @delete="deleteObservationPlan" @observe="openObservation('moment')" />
+        <template v-else>
+        <section class="interpretation-method research-workspace" aria-label="Scientific validation status">
+          <div><span class="section-kicker">Scientific foundation · evidence status</span><h2>What has—and has not—been validated?</h2><p>The 0–100 values are exploratory self-reports, not clinical or neural measurements, normative percentiles or diagnostic scores.</p></div>
+          <div>
+            <p><b>{{ validationConstructs }} exploratory constructs</b> · <b>{{ validationEvidence.counts.not_evaluated }} of {{ validationEvidence.totalDomains }} validation domains not yet evaluated.</b></p>
+            <p>Content validity, response processes, internal structure, reliability, measurement invariance, external relations and consequences of use.</p>
+            <p><b>Local data-quality check:</b> {{ validationDataQuality.observations.usable }} usable of {{ validationDataQuality.observations.recorded }} raw self-reports; {{ validationDataQuality.observations.excluded }} excluded; {{ validationDataQuality.observations.legacy }} migrated legacy reports.</p>
+            <p><b>Explicitly linked research sessions:</b> {{ validationDataQuality.linkedResearch.structurallyLinked }} of {{ validationDataQuality.linkedResearch.recorded }}.</p>
+            <p><small>These counts describe provenance and structure, not accuracy, reliability or validity. More entries do not validate the instrument.</small></p>
+            <button class="secondary" @click="exportValidationReport">Export methodology and quality summary (JSON)</button>
+          </div>
+        </section>
+
+        <section class="interpretation-method research-workspace" aria-label="Research protocol planning">
+          <div><span class="section-kicker">Measurement research · planning only</span><h2>How could these items be tested?</h2><p>Five proposed studies. None is preregistered, approved, executed or used to upgrade validity.</p></div>
+          <div>
+            <p><b>{{ researchProtocolStudies.length }} draft studies</b> · <b>{{ researchItemAudit.recorded }} item definitions</b> · {{ researchItemAudit.incompleteWording.length }} missing general item wordings or options.</p>
+            <p>General item wording and context templates are taken from the live instrument. V7 archives the source definitions separately; a reviewed administration and scoring version is still required before participant research.</p>
+            <ul><li v-for="study in researchProtocolStudies" :key="study.id"><b>{{ study.id }} · {{ study.title }}</b> — {{ study.objective }}</li></ul>
+            <p><small>Draft protocols are planning aids, not ethics approval, preregistration or proof of reliability or validity.</small></p>
+            <button class="secondary" @click="exportResearchProtocolDraft">Export draft research protocol (JSON)</button>
+          </div>
         </section>
 
         <section class="interpretation-method research-workspace" aria-label="Preliminary item content review">
@@ -1339,6 +1392,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
             <button class="secondary" @click="exportItemReview">Export preliminary item review (JSON)</button>
           </div>
         </section>
+        </template>
       </section>
 
       <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :moments="dynamicMoments" @back="go('patterns')" />
@@ -1539,10 +1593,10 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
       <section v-else-if="screen === 'method'" class="method-view">
         <div class="page-intro"><p class="eyebrow">Transparent by design</p><h1>Serious method.<br><em>Common language.</em></h1><p>The playful character sheet is only the surface. Underneath, every stat has a stable construct, evidence source, context and limitation.</p></div>
         <div class="method-stack">
-          <article><span>01</span><div><h2>Continuous dimensions</h2><p>No INFJ-style assignment and no artificial cut between two nearly identical people. Scores stay on a continuum, and no direction is universally better.</p></div><code>trait.value: 0…100</code></article>
+          <article><span>01</span><div><h2>Exploratory ordered responses</h2><p>No fixed personality types. The original codes are ordered response labels, not established interval measurements. New instruments retain verbal categories and keep missing answers separate.</p></div><code>trait.value: 0…100</code></article>
           <article><span>02</span><div><h2>Separate kinds of evidence</h2><p>Self-report, context reports, optional tasks and wearable observations remain visible as distinct sources. Agreement adds confidence; disagreement adds information.</p></div><code>evidence: self_report</code></article>
           <article><span>03</span><div><h2>Context before conclusions</h2><p>Expression, capacity, preference and cost are measured separately. A socially capable person may still prefer less interaction or need more recovery afterward.</p></div><code>context.cost: 0…100</code></article>
-          <article><span>04</span><div><h2>Advice as experiment</h2><p>Suggestions are small, reversible quests with outcomes to observe. They are never framed as guaranteed predictions or treatment.</p></div><code>causalClaim: false</code></article>
+          <article><span>04</span><div><h2>Understanding before change</h2><p>Voluntary naturalistic observation plans investigate questions the person chooses. No behavior change or intervention is required, and no causal or clinical claim is made.</p></div><code>causalClaim: false</code></article>
           <article><span>05</span><div><h2>Measured contexts, not assumed personalities</h2><p>Broad life-context answers tailor the scenarios. Each context keeps its own responses and evidence status; a highlighted difference is an observation to investigate, not an explanation of cause.</p></div><code>context.measured: true</code></article>
         </div>
         <div class="research-note"><span class="section-kicker">Research direction</span><h2>Why repeat measurement by context?</h2><p>Personality science supports both relative stability and meaningful within-person variability. Repeated real-world sampling can reduce some limitations of broad retrospective reports, although it introduces its own burden and response biases. The next methodological step should therefore combine tailored retrospective scenarios with short repeated check-ins, then validate the resulting scales independently.</p><div><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5596082/" target="_blank" rel="noreferrer">Dynamic personality science ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10779927/" target="_blank" rel="noreferrer">Ecological momentary assessment ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12044207/" target="_blank" rel="noreferrer">Variability and response bias ↗</a></div></div>
@@ -1555,7 +1609,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
       <button class="brand" @click="go('home')"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>neuroprofile</span></button>
       <p>A private map of how you think, work, connect and recharge.</p>
       <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy</button><button @click="exportProfile">Export</button></div>
-      <small>Descriptive, not diagnostic · Prototype v0.1</small>
+      <small>Exploratory, not diagnostic · Personal understanding workspace</small>
     </footer>
 
     <div v-if="detailStat" class="modal-backdrop" @click.self="detailStat=null">
