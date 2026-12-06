@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { createObservation, migrateLegacyObservations, scoreResponse, getScoreEvidence } from './domain/measurement.js' // MEASUREMENT_FOUNDATION_V1
 import { createContextSession, migrateContextSessions, summarizeObservations } from './domain/context-model.js' // CONTEXT_STATE_V2
 import { inspectQuestion, RESEARCH_QUESTIONS } from './domain/hypotheses.js' // EXPLANATORY_MODEL_V3
@@ -39,6 +39,7 @@ const contextStateDraft = reactive(emptyConditions())
 const emptyResearchDraft = () => ({ ...emptyConditions(), contextId: 'self', value: '', note: '', consent: false })
 const researchDraft = reactive(emptyResearchDraft())
 const researchError = ref('')
+const researchLogHeading = ref(null)
 const researchQuestions = RESEARCH_QUESTIONS
 const researchQuestionId = ref('interruption')
 const researchFactor = computed(() => researchQuestions.find(q => q.id === researchQuestionId.value)?.contextFactor || 'timePressure')
@@ -62,6 +63,24 @@ function splitConditions(draft) {
     state: { fatigue: draft.fatigue, stress: draft.stress, energy: draft.energy },
   }
 }
+async function openResearchCheckin() {
+  const setting = selectedContext.value
+  go('patterns')
+  if (availableContexts.value.some(context => context.id === setting)) researchDraft.contextId = setting
+  await nextTick()
+  researchLogHeading.value?.focus({ preventScroll: true })
+  researchLogHeading.value?.scrollIntoView({ block: 'start' })
+}
+function persistResearchSessions(next) {
+  const profile = activeProfile.value
+  if (!profile) throw Error('Select a local profile first')
+  const updatedAt = new Date().toISOString()
+  // Keep the draft and the last saved log intact if storage rejects the write.
+  persistProfiles(profiles.value.map(item => item.id === profile.id ? { ...item, researchSessions: next, updatedAt } : item))
+  profile.researchSessions = next
+  profile.updatedAt = updatedAt
+  researchSessions.value = next
+}
 function recordResearchCheckin() {
   researchError.value = ''
   try {
@@ -71,15 +90,18 @@ function recordResearchCheckin() {
       questionId: researchQuestionId.value, contextId: researchDraft.contextId, value: researchDraft.value,
       ...splitConditions(researchDraft), note: researchDraft.note, consent: researchDraft.consent,
     })
-    researchSessions.value = addResearchSession(researchSessions.value, session)
+    persistResearchSessions(addResearchSession(researchSessions.value, session))
     Object.assign(researchDraft, emptyResearchDraft())
-    saveLocal('Research check-in saved locally')
+    savedNotice.value = 'Research check-in saved locally'
   } catch (error) { researchError.value = error.message }
 }
 function deleteResearchCheckin(id) {
   if (!confirm('Delete this research check-in from this browser?')) return
-  researchSessions.value = researchSessions.value.filter(s => s.id !== id)
-  saveLocal('Research check-in deleted')
+  researchError.value = ''
+  try {
+    persistResearchSessions(researchSessions.value.filter(s => s.id !== id))
+    savedNotice.value = 'Research check-in deleted'
+  } catch (error) { researchError.value = error.message }
 }
 function downloadResearchJson(payload, filename) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
@@ -111,7 +133,6 @@ const compareContext = ref('work')
 const visualContext = ref('self')
 const activeGroup = ref('all')
 const detailStat = ref(null)
-const checkinOpen = ref(false)
 const savedNotice = ref('')
 const interpretationFilter = ref('all')
 const wearable = reactive({ loaded: false, name: '', size: 0, updated: '', metrics: [] })
@@ -414,11 +435,11 @@ function differenceMeaning(item) {
   return `${item.stat.label} is ${direction} here (${item.delta > 0 ? '+' : ''}${item.delta}). This suggests ${meanings[item.stat.id] || 'the context changes how this tendency is expressed'}. It does not establish why.`
 }
 
-function persistProfiles() {
+function persistProfiles(collection = profiles.value) {
   localStorage.setItem('neuroprofile-profiles-v01', JSON.stringify({
     activeProfileId: activeProfileId.value,
     compareProfileIds: compareProfileIds.value,
-    profiles: profiles.value,
+    profiles: collection,
   }))
 }
 
@@ -710,7 +731,6 @@ watch(contextScores, () => { if (!hydratingProfile) saveLocal('') }, { deep: tru
 watch(contextWeights, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
 watch(observations, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
 watch(contextSessions, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
-watch(researchSessions, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
 watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraft()); researchError.value = '' })
 </script>
 
@@ -954,7 +974,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         </section>
 
         <section class="interpretation-method research-workspace" aria-label="Personal research log">
-          <div><span class="section-kicker">Personal research · opt-in check-ins</span><h2>Explore your own question</h2><p>Each new entry explicitly links one current rating to the conditions you report at the same time. Older assessments are not linked or rewritten. Entries remain in this browser.</p></div>
+          <div><span class="section-kicker">Personal research · opt-in check-ins</span><h2 ref="researchLogHeading" tabindex="-1">Explore your own question</h2><p>Each new entry explicitly links one current rating to the conditions you report at the same time. Older assessments are not linked or rewritten. Entries remain in this browser.</p></div>
           <div>
             <p><b>Question:</b> {{ researchQuestions.find(q => q.id === researchQuestionId)?.title }}</p>
             <div class="research-fields">
@@ -1061,7 +1081,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
           <div v-if="!contextSetupCompleted" class="journey-next"><div><span>Recommended now</span><h2>Describe your worlds before answering context questions.</h2><p>This determines which settings apply and gives the questions realistic details without collecting identifying information.</p></div><button class="primary" @click="go('context-setup')">Describe my worlds →</button></div>
           <div v-else-if="!activeProfile?.completed" class="journey-next"><div><span>Recommended first assessment</span><h2>Create the general-self reference map.</h2><p>This gives every later context a consistent baseline. After completion, the first applicable world will be suggested automatically.</p></div><button class="primary" @click="beginAssessment">Measure general self →</button></div>
           <div v-else-if="nextContext" class="journey-next"><div><span>{{ lastCompletedContextId ? `${contexts.find(c=>c.id===lastCompletedContextId)?.label} complete · next step` : 'Recommended next assessment' }}</span><h2>Continue with {{ nextContext.label.toLowerCase() }}.</h2><p>{{ nextContext.description }} · Twelve recognisable situations, approximately four minutes.</p></div><button class="primary" @click="startContextAssessment(nextContext.id)">Start {{ nextContext.label.toLowerCase() }} →</button></div>
-          <div v-else class="journey-next complete"><div><span>Context set complete</span><h2>All applicable worlds have been measured.</h2><p>You can now compare shapes, revisit a context, or add short check-ins over time.</p></div><button class="secondary" @click="checkinOpen=true">Add a check-in</button></div>
+          <div v-else class="journey-next complete"><div><span>Context set complete</span><h2>All applicable worlds have been measured.</h2><p>You can now compare shapes, revisit a context, or add short check-ins over time.</p></div><button class="secondary" @click="openResearchCheckin">Add a check-in</button></div>
         </div>
         <div v-if="measuredContexts.length" class="baseline-panel">
           <div class="baseline-summary"><span class="section-kicker">Across-context baseline</span><h2>Your measured-worlds reference</h2><p>A weighted average of completed context assessments. It describes reported expression across measured settings; General self remains your separately measured self-perception.</p><div class="baseline-facts"><span><b>{{ measuredContexts.length }}</b> measured context{{ measuredContexts.length===1?'':'s' }}</span><span><b>{{ baselineMeanGap }}</b> average points from General self</span><span v-if="widestContextRange"><b>{{ widestContextRange.range }}</b> widest range · {{ widestContextRange.stat.label }}</span></div></div>
@@ -1090,7 +1110,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
           <article><span class="section-kicker">Most visible differences</span><h2>What changes here</h2><div v-if="obviousDifferences.length" class="finding-list"><p v-for="item in obviousDifferences" :key="item.stat.id"><b>{{ item.stat.label }} <i>{{ item.delta > 0 ? '+' : '' }}{{ item.delta }}</i></b><span>{{ differenceMeaning(item) }}</span></p></div><p v-else class="quiet-finding">No difference crosses the current 14-point highlight threshold. That itself suggests fairly stable expression across these measured dimensions.</p></article>
           <article><span class="section-kicker">Closest matches</span><h2>What stays similar</h2><div class="similarity-list"><p v-for="item in clearSimilarities" :key="item.stat.id"><b>{{ item.stat.label }}</b><span>{{ Math.abs(item.delta) }} point{{ Math.abs(item.delta)===1?'':'s' }} apart</span></p></div><small>Similarity means the two estimates are within five points. It does not imply the experience or energy cost is identical.</small></article>
         </div>
-        <div class="context-actions"><button class="primary" @click="checkinOpen=true">Add a one-minute check-in</button><p>Repeated check-ins can later estimate within-person variability with less reliance on broad retrospective memory.</p></div>
+        <div class="context-actions"><button class="primary" @click="openResearchCheckin">Add a one-minute check-in</button><p>Repeated check-ins can later estimate within-person variability with less reliance on broad retrospective memory.</p></div>
 
         <div class="followup-section"><div class="followup-heading"><span class="section-kicker">Future optional modules</span><h2>Areas worth exploring—not conclusions.</h2><p>These indicators only decide which follow-up questionnaires might be relevant. They must never be presented as diagnoses, intelligence estimates or clinical probabilities.</p></div><div class="indicator-grid"><article v-for="indicator in followUpIndicators" :key="indicator.id" :class="{active:hasGeneralEvidence && indicator.active}"><span>{{ hasGeneralEvidence && indicator.active ? 'Exploratory prompt' : 'Available later' }}</span><h3>{{ indicator.title }}</h3><b>{{ indicator.signal }}</b><p>{{ indicator.detail }}</p><button disabled>Follow-up questionnaire · planned</button></article></div></div>
       </section>
@@ -1227,10 +1247,6 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <div class="modal-grid"><article><b>Possible advantage</b><p>{{ scores[detailStat.id] > 65 ? `Your ${detailStat.label.toLowerCase()} is likely to become a noticeable part of how you approach the right tasks.` : `You may use ${detailStat.label.toLowerCase()} selectively rather than by default.` }}</p></article><article><b>Context question</b><p>Where does this quality become easier, more useful or more costly to express?</p></article></div>
         <small>This is a self-report estimate, not a percentile or demonstrated ability.</small>
       </section>
-    </div>
-
-    <div v-if="checkinOpen" class="modal-backdrop" @click.self="checkinOpen=false">
-      <section class="checkin-modal" role="dialog" aria-modal="true" aria-label="Context check-in"><button class="close" @click="checkinOpen=false">×</button><span class="modal-kicker">One-minute check-in</span><h2>How are you, right now?</h2><label>Context<select v-model="selectedContext"><option v-for="context in contexts" :key="context.id" :value="context.id">{{ context.label }}</option></select></label><label>Available energy<input type="range" min="0" max="100" value="58"></label><label>Focus available<input type="range" min="0" max="100" value="72"></label><label>Social effort<input type="range" min="0" max="100" value="41"></label><button class="primary full" @click="checkinOpen=false;savedNotice='Check-in saved locally'">Save check-in</button></section>
     </div>
 
     <div v-if="createProfileOpen" class="modal-backdrop" @click.self="createProfileOpen=false">
