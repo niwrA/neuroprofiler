@@ -59,3 +59,15 @@ footer{margin:0 clamp(24px,5vw,80px);border-top:1px solid var(--line);padding:34
 .facet-item legend { font-weight: 600; }
 .facet-item label { display: block; margin-bottom: 0.4rem; }
 .research-workspace input[type="date"] { width: 100%; max-width: 18rem; margin-bottom: 0.75rem; }
+
+/* V9: recorded time points, not interpolated chart lines. */
+.moment-timeline { list-style:none; padding:0 0 0 1rem; border-left:1px solid currentColor; }
+.moment-timeline li { position:relative; margin:0 0 .85rem; padding:.4rem 0 .4rem .3rem; display:grid; gap:.2rem; }
+.moment-timeline li:before { content:''; position:absolute; left:-1.3rem; top:.75rem; width:.55rem; height:.55rem; border-radius:50%; background:currentColor; }
+.moment-timeline time { font-size:.85em; font-weight:600; }
+.moment-table-scroll { overflow-x:auto; max-width:100%; }
+.moment-table { border-collapse:collapse; width:100%; font-size:.78rem; }
+.moment-table caption { text-align:left; margin-bottom:.5rem; }
+.moment-table th,.moment-table td { border:1px solid currentColor; padding:.35rem; text-align:center; }
+.moment-table th { font-weight:500; }
+.moment-count { font-weight:700; background:rgba(91,156,141,.15); }
