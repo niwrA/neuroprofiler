@@ -52,6 +52,7 @@ function add(map,key,outcome){
 }
 function shrink(counts,prior){
   const n=total(counts),weight=LEARNING_POLICY.priorWeight;
+  if(n===0)return prior.slice();
   return counts.map((count,i)=>(count+weight*prior[i])/(n+weight));
 }
 /** Only complete training examples enter model counts. Test outcomes are never
