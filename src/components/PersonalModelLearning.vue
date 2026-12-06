@@ -1,27 +1,22 @@
 <script setup>
 import { ref,computed,watch } from 'vue'
-import { LEARNING_POLICY,LEARNING_MODELS,evaluatePersonalModels,personalLearningDefinition } from '../domain/personal-model-learning.js'
-const props=defineProps({moments:{type:Array,required:true},relationId:{type:String,required:true},contextId:{type:String,required:true}})
+import { LEARNING_POLICY,LEARNING_MODELS } from '../domain/personal-model-learning.js'
+import {downloadJson} from '../adapters/browser-export.js'
+const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},relationId:{type:String,required:true},contextId:{type:String,required:true}})
 const result=ref(null)
 const error=ref('')
 const caseIndex=ref(0)
 const selectedCase=computed(()=>result.value?.cases[caseIndex.value]??null)
-watch(()=>[props.moments,props.relationId,props.contextId],()=>{result.value=null;error.value='';caseIndex.value=0},{deep:true})
+watch(()=>[props.revision,props.relationId,props.contextId],()=>{result.value=null;error.value='';caseIndex.value=0},{deep:true})
 const formatScore=value=>Number(value).toFixed(3)
 const formatPercent=value=>(value*100).toFixed(1)+'%'
 const time=value=>new Date(value).toLocaleString()
 function compare(){
   result.value=null;error.value='';caseIndex.value=0
-  try{result.value=evaluatePersonalModels(props.moments,{relationId:props.relationId,contextId:props.contextId})}
+  try{result.value=props.execute('model.learn',{relationId:props.relationId,contextId:props.contextId})}
   catch(e){error.value=e instanceof Error?e.message:'Could not evaluate models'}
 }
-function exportDefinition(){
- const blob=new Blob([JSON.stringify(personalLearningDefinition(),null,2)],{type:'application/json'})
- const url=URL.createObjectURL(blob)
- const link=document.createElement('a');link.href=url
- link.download='neuroprofiler-personal-model-learning-v11-DRAFT.json'
- link.click();URL.revokeObjectURL(url)
-}
+function exportDefinition(){downloadJson(props.execute('export.definition',{definitionId:'learning'}),'neuroprofiler-personal-model-learning-v11-DRAFT.json')}
 </script>
 <template>
  <section class="research-alternative learning-panel" aria-label="Personal model learning">

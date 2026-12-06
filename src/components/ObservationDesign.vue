@@ -2,32 +2,30 @@
 import { computed, reactive, ref, watch, onMounted, onUnmounted } from 'vue'
 import { CANDIDATE_RELATIONS, PAIR_POLICY } from '../domain/functional-model.js'
 import { ACTIVITY_OPTIONS, DYNAMIC_FIELDS } from '../domain/individual-dynamics.js'
-import { PLAN_INTERVALS, designOptions, reviewObservationPlan, observationDesignDefinition } from '../domain/personal-research-design.js'
-const props=defineProps({moments:{type:Array,required:true},plans:{type:Array,required:true},contexts:{type:Array,required:true},storageError:{type:String,default:''}})
+import { PLAN_INTERVALS } from '../domain/personal-research-design.js'
+import {downloadJson} from '../adapters/browser-export.js'
+const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},contexts:{type:Array,required:true},storageError:{type:String,default:''}})
 const emit=defineEmits(['save','stop','delete','observe'])
 const blank=()=>({relationId:'effort-energy',contextId:'',activity:'',baseline:'',intervalBand:'',durationDays:7,reason:'',consent:false})
 const draft=reactive(blank())
 const error=ref('')
 const now=ref(new Date().toISOString())
-const options=computed(()=>designOptions(props.moments,draft.relationId))
+const options=computed(()=>{props.revision;return props.execute('research.design-options',{relationId:draft.relationId})})
 const contextLabel=id=>props.contexts.find(c=>c.id===id)?.label||id
 const relationLabel=id=>CANDIDATE_RELATIONS.find(r=>r.id===id)?.title||id
 const categoryLabel=plan=>DYNAMIC_FIELDS.find(f=>f.id===CANDIDATE_RELATIONS.find(r=>r.id===plan.relationId)?.outcome)?.options.find(o=>o.id===plan.baseline)?.label||plan.baseline
 const time=ts=>new Date(ts).toLocaleString()
-const reviews=computed(()=>props.plans.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(plan=>{
- try{return {plan,result:reviewObservationPlan(plan,props.moments,{now:now.value}),error:''}}
- catch(e){return {plan,result:null,error:e.message}}
-}))
+const reviews=computed(()=>{props.revision;now.value;return props.execute('research.review-plans')})
 function refresh(){now.value=new Date().toISOString()}
 let interval
 onMounted(()=>{interval=setInterval(refresh,60000)})
 onUnmounted(()=>clearInterval(interval))
 watch(()=>draft.relationId,()=>{draft.baseline='';draft.consent=false})
-watch(()=>props.plans.map(p=>p.id),(next,previous)=>{
+watch(()=>reviews.value.map(entry=>entry.plan.id),(next,previous)=>{
  refresh()
  if(next.length>previous.length){Object.assign(draft,blank());error.value=''}
 })
-watch(()=>props.moments,refresh,{deep:true})
+watch(()=>props.revision,refresh)
 function chooseStratum(stratum){
  draft.contextId=stratum.contextId
  draft.activity=stratum.activity
@@ -40,11 +38,7 @@ function save(){
  try{emit('save',{...draft})}
  catch(e){error.value=e.message}
 }
-function exportDefinition(){
- const blob=new Blob([JSON.stringify(observationDesignDefinition(),null,2)],{type:'application/json'})
- const url=URL.createObjectURL(blob),link=document.createElement('a')
- link.href=url;link.download='neuroprofiler-observation-design-v12-DRAFT.json';link.click();URL.revokeObjectURL(url)
-}
+function exportDefinition(){downloadJson(props.execute('export.definition',{definitionId:'design'}),'neuroprofiler-observation-design-v12-DRAFT.json')}
 </script>
 <template>
  <section class="observation-design" aria-label="Personal observation plans">

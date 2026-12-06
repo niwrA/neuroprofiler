@@ -126,6 +126,7 @@ export function legacyReadModel(profile,compareContext='work',visualContext='sel
   evidence:Object.fromEntries(contexts.map(c=>[c.id,Object.fromEntries(stats.map(s=>[s.id,p.scoreEvidence(s.id,c.id)]))])),
   completeContexts:Object.fromEntries(contexts.map(c=>[c.id,p.isContextComplete(c.id)])),
   baselines:Object.fromEntries(stats.map(s=>[s.id,p.acrossContextScore(s.id)])),
+  resultScores:Object.fromEntries(stats.map(s=>[s.id,p.resultScore(s.id)])),
   standoutStats:[...stats].sort((a,b)=>scores[b.id]-scores[a.id]).slice(0,4),
   reloadCost:Math.max(0,Math.min(100,Math.round((100-scores.switching)*.55+(100-scores.filtering)*.45))),
   groupScores:groups.map(g=>({...g,value:Math.round(stats.filter(s=>s.group===g.id).reduce((sum,s)=>sum+p.contextualScore(s.id,visualContext),0)/stats.filter(s=>s.group===g.id).length)})),

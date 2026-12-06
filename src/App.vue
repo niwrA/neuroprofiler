@@ -13,7 +13,6 @@ import PersonalDashboard from './components/PersonalDashboard.vue'
 import { createWorkspaceCapabilities, readDashboard } from './application/workspace-capabilities.js'
 import { defaultDashboardPreferences } from './experience/dashboard-composition.js'
 import { contextIntakeFields, contextQuestionStats, contexts, defaults, groups, questions, stats } from './data'
-import { validateAssessmentAnswer } from './application/assessment-instruments.js'
 import QuestionInteraction from './components/QuestionInteraction.vue'
 import {createLocalProfileRepository} from './adapters/local-profile-repository.js'
 import {downloadJson,describeSelectedFile} from './adapters/browser-export.js'
@@ -34,10 +33,9 @@ const startupError=ref('')
 const profileError=ref('')
 const workspaceRevision=ref(0)
 let profileRepository=null
-const assessmentIndex = ref(0)
-const assessmentAnswers = reactive({})
-const generalAssessmentDraft=ref({})
-const contextAssessmentDraft=ref({})
+const assessmentSession=ref(null)
+const assessmentIndex=computed(()=>assessmentSession.value?.index??0)
+const assessmentAnswers=reactive({})
 const assessmentError=ref('')
 const contextIntake=reactive({...DEFAULT_CONTEXT_INTAKE})
 const contextIntakeDraft=reactive({...DEFAULT_CONTEXT_INTAKE})
@@ -171,7 +169,7 @@ const dynamicError=ref('')
 const dynamicTimeline=computed(()=>executeCapability('observation.series',{fieldId:dynamicFieldId.value,contextId:dynamicContextFilter.value}))
 const dynamicTransitions=computed(()=>executeCapability('observation.transitions',{fieldId:dynamicFieldId.value,contextId:dynamicContextFilter.value}))
 const dynamicPairs=computed(()=>dynamicFieldId.value===dynamicSecondId.value?null:executeCapability('observation.coincidence',{first:dynamicFieldId.value,second:dynamicSecondId.value,contextId:dynamicContextFilter.value}))
-const visibleDynamicMoments=computed(()=>dynamicMoments.value.filter(m=>dynamicContextFilter.value==='all'||m.contextId===dynamicContextFilter.value).slice().sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)))
+const visibleDynamicMoments=computed(()=>executeCapability('observation.records',{contextId:dynamicContextFilter.value}))
 const dynamicFieldLabel=id=>dynamicFields.find(field=>field.id===id)?.label||id
 const dynamicResponseLabel=(fieldId,responseId)=>recordedResponseLabel(dynamicFields.find(field=>field.id===fieldId)?.options || [],responseId)
 function resetDynamicDraft(){
@@ -218,7 +216,7 @@ const emptyFacetDraft = () => ({
 const facetDraft = reactive(emptyFacetDraft())
 const facetError = ref('')
 const facetSummary = computed(() => executeCapability('experience.summary',{topicId:facetTopicId.value,contextId:facetFilterContext.value}))
-const visibleFacetSessions = computed(() => facetSessions.value.filter(session=>session.topicId===facetTopicId.value&&(facetFilterContext.value==='all'||session.contextId===facetFilterContext.value)).slice().sort((a,b)=>b.occasionDate.localeCompare(a.occasionDate)||Date.parse(b.recordedAt)-Date.parse(a.recordedAt)))
+const visibleFacetSessions = computed(() => executeCapability('experience.records',{topicId:facetTopicId.value,contextId:facetFilterContext.value}))
 function resetFacetDraft() {
   Object.assign(facetDraft,emptyFacetDraft())
   facetError.value=''
@@ -263,7 +261,7 @@ const researchQuestionId = ref('interruption')
 const researchFactor = computed(() => researchQuestions.find(q => q.id === researchQuestionId.value)?.contextFactor || 'timePressure')
 const researchInspection = computed(() => executeCapability('research.inspect',{questionId:researchQuestionId.value}))
 const researchResults = computed(() => executeCapability('research.summary',{questionId:researchQuestionId.value,factor:researchFactor.value}))
-const recentResearchSessions = computed(() => researchSessions.value.filter(s => s.questionId === researchQuestionId.value).slice().sort((a,b) => b.recordedAt.localeCompare(a.recordedAt)).slice(0, 8))
+const recentResearchSessions = computed(() => executeCapability('research.records',{questionId:researchQuestionId.value}))
 const validationDataQuality = computed(() => executeCapability('evidence.audit'))
 const validationEvidence = evidenceOverview()
 const validationConstructs = CONSTRUCT_REGISTRY.length
@@ -280,8 +278,7 @@ function exportItemReview() {
 }
 const contextHistory = computed(() => executeCapability('assessment.history',{contextId:contextAssessmentId.value}))
 function resetResearchDrafts() {
-  generalAssessmentDraft.value={}
-  contextAssessmentDraft.value={}
+  assessmentSession.value=null
   assessmentError.value=''
   Object.assign(contextStateDraft, emptyConditions())
   Object.assign(researchDraft, emptyResearchDraft())
@@ -342,7 +339,7 @@ function exportResearchRecords() {
 const contextScores = reactive({})
 const contextWeights = reactive({})
 const contextAssessmentId = ref('work')
-const contextAssessmentIndex = ref(0)
+const contextAssessmentIndex=computed(()=>assessmentSession.value?.index??0)
 const contextSetupCompleted = ref(false)
 const lastCompletedContextId = ref('')
 const scores = reactive({ ...defaults })
@@ -377,6 +374,7 @@ const contextualScore=(id,contextId)=>legacyProjection.value.values[contextId]?.
 const scoreEvidence=(id,contextId='self')=>legacyProjection.value.evidence[contextId]?.[id]||{value:null,origin:'missing',measured:false}
 const isContextComplete=id=>Boolean(legacyProjection.value.completeContexts[id])
 const acrossContextScore=id=>legacyProjection.value.baselines[id]??null
+const resultScore=id=>legacyProjection.value.resultScores[id]??null
 const hasGeneralEvidence=computed(()=>legacyProjection.value.hasGeneralEvidence)
 const availableContexts=computed(()=>legacyProjection.value.availableContexts)
 const unfinishedContexts=computed(()=>legacyProjection.value.unfinishedContexts)
@@ -394,9 +392,9 @@ const contextMeasured=computed(()=>legacyProjection.value.contextMeasured)
 const contextSpread=computed(()=>legacyProjection.value.contextSpread)
 const followUpIndicators=computed(()=>legacyProjection.value.followUpIndicators)
 const interpretationPatterns=computed(()=>legacyProjection.value.interpretationPatterns)
-const generalInstrument=computed(()=>executeCapability('assessment.describe',{contextId:'self'}))
-const contextInstrument=computed(()=>executeCapability('assessment.describe',{contextId:contextAssessmentId.value}))
-const activeContextQuestion=computed(()=>contextInstrument.value.items[contextAssessmentIndex.value])
+const generalInstrument=computed(()=>assessmentSession.value?.instrument)
+const contextInstrument=generalInstrument
+const activeContextQuestion=computed(()=>assessmentSession.value?.item)
 const visibleInterpretationPatterns = computed(() => interpretationPatterns.value.filter(pattern => {
   if (interpretationFilter.value === 'all') return true
   if (interpretationFilter.value === 'context') return pattern.evidence.confidence === 'context' || pattern.extremes
@@ -466,38 +464,63 @@ function baselineRadarPolygon(fraction = null) {
 
 const profileGroupScore=legacyGroupScore
 
-function startContextAssessment(contextId) {
-  if (!contextSetupCompleted.value) { go('context-setup'); return }
-  contextAssessmentId.value = contextId
-  contextAssessmentDraft.value={}
-  assessmentError.value=''
-  Object.assign(contextStateDraft, emptyConditions())
-  contextAssessmentIndex.value = 0
-  screen.value = 'context-assessment'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+function discardAssessment(){
+ if(assessmentSession.value){
+  executeCapability('assessment.cancel',{sessionId:assessmentSession.value.id,confirmed:true})
+  assessmentSession.value=null
+ }
 }
-
-function answerContext(value) {
-  assessmentError.value=''
-  try{
-    const instrument=contextInstrument.value
-    const item=instrument.items[contextAssessmentIndex.value]
-    contextAssessmentDraft.value[item.id]=validateAssessmentAnswer(instrument,item.id,value)
-    if(contextAssessmentIndex.value<instrument.items.length-1)contextAssessmentIndex.value++
-    else finishContextAssessment()
-  }catch(error){assessmentError.value=error.message}
+function startAssessmentSession(contextId){
+ assessmentError.value=''
+ try{
+  discardAssessment()
+  assessmentSession.value=executeCapability('assessment.start',{contextId})
+  contextAssessmentId.value=contextId
+  Object.assign(contextStateDraft,emptyConditions())
+  screen.value=contextId==='self'?'assessment':'context-assessment'
+  window.scrollTo({top:0,behavior:'smooth'})
+ }catch(e){profileError.value=e.message}
 }
-function finishContextAssessment() {
-  const contextId=contextAssessmentId.value
-  if(!confirm('Save the completed context questionnaire in this local profile?'))return
-  workspaceCapabilities.execute('assessment.complete',{contextId,answers:contextAssessmentDraft.value,conditions:splitConditions(contextStateDraft),consent:true})
-  contextAssessmentDraft.value={}
+function startContextAssessment(contextId){
+ if(!contextSetupCompleted.value){go('context-setup');return}
+ startAssessmentSession(contextId)
+}
+function previousAssessmentItem(){
+ assessmentError.value=''
+ try{assessmentSession.value=executeCapability('assessment.previous',{sessionId:assessmentSession.value.id})}
+ catch(e){assessmentError.value=e.message}
+}
+function answer(value){
+ assessmentError.value=''
+ try{
+  const session=assessmentSession.value
+  assessmentSession.value=executeCapability('assessment.answer',{sessionId:session.id,itemId:session.item.id,value})
+  if(assessmentSession.value.status==='ready')finishAssessment()
+ }catch(e){assessmentError.value=e.message}
+}
+const answerContext=answer
+function finishAssessment(){
+ const session=assessmentSession.value,contextId=session.contextId
+ if(!confirm('Save the completed questionnaire in this local profile?'))return
+ executeCapability('assessment.finish',{sessionId:session.id,...(contextId==='self'?{}:{conditions:splitConditions(contextStateDraft)}),consent:true})
+ assessmentSession.value=null
+ if(contextId==='self'){
+  const upcoming=contextSetupCompleted.value?nextContext.value:null
+  savedNotice.value=upcoming?'General map complete · '+upcoming.label+' is next':'Your map has been updated'
+  screen.value=upcoming?'worlds':'map'
+ }else{
   lastCompletedContextId.value=contextId
   compareContext.value=contextId
-  const remaining=availableContexts.value.find(context=>context.id!=='self'&&!isContextComplete(context.id))
-  savedNotice.value=remaining?`${contexts.find(c=>c.id===contextId)?.label} complete · ${remaining.label} is next`:'All available contexts are complete'
+  const remaining=availableContexts.value.find(c=>c.id!=='self'&&!isContextComplete(c.id))
+  savedNotice.value=remaining?contexts.find(c=>c.id===contextId)?.label+' complete · '+remaining.label+' is next':'All available contexts are complete'
   screen.value='worlds'
+ }
 }
+function retryAssessmentFinish(){
+ assessmentError.value=''
+ try{finishAssessment()}catch(e){assessmentError.value=e.message}
+}
+
 function saveContextSetup(){
   profileError.value=''
   try{
@@ -607,8 +630,7 @@ function deleteActiveProfile(){
 function toggleComparedProfile(id){profileOperation('profiles.compare',{id})}
 
 function go(id) {
-  if(screen.value==='assessment'&&id!=='assessment')generalAssessmentDraft.value={}
-  if(screen.value==='context-assessment'&&id!=='context-assessment')contextAssessmentDraft.value={}
+  if(['assessment','context-assessment'].includes(screen.value)&&id!==screen.value)discardAssessment()
   assessmentError.value=''
   if(id==='context-setup'&&screen.value!==id)replaceObject(contextIntakeDraft,contextIntake)
   screen.value = id
@@ -616,32 +638,8 @@ function go(id) {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function beginAssessment() {
-  generalAssessmentDraft.value={}
-  assessmentError.value=''
-  assessmentIndex.value = 0
-  screen.value = 'assessment'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
+function beginAssessment(){startAssessmentSession('self')}
 
-function answer(value) {
-  assessmentError.value=''
-  try{
-    const instrument=generalInstrument.value
-    const item=instrument.items[assessmentIndex.value]
-    generalAssessmentDraft.value[item.id]=validateAssessmentAnswer(instrument,item.id,value)
-    if(assessmentIndex.value<instrument.items.length-1)assessmentIndex.value++
-    else finishAssessment()
-  }catch(error){assessmentError.value=error.message}
-}
-function finishAssessment() {
-  if(!confirm('Save the completed questionnaire in this local profile?'))return
-  workspaceCapabilities.execute('assessment.complete',{contextId:'self',answers:generalAssessmentDraft.value,consent:true})
-  generalAssessmentDraft.value={}
-  const upcoming=contextSetupCompleted.value?nextContext.value:null
-  savedNotice.value=upcoming?`General map complete · ${upcoming.label} is next`:'Your map has been updated'
-  screen.value=upcoming?'worlds':'map'
-}
 function resetLocal(){
  if(!confirm('Erase every local profile from this browser and restore one anonymous example?'))return
  if(profileOperation('profiles.reset',{name:suggestProfileName(),confirmed:true})){
@@ -713,7 +711,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <p v-else>Loading local profile…</p>
       </section>
 
-      <section v-else-if="screen === 'assessment'" class="assessment-view">
+      <section v-else-if="screen === 'assessment' && assessmentSession" class="assessment-view">
         <div class="assessment-top">
           <button class="back-link" @click="go('home')">← Leave without saving</button>
           <span>{{ assessmentIndex + 1 }} of {{ questions.length }}</span>
@@ -721,9 +719,9 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <div class="progress"><i :style="{ width: `${((assessmentIndex + 1) / questions.length) * 100}%` }"></i></div>
         <div class="question-panel">
           <div class="question-meta">{{ stats.find(s => s.id === questions[assessmentIndex].stat)?.label }} · General self</div>
-          <QuestionInteraction :item="generalInstrument.items[assessmentIndex]" :instruction="generalInstrument.instruction" :final="assessmentIndex===generalInstrument.items.length-1" @answer="answer" />
-          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p>
-          <button v-if="assessmentIndex > 0" class="text-button previous" @click="assessmentIndex--">← Previous question</button>
+          <QuestionInteraction :item="generalInstrument.items[assessmentIndex]" :instruction="generalInstrument.instruction" :final="assessmentIndex===generalInstrument.items.length-1" :selected="assessmentSession.currentAnswer" @answer="answer" />
+          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p><button v-if="assessmentSession.status==='ready'" class="primary" @click="retryAssessmentFinish">Save completed questionnaire</button>
+          <button v-if="assessmentIndex > 0" class="text-button previous" @click="previousAssessmentItem">← Previous question</button>
         </div>
         <p class="assessment-note">These behaviourally anchored scenarios reduce abstract scale interpretation, but they remain self-report. The prototype is descriptive, non-diagnostic and not yet psychometrically validated.</p>
       </section>
@@ -736,12 +734,12 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <div class="setup-summary"><div><span class="section-kicker">Your tailored route</span><h2>{{ availableContexts.filter(c=>c.id!=='self').length }} context assessments match this profile</h2><p>You can change this setup later. Each setting is scored separately, and after every completed assessment the next unfinished one will be suggested.</p></div><button class="primary large" @click="saveContextSetup">Save & show first assessment →</button></div>
       </section>
 
-      <section v-else-if="screen === 'context-assessment'" class="assessment-view context-question-view">
+      <section v-else-if="screen === 'context-assessment' && assessmentSession" class="assessment-view context-question-view">
         <div class="assessment-top"><button class="back-link" @click="go('worlds')">← Leave without saving</button><span>{{ contexts.find(c=>c.id===contextAssessmentId)?.label }} · {{ contextAssessmentIndex + 1 }} of {{ contextQuestionStats.length }}</span></div>
         <div class="progress"><i :style="{ width: `${((contextAssessmentIndex + 1) / contextQuestionStats.length) * 100}%` }"></i></div>
         <div class="question-panel">
           <div class="question-meta">{{ stats.find(s => s.id === activeContextQuestion.stat)?.label }} · {{ contexts.find(c=>c.id===contextAssessmentId)?.label }}</div>
-          <QuestionInteraction :item="activeContextQuestion" :instruction="contextInstrument.instruction" :setting-description="contextInstrument.settingDescription" :final="contextAssessmentIndex===contextInstrument.items.length-1" @answer="answerContext">
+          <QuestionInteraction :item="activeContextQuestion" :instruction="contextInstrument.instruction" :setting-description="contextInstrument.settingDescription" :final="contextAssessmentIndex===contextInstrument.items.length-1" :selected="assessmentSession.currentAnswer" @answer="answerContext">
           <div v-if="contextAssessmentIndex === 0" class="assessment-note research-fields">
             <b>Optional current conditions</b>
             <p>These describe conditions when answering, not necessarily throughout the six-month recall period. Unknown is fine.</p>
@@ -752,8 +750,8 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
             </label>
           </div>
           </QuestionInteraction>
-          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p>
-          <button v-if="contextAssessmentIndex > 0" class="text-button previous" @click="contextAssessmentIndex--">← Previous question</button>
+          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p><button v-if="assessmentSession.status==='ready'" class="primary" @click="retryAssessmentFinish">Save completed questionnaire</button>
+          <button v-if="contextAssessmentIndex > 0" class="text-button previous" @click="previousAssessmentItem">← Previous question</button>
         </div>
         <p v-if="contextHistory.length" class="assessment-note">Repeated recorded answers in this context: {{ contextHistory.length }} constructs. These are descriptive reports, not evidence of a cause.</p>
         <p class="assessment-note">The scenario is tailored from broad context information. It still measures retrospective self-perception; repeated in-the-moment check-ins can provide a stronger estimate later.</p>

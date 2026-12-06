@@ -17,6 +17,9 @@ const str={type:'string'};
 const query=(id,label,keys=[],required=keys,confirmation=false)=>({id,version:'1.0.0',kind:'query',label,description:label,input:{type:'object',additionalProperties:false,properties:Object.fromEntries(keys.map(k=>[k,k==='confirmed'?{const:true}:str])),required},output:{type:'object',description:'Scoped semantic result'},interaction:{sideEffects:false,requiresConfirmation:confirmation},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:confirmation},errors:['no_active_profile','invalid_input']});
 export const ANALYSIS_QUERIES=Object.freeze([
  query('profile.projection','Explore legacy profile projection',['compareContext','visualContext']),
+ query('observation.records','List saved momentary observations',['contextId']),
+ query('experience.records','List saved recent experiences',['topicId','contextId']),
+ query('research.records','List saved focused reports',['questionId']),
  query('observation.series','Recorded timeline',['fieldId','contextId']),
  query('observation.transitions','Recorded transitions',['fieldId','contextId']),
  query('observation.coincidence','Same-moment responses',['first','second','contextId']),
@@ -42,6 +45,9 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
  const p=state.assessmentProfile, moments=state.moments||[], focused=state.focused||[], experiences=state.experiences||[], plans=state.plans||[];
  switch(capabilityId){
   case 'profile.projection':if(!contexts.some(c=>c.id===input.compareContext)||!contexts.some(c=>c.id===input.visualContext))throw RangeError('Unknown context');return legacyReadModel(p,input.compareContext,input.visualContext);
+  case 'observation.records':return clone(moments.filter(m=>input.contextId==='all'||m.contextId===input.contextId).slice().sort((x,y)=>y.recordedAt.localeCompare(x.recordedAt)));
+  case 'experience.records':return clone(experiences.filter(m=>m.topicId===input.topicId&&(input.contextId==='all'||m.contextId===input.contextId)).slice().sort((x,y)=>y.occasionDate.localeCompare(x.occasionDate)||Date.parse(y.recordedAt)-Date.parse(x.recordedAt)));
+  case 'research.records':return clone(focused.filter(m=>m.questionId===input.questionId).slice().sort((x,y)=>y.recordedAt.localeCompare(x.recordedAt)));
   case 'observation.series':return observedTimeline(moments,input);
   case 'observation.transitions':return observedTransitions(moments,input);
   case 'observation.coincidence':return simultaneousReports(moments,input);

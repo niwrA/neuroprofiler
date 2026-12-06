@@ -2,23 +2,16 @@
 import { computed,ref } from 'vue'
 import PersonalModelLearning from './PersonalModelLearning.vue'
 import { contexts } from '../data.js'
-import { CANDIDATE_RELATIONS,MODEL_LAYERS,PAIR_POLICY,evaluateRelation,functionalModelDefinition } from '../domain/functional-model.js'
-const props=defineProps({moments:{type:Array,required:true}})
+import { CANDIDATE_RELATIONS,MODEL_LAYERS,PAIR_POLICY } from '../domain/functional-model.js'
+import {downloadJson} from '../adapters/browser-export.js'
+const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true}})
 const emit=defineEmits(['back'])
 const relationId=ref(CANDIDATE_RELATIONS[0].id)
 const contextId=ref('all')
-const evaluation=computed(()=>evaluateRelation(props.moments,{relationId:relationId.value,contextId:contextId.value}))
+const evaluation=computed(()=>{props.revision;return props.execute('model.evaluate',{relationId:relationId.value,contextId:contextId.value})})
 const settingLabel=id=>contexts.find(c=>c.id===id)?.label||id
 const timestamp=value=>new Date(value).toLocaleString()
-function exportDefinition(){
- const blob=new Blob([JSON.stringify(functionalModelDefinition(),null,2)],{type:'application/json'})
- const url=URL.createObjectURL(blob)
- const link=document.createElement('a')
- link.href=url
- link.download='neuroprofiler-functional-model-v10-DRAFT.json'
- link.click()
- URL.revokeObjectURL(url)
-}
+function exportDefinition(){downloadJson(props.execute('export.definition',{definitionId:'functional'}),'neuroprofiler-functional-model-v10-DRAFT.json')}
 </script>
 <template>
   <section class="functional-model-page">
@@ -73,7 +66,7 @@ function exportDefinition(){
         </article>
       </details>
     </section>
-    <PersonalModelLearning :moments="props.moments" :relation-id="relationId" :context-id="contextId" />
+    <PersonalModelLearning :execute="props.execute" :revision="props.revision" :relation-id="relationId" :context-id="contextId" />
     <section class="research-alternative"><h2>Interpretive boundaries</h2><ul><li v-for="limitation in evaluation.limitations" :key="limitation">{{ limitation }}</li></ul><p>Whether any of this is useful, desirable or problematic is your own evaluation. No intervention is automatically recommended.</p><button class="secondary" @click="exportDefinition">Export model definition (no personal data)</button></section>
   </section>
 </template>

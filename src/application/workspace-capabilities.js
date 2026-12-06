@@ -8,6 +8,7 @@ import { RECORD_COMMANDS, ASSESSMENT_QUERY, executeRecordCommand, describeAssess
 import {ANALYSIS_QUERIES,executeAnalysisQuery} from './analysis-queries.js';
 import {legacyProfileProjection} from '../domain/legacy-profile-projection.js';
 import {PROFILE_OPERATIONS,executeProfileOperation} from './profile-operations.js';
+import {SESSION_OPERATIONS,createAssessmentSessionController} from './assessment-session.js';
 export const CAPABILITY_VERSION='1.0.0';
 const query=(id,label,description,output)=>({id,version:CAPABILITY_VERSION,label,description,kind:'query',input:{type:'object',additionalProperties:false},output,interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true}});
 const objectOutput=description=>({type:'object',description});
@@ -21,7 +22,7 @@ export const CAPABILITIES=Object.freeze([
  {id:'observation.record-moment',version:CAPABILITY_VERSION,label:'Record a current moment',description:'Save a voluntary present-state self-report in the active local profile. Omitted answers remain unanswered.',kind:'command',
   input:{type:'object',required:['contextId','answers','consent'],additionalProperties:false,properties:{contextId:{type:'string',description:'An available setting in the active profile'},activity:{type:'string',enum:[...ACTIVITY_OPTIONS]},answers:{type:'object',additionalProperties:false,properties:Object.fromEntries(DYNAMIC_FIELDS.map(f=>[f.id,{type:'string',enum:f.options.map(o=>o.id)}]))},note:{type:'string',maxLength:1000},consent:{const:true}}},
   output:{type:'object',description:'Saved observation ID and device UTC timestamp.'},interaction:{sideEffects:true,requiresConfirmation:true,confirmation:'Explicit affirmative consent to local recording',previewSupported:false},authorization:{subject:'active_local_profile'},lifecycle:{asynchronous:false,idempotencySupported:false},privacy:{localOnly:true},errors:['no_active_profile','invalid_input','storage_failed']},
- ...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,
+ ...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,
 ]);
 const asList=value=>Array.isArray(value)?value:[];
 const fields=()=>DYNAMIC_FIELDS.map(f=>({id:f.id,label:f.label,question:f.question,options:f.options.map(o=>({...o}))}));
@@ -37,15 +38,23 @@ function responseView(moment){
  */
 export function createWorkspaceCapabilities({readActive,persistMoments,commitProfilePatch,readCollection,commitCollection,newProfileId,clock=()=>new Date().toISOString()}){
  if(typeof readActive!=='function'||typeof persistMoments!=='function'||typeof clock!=='function')throw TypeError('Capability ports required');
+ const sessions=createAssessmentSessionController();
  function execute(capabilityId,input={}){
   const contract=CAPABILITIES.find(c=>c.id===capabilityId);
   if(!contract)throw RangeError('Unknown capability');
   if(!input||typeof input!=='object'||Array.isArray(input))throw TypeError('Input must be an object');
-  if(PROFILE_OPERATIONS.some(c=>c.id===capabilityId))return executeProfileOperation({capabilityId,input,readCollection,commitCollection,newProfileId,clock});
+  if(PROFILE_OPERATIONS.some(c=>c.id===capabilityId)){
+   const previous=typeof readCollection==='function'?readCollection()?.activeProfileId:null;
+   const result=executeProfileOperation({capabilityId,input,readCollection,commitCollection,newProfileId,clock});
+   if(result.activeProfileId!==previous||capabilityId==='profiles.reset')sessions.invalidate();
+   return result;
+  }
   const state=readActive();
   if(!state?.profileId)throw Error('No active local profile');
   const moments=loadMoments({dynamicMoments:state.moments});
   if(capabilityId==='assessment.describe')return describeAssessment(state,input);
+  if(SESSION_OPERATIONS.some(c=>c.id===capabilityId))return sessions.execute({state,capabilityId,input,commit:commitProfilePatch,clock});
+  if(capabilityId==='assessment.complete'&&sessions.hasSession(state.profileId))throw Error('Use assessment.finish for the active session');
   if(ANALYSIS_QUERIES.some(c=>c.id===capabilityId))return executeAnalysisQuery({state,capabilityId,input,clock});
   if(contract.kind==='query'&&Object.keys(input).length)throw TypeError('Query takes no input');
   switch(capabilityId){
