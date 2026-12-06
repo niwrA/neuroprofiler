@@ -220,17 +220,30 @@ export const ITEMS=Object.freeze(TOPICS.flatMap(t=>[t.core,...t.followups]));
 const RELATIONS=Object.freeze({'effort-energy':['focus','persistence','recovery','sociability','change'],'sensory-fatigue':['sensitivity','filtering','recovery','sociability'],'pressure-stress':['starting','structure','change','planning'],'motivation-effort':['starting','purpose','curiosity','persistence','finishing']});
 export function inquiryCatalog(){return {id:INQUIRY_ID,version:INQUIRY_VERSION,referencePeriod:'last_four_weeks',instruction:'Think about the last four weeks in the selected setting. Choose how often each statement applied when you had a relevant opportunity. Include the support and strategies you normally use. There are no right or wrong answers.',maxTopics:MAX_TOPICS,coreCount:CORE.length,topics:TOPICS,measurementKind:'retrospective_self_report',status:'unvalidated_exploratory',administration:{timing:'untimed',modality:'written_statements',variant:'functional-inquiry.v1'},sources:['https://pubmed.ncbi.nlm.nih.gov/29550964/','https://pubmed.ncbi.nlm.nih.gov/40562250/','https://pubmed.ncbi.nlm.nih.gov/18509902/']}}
 export function responseFor(value){return RESPONSES.find(r=>r.value===value)}
-export function selectedItems(ids){if(!Array.isArray(ids)||ids.length>MAX_TOPICS||new Set(ids).size!==ids.length||ids.some(id=>!TOPICS.some(t=>t.id===id)))throw Error('Choose up to four distinct topics');return ids.flatMap(id=>TOPICS.find(t=>t.id===id).followups)}
+export function selectedItems(ids){
+ if(!Array.isArray(ids)||ids.length>MAX_TOPICS||new Set(ids).size!==ids.length)throw Error('Choose up to four distinct topics');
+ const items=[];
+ // Array iteration methods skip holes. Validate each slot before changing the session.
+ for(let i=0;i<ids.length;i++){
+  const topic=Object.hasOwn(ids,i)&&TOPICS.find(t=>t.id===ids[i]);
+  if(!topic)throw Error('Choose up to four distinct topics');
+  items.push(...topic.followups);
+ }
+ return items;
+}
 export function suggestedTopics(answers){return TOPICS.map(t=>{const responseId=answers[t.core.id];return {id:t.id,label:t.label,contrast:t.contrast,responseId,reason:responseId==='varies'?'You reported variation; contrasting experiences may help clarify it.':responseId==='uncertain'?'You were unsure; you may prefer to explore specific situations.':responseId==='not_applicable'||responseId==='declined'?'No substantive core response; explore only if relevant to you.':'Explore separate properties that the original questionnaire combined.',priority:responseId==='varies'?0:responseId==='uncertain'?1:responseId==='not_applicable'||responseId==='declined'?3:2}}).sort((a,b)=>a.priority-b.priority)}
 export function isInquiryRecord(r){
- if(!r||typeof r.id!=='string'||!r.id||r.instrumentId!==INQUIRY_ID||r.version!==INQUIRY_VERSION||r.referencePeriod!=='last_four_weeks'||r.consent!==true||!['self','work','learning','home','friends','partner','holiday'].includes(r.contextId)||!Number.isFinite(Date.parse(r.startedAt))||!Number.isFinite(Date.parse(r.recordedAt))||Date.parse(r.startedAt)>Date.parse(r.recordedAt)||!Array.isArray(r.responses))return false;
- try{const items=[...CORE,...selectedItems(r.selectedTopics)];return r.responses.length===items.length&&r.responses.every((a,i)=>a.itemId===items[i].id&&!!responseFor(a.responseId))}catch{return false}
+ if(!r||typeof r.id!=='string'||!r.id||r.instrumentId!==INQUIRY_ID||r.version!==INQUIRY_VERSION||r.referencePeriod!=='last_four_weeks'||r.consent!==true||!['self','work','learning','home','friends','partner','holiday'].includes(r.contextId)||typeof r.startedAt!=='string'||typeof r.recordedAt!=='string'||!Number.isFinite(Date.parse(r.startedAt))||!Number.isFinite(Date.parse(r.recordedAt))||Date.parse(r.startedAt)>Date.parse(r.recordedAt)||!Array.isArray(r.responses))return false;
+ try{
+  const items=[...CORE,...selectedItems(r.selectedTopics)];
+  return r.responses.length===items.length&&items.every((item,i)=>Object.hasOwn(r.responses,i)&&r.responses[i]?.itemId===item.id&&!!responseFor(r.responses[i]?.responseId));
+ }catch{return false}
 }
 export function loadInquiryRecords(profile){const seen=new Set();return Array.isArray(profile?.inquiryRecords)?profile.inquiryRecords.filter(r=>isInquiryRecord(r)&&!seen.has(r.id)&&seen.add(r.id)):[]}
 export function inquiryEvidence(records,{contextId='all',relationId='all'}={}){
  if(!['all','self','work','learning','home','friends','partner','holiday'].includes(contextId)||!(relationId==='all'||Object.hasOwn(RELATIONS,relationId)))throw Error('Unknown evidence filter');
  const topics=relationId==='all'?TOPICS.map(t=>t.id):RELATIONS[relationId];
  const selected=loadInquiryRecords({inquiryRecords:records}).filter(r=>contextId==='all'||r.contextId===contextId);
- const newest=new Map();for(const r of selected){const old=newest.get(r.contextId);if(!old||r.recordedAt>old.recordedAt)newest.set(r.contextId,r)}
+ const newest=new Map();for(const r of selected){const old=newest.get(r.contextId);if(!old||Date.parse(r.recordedAt)>=Date.parse(old.recordedAt))newest.set(r.contextId,r)}
  return {recordCount:selected.length,relationId,contextId,status:'reported_context_only',causalClaim:false,groups:[...newest.values()].map(r=>({id:r.id,contextId:r.contextId,recordedAt:r.recordedAt,version:r.version,items:ITEMS.filter(i=>topics.includes(i.topicId)).map(i=>{const response=r.responses.find(a=>a.itemId===i.id),option=responseFor(response?.responseId);return {itemId:i.id,topicId:i.topicId,facet:i.facet,text:i.text,status:option?.kind??'not_administered',responseId:response?.responseId??null,label:option?.label??'Not asked'}})}))};
 }

@@ -6,6 +6,7 @@ import {createWorkspaceCapabilities} from '../application/workspace-capabilities
 import {initializeProfiles,hydrateProfileView,availableContextsFor,normalizeCollection} from '../application/profile-lifecycle.js';
 const clone=value=>JSON.parse(JSON.stringify(value));
 const patchKeys=new Set(['scores','answers','observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','inquiryRecords','explorationRecords','dashboardPreferences','interactionPreferences','contextIntake','contextAnswers','contextScores','contextWeights','contextSetupCompleted','completed']);
+const appendablePilotCollections=new Set(['recallRecords','inquiryRecords','explorationRecords']);
 const collections=['observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','inquiryRecords','explorationRecords'];
 export function createLocalWorkspace({repository,initialName,newProfileId,clock=()=>new Date().toISOString()}){
  if(typeof newProfileId!=='function'||typeof clock!=='function'||!repository)throw TypeError('Workspace ports required');
@@ -34,7 +35,7 @@ export function createLocalWorkspace({repository,initialName,newProfileId,clock=
   if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).some(k=>!patchKeys.has(k)))throw Error('Unsupported profile patch');
   for(const key of collections){
    if(!Object.hasOwn(patch,key)||raw[key]===undefined)continue;
-   if(appendOnlyMoments&&key==='dynamicMoments'&&Array.isArray(raw[key])&&Array.isArray(patch[key])&&
+   if((appendablePilotCollections.has(key)||(appendOnlyMoments&&key==='dynamicMoments'))&&Array.isArray(raw[key])&&Array.isArray(patch[key])&&
     patch[key].length===raw[key].length+1&&JSON.stringify(patch[key].slice(0,-1))===JSON.stringify(raw[key]))continue;
    if(!Array.isArray(raw[key])||raw[key].length!==view[key].length)throw Error('This collection contains excluded or duplicate records. Export the raw records before resolving the storage issue; no records were overwritten.');
   }

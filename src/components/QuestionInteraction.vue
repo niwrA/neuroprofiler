@@ -22,10 +22,10 @@ function preventRepeat(event){if(event.repeat&&(event.key==='Enter'||event.key==
   <slot />
   <p class="question-action-hint">{{ final?'Select your final answer to review saving the completed questionnaire.':'Select the answer that fits best to move to the next question.' }}</p>
   <div class="answer-scale">
-   <button v-for="(option,index) in primaryOptions" :key="option.value" type="button" :aria-pressed="selected===option.value" :disabled="locked" @keydown="preventRepeat" @click="choose(option.value,$event)">
+   <button v-for="(option,index) in primaryOptions" :key="option.value" type="button" :aria-pressed="selected===option.value" :aria-disabled="locked||undefined" @keydown="preventRepeat" @click="choose(option.value,$event)">
     <span class="answer-letter" aria-hidden="true">{{ String.fromCharCode(65+index) }}</span><div class="answer-copy"><b>{{ option.label }}</b><small v-if="option.detail">{{ option.detail }}</small></div>
    </button>
   </div>
-  <div v-if="otherOptions.length" class="inquiry-other-options" role="group" aria-label="Other responses"><button v-for="option in otherOptions" :key="option.value" type="button" class="secondary" :aria-pressed="selected===option.value" :disabled="locked" @keydown="preventRepeat" @click="choose(option.value,$event)">{{ option.label }}</button></div>
+  <div v-if="otherOptions.length" class="inquiry-other-options" role="group" aria-label="Other responses"><button v-for="option in otherOptions" :key="option.value" type="button" class="secondary" :aria-pressed="selected===option.value" :aria-disabled="locked||undefined" @keydown="preventRepeat" @click="choose(option.value,$event)">{{ option.label }}</button></div>
  </div>
 </template>

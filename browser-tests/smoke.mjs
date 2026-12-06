@@ -27,6 +27,27 @@ try{
   assert.equal((await current()).dynamicMoments.length,1);
   await page.reload();await visible(page.locator('.personal-dashboard'));assert.equal((await current()).dynamicMoments.length,1);
  });
+ await check('dashboard customization preserves an unfinished quick check-in',async()=>{
+  for(const [width,height] of [[1440,1000],[390,844]]){
+   await page.setViewportSize({width,height});
+   const form=page.locator('.quick-capture');
+   const editor=page.getByRole('dialog',{name:'Make it yours'});
+   const before=(await current()).dynamicMoments.length;
+   await page.getByRole('button',{name:'Record a moment',exact:true}).click();
+   await form.locator('fieldset select').first().selectOption('level_3');
+   await form.getByRole('checkbox').check();
+   await page.getByRole('button',{name:'Customize view',exact:true}).click();
+   await visible(editor);
+   await form.waitFor({state:'hidden'});
+   assert.equal((await current()).dynamicMoments.length,before);
+   await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+   await visible(form);
+   assert.equal(await form.locator('fieldset select').first().inputValue(),'level_3');
+   assert.ok(await form.getByRole('checkbox').isChecked());
+   await form.getByRole('button',{name:'Cancel',exact:true}).click();
+  }
+  await page.setViewportSize({width:1440,height:1000});
+ });
  await check('dashboard customization previews without saving, cancels and applies atomically',async()=>{
   const customize=page.getByRole('button',{name:'Customize view',exact:true});
   const editor=page.getByRole('dialog',{name:'Make it yours'});
@@ -108,7 +129,6 @@ try{
   assert.equal(await progress.getAttribute('aria-valuenow'),'2');
   await answers.last().dispatchEvent('click',{detail:1});
   assert.equal(await progress.getAttribute('aria-valuenow'),'2');
-  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
   const step=page.locator('.assessment-step');
   assert.equal(await step.getAttribute('data-direction'),'forward');
   assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'assessment-forward');
@@ -124,10 +144,21 @@ try{
   await answers.last().click();
   assert.equal(await step.getAttribute('data-direction'),'forward');
   assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'none');
+  assert.equal(await progress.locator('i').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
   await answers.last().dispatchEvent('click',{detail:2});
   assert.equal(await progress.getAttribute('aria-valuenow'),'2');
   await answers.last().dispatchEvent('click',{detail:1});
   assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  // Reduced motion still guards activation, but must never remove choices from the Tab order.
+  await page.keyboard.press('Tab');
+  assert.ok(await answers.first().evaluate(e=>e===document.activeElement));
+  assert.equal(await answers.first().getAttribute('aria-disabled'),'true');
+  await page.keyboard.press('Enter');
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  await page.waitForFunction(()=>!document.querySelector('.answer-scale button').hasAttribute('aria-disabled'));
+  assert.ok(await answers.first().evaluate(e=>e===document.activeElement));
+  await page.keyboard.press('Enter');
+  await visible(page.getByText('General self · 3 of 22',{exact:true}));
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.getByRole('button',{name:'Leave without saving'}).click();await visible(page.locator('.personal-dashboard'));
   assert.equal((await current()).observations.length,0);
@@ -345,16 +376,25 @@ try{
   await region.getByRole('radio',{name:'Both valuable and unwanted'}).check();
   await region.getByRole('radio',{name:'Understand it better'}).check();
   await region.getByLabel('Condition comparison',{exact:true}).selectOption('starting-interest.v1');
-  await region.getByLabel('When the activity was personally interesting',{exact:true}).selectOption('often');
+  const firstCondition=region.getByLabel('When the activity was personally interesting',{exact:true});
+  assert.equal(await firstCondition.getAttribute('aria-describedby'),'exploration-outcome exploration-opportunity');
+  await visible(region.locator('#exploration-outcome').getByText('I began at the time I intended.',{exact:true}));
+  await firstCondition.selectOption('often');
   await region.getByLabel('When the activity was of little personal interest',{exact:true}).selectOption('sometimes');
   await region.getByRole('button',{name:'Save personal exploration'}).click();
   await visible(region.getByText('Personal exploration saved locally.',{exact:true}));
+  assert.ok(await region.getByLabel('Topic',{exact:true}).evaluate(e=>e===document.activeElement));
   const saved=await current();assert.deepEqual(saved.scores,before.scores);assert.deepEqual(saved.inquiryRecords,before.inquiryRecords);
   assert.equal(saved.explorationRecords.at(-1).appraisal,'mixed');assert.equal(saved.explorationRecords.at(-1).goal,'understand');
   await region.getByRole('button',{name:'Motivation and subsequent mental effort',exact:true}).click();
   await visible(page.getByRole('heading',{name:'Personal evaluation and reported condition contrasts'}));
   await visible(page.getByText('Both valuable and unwanted',{exact:true}));
   assert.equal(await page.locator('#functional-relation').inputValue(),'motivation-effort');
+  await primary('Profile').click();await page.getByRole('button',{name:'Personal exploration',exact:true}).click();
+  await region.getByRole('button',{name:'Delete exploration'}).click();
+  await visible(region.getByText('Personal exploration deleted.',{exact:true}));
+  assert.ok(await region.getByRole('heading',{name:'Saved explorations'}).evaluate(e=>e===document.activeElement));
+  assert.equal((await current()).explorationRecords.length,before.explorationRecords?.length||0);
  });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));

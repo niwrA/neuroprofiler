@@ -4,6 +4,7 @@ import QuestionInteraction from './QuestionInteraction.vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
 const emit=defineEmits(['model','explore'])
 const catalog=props.execute('inquiry.catalog'),history=computed(()=>{props.revision;return props.execute('inquiry.history').records})
+const region=ref(null),startButton=ref(null)
 const contextId=ref('self'),session=ref(null),chosen=ref([]),error=ref(''),notice=ref(''),locked=ref(false),direction=ref('initial')
 let timer
 const topic=id=>catalog.topics.find(t=>t.id===id)
@@ -16,23 +17,24 @@ function update(next,dir='forward'){
  session.value=next
  if(next.phase==='select')chosen.value=[...next.selectedTopics]
  if(next.item)guard()
- else nextTick(()=>document.querySelector('.functional-inquiry [data-phase-heading]')?.focus({preventScroll:true}))
+ else nextTick(()=>region.value?.querySelector('[data-phase-heading]')?.focus())
 }
 function start(){notice.value='';update(call('inquiry.start',{contextId:contextId.value}),'initial')}
 function answer({itemId,value}){if(locked.value||session.value?.item?.id!==itemId)return;guard();update(call('inquiry.answer',{sessionId:session.value.id,itemId,responseId:value}))}
 function previous(){update(call('inquiry.previous',{sessionId:session.value.id}),'backward')}
 function toggle(id,checked){if(checked&&chosen.value.length<catalog.maxTopics)chosen.value=[...chosen.value,id];else if(!checked)chosen.value=chosen.value.filter(v=>v!==id)}
 function select(){update(call('inquiry.select',{sessionId:session.value.id,topicIds:chosen.value}))}
-function cancel(){if(call('inquiry.cancel',{sessionId:session.value.id,confirmed:true})){session.value=null;notice.value='Unsaved inquiry discarded.'}}
-function save(){if(call('inquiry.finish',{sessionId:session.value.id,consent:true})){session.value=null;notice.value='Functional inquiry saved locally.'}}
+function close(message){session.value=null;notice.value=message;nextTick(()=>startButton.value?.focus())}
+function cancel(){if(call('inquiry.cancel',{sessionId:session.value.id,confirmed:true}))close('Unsaved inquiry discarded.')}
+function save(){if(call('inquiry.finish',{sessionId:session.value.id,consent:true}))close('Functional inquiry saved locally.')}
 function remove(id){if(window.confirm('Delete this saved inquiry?'))call('inquiry.delete',{id,confirmed:true})}
 onBeforeUnmount(()=>{clearTimeout(timer);if(session.value)try{props.execute('inquiry.cancel',{sessionId:session.value.id,confirmed:true})}catch{}})
 </script>
 <template>
- <section class="workspace-view functional-inquiry" aria-label="Functional inquiry">
+ <section ref="region" class="workspace-view functional-inquiry" aria-label="Functional inquiry">
   <template v-if="!session">
    <div class="page-intro"><p class="eyebrow">Functional self-description · exploratory</p><h1>How do you function?</h1><p>Explore your own experiences, preferences, strategies and conditions. This does not assign a type or update the original profile scores.</p></div>
-   <div class="dashboard-widget"><h2>Start with your experience</h2><p>22 common questions, then optionally explore up to four topics (two questions each). Choose a setting and think about the last four weeks. Include your usual support and strategies.</p><label>Setting<select v-model="contextId"><option v-for="c in catalog.contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></label><button class="primary" @click="start">Start functional inquiry</button></div>
+   <div class="dashboard-widget"><h2>Start with your experience</h2><p>22 common questions, then optionally explore up to four topics (two questions each). Choose a setting and think about the last four weeks. Include your usual support and strategies.</p><label>Setting<select v-model="contextId"><option v-for="c in catalog.contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></label><button ref="startButton" class="primary" @click="start">Start functional inquiry</button></div>
    <p v-if="notice" role="status">{{ notice }}</p>
    <div class="dashboard-widget"><h2>Saved inquiries</h2><p v-if="!history.length">No completed inquiries yet.</p><article v-for="entry in history" :key="entry.id" class="widget-entry"><h3>{{ contextLabel(entry.contextId) }}</h3><p>{{ new Date(entry.recordedAt).toLocaleString() }} · {{ entry.answered }} substantive frequency answers of {{ entry.administered }} administered items · {{ entry.version }}</p><p v-if="entry.selectedTopics.length">Follow-up: {{ entry.selectedTopics.map(id=>topic(id).label).join(', ') }}</p><button class="secondary" @click="remove(entry.id)">Delete inquiry</button></article><div class="dashboard-top-actions"><button class="primary" @click="emit('explore')">Explore conditions and personal meaning</button><button class="secondary" @click="emit('model')">Explore functional model</button></div></div>
   </template>

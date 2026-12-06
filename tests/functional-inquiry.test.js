@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CORE,TOPICS,ITEMS,inquiryCatalog,selectedItems,suggestedTopics,isInquiryRecord,inquiryEvidence} from '../src/domain/functional-inquiry.js';
+import {createInquiryController} from '../src/application/inquiry-session.js';
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 const now='2026-12-06T09:00:00.000Z';
@@ -14,3 +15,55 @@ test('follow-up selection records exact path, no fabricated answers, and no lega
 test('changing follow-up path discards previously administered follow-up answers',()=>{const {w}=fixture();let s=select(w,common(w),['focus']);s=answer(w,s);s=w.execute('inquiry.previous',{sessionId:s.id});s=w.execute('inquiry.previous',{sessionId:s.id});assert.equal(s.phase,'select');s=select(w,s,['memory']);assert.equal(s.answeredCount,22);assert.equal(s.item.id,'memory.a.v1');});
 test('stale responses, invalid values and overlapping sessions are rejected',()=>{const {w}=fixture();const s=w.execute('inquiry.start',{contextId:'self'}),next=answer(w,s);assert.throws(()=>answer(w,s));assert.throws(()=>answer(w,next,'invalid'));assert.throws(()=>w.execute('assessment.start',{contextId:'self'}));assert.throws(()=>w.execute('inquiry.finish',{sessionId:s.id,consent:true}));w.execute('inquiry.cancel',{sessionId:s.id,confirmed:true});assert.equal(w.revision(),0);});
 test('storage failure leaves inquiry ready and profile switching invalidates drafts',()=>{const f=fixture(),w=f.w,s=select(w,common(w));f.fail();assert.throws(()=>w.execute('inquiry.finish',{sessionId:s.id,consent:true}),/quota/);assert.equal(w.execute('inquiry.current').session.phase,'ready');f.recover();w.execute('inquiry.finish',{sessionId:s.id,consent:true});const first=w.snapshot().activeProfile.id;w.execute('inquiry.start',{contextId:'self'});w.execute('profiles.create',{name:'B'});assert.equal(w.execute('inquiry.current').session,null);assert.equal(w.execute('inquiry.history').records.length,0);w.execute('profiles.switch',{id:first});assert.equal(w.execute('inquiry.history').records.length,1);const id=w.execute('inquiry.history').records[0].id;w.execute('inquiry.delete',{id,confirmed:true});assert.equal(w.execute('inquiry.history').records.length,0);});
+test('sparse follow-up selection fails before mutating the active inquiry',()=>{
+ const {w}=fixture(),s=common(w);
+ assert.throws(()=>select(w,s,new Array(1)),/distinct topics/);
+ assert.throws(()=>select(w,s,['focus',,'memory']),/distinct topics/);
+ assert.deepEqual(w.execute('inquiry.current').session,s);
+ assert.equal(select(w,s,['focus']).item.id,'focus.a.v1');
+});
+test('sparse or null saved responses cannot masquerade as answered items',()=>{
+ const {w}=fixture(),s=select(w,common(w));
+ w.execute('inquiry.finish',{sessionId:s.id,consent:true});
+ const [saved]=w.execute('export.raw',{confirmed:true}).inquiryRecords;
+ const responses=[...saved.responses];
+ delete responses[0];
+ assert.equal(isInquiryRecord({...saved,responses}),false);
+ responses[0]=null;
+ assert.equal(isInquiryRecord({...saved,responses}),false);
+});
+test('latest inquiry evidence compares timestamp instants and prefers the later append on a tie',()=>{
+ const {w}=fixture(),s=select(w,common(w));
+ w.execute('inquiry.finish',{sessionId:s.id,consent:true});
+ const [saved]=w.execute('export.raw',{confirmed:true}).inquiryRecords;
+ const older={...saved,id:'older',recordedAt:'2026-12-06T14:00:00+04:00'};
+ const newer={...saved,id:'newer',recordedAt:'2026-12-06T11:00:00Z'};
+ const appended={...saved,id:'appended',recordedAt:'2026-12-06T06:00:00-05:00'};
+ assert.equal(inquiryEvidence([older,newer,appended],{}).groups[0].id,'appended');
+});
+
+test('controller appends to raw history without discarding excluded records and protects dirty deletion',()=>{
+ const unknown={version:'future-1',id:'future',responses:[]};
+ const controller=createInquiryController({newId:()=> 'new'});
+ const state={profileId:'a',availableContexts:[{id:'self'}],rawProfile:{inquiryRecords:[unknown]},inquiryRecords:[]};
+ const commit=(id,patch)=>{assert.equal(id,'a');state.rawProfile.inquiryRecords=patch.inquiryRecords};
+ const w={execute:(capabilityId,input={})=>controller.execute({state,capabilityId,input,commit,clock:()=>now})};
+ let s=select(w,common(w));
+ w.execute('inquiry.finish',{sessionId:s.id,consent:true});
+ assert.equal(state.rawProfile.inquiryRecords.length,2);
+ assert.deepEqual(state.rawProfile.inquiryRecords[0],unknown);
+ assert.deepEqual(w.execute('inquiry.history').records.map(r=>r.id),['new']);
+ assert.throws(()=>w.execute('inquiry.delete',{id:'new',confirmed:true}),/no records were overwritten/);
+ assert.equal(state.rawProfile.inquiryRecords.length,2);
+});
+test('returning to the same follow-up path preserves answers shown for review',()=>{
+ const {w}=fixture();
+ let s=select(w,common(w),['focus']);
+ s=answer(w,s,'often');
+ s=w.execute('inquiry.previous',{sessionId:s.id});
+ s=w.execute('inquiry.previous',{sessionId:s.id});
+ assert.equal(s.phase,'select');
+ s=select(w,s,['focus']);
+ assert.equal(s.currentAnswer,'often');
+ assert.equal(s.answeredCount,23);
+});

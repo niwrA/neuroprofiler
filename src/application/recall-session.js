@@ -29,13 +29,21 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
   const c=RECALL_OPERATIONS.find(c=>c.id===capabilityId);validateContractInput(c,input);
   if(!state?.profileId)throw Error('No active profile');
   if(session&&session.profileId!==state.profileId)session=null;
-  const records=loadRecallRecords({recallRecords:state.recallRecords});
+  const source=state.rawProfile&&Object.hasOwn(state.rawProfile,'recallRecords')
+   ?state.rawProfile.recallRecords:state.recallRecords??[];
+  const records=loadRecallRecords({recallRecords:source});
+  function rawRecords(){
+   if(!Array.isArray(source))throw Error('Recall storage is not a list. Export your raw records before resolving the storage issue.');
+   return source;
+  }
   if(capabilityId==='recall.catalog')return recallCatalog();
   if(capabilityId==='recall.current')return {session:view()};
   if(capabilityId==='recall.history')return {records:records.map(r=>({id:r.id,variantId:r.variantId,instrumentId:r.instrumentId,responseOrder:RECALL_VARIANTS.find(v=>v.id===r.variantId).responseOrder,version:r.version,recordedAt:r.recordedAt,effort:r.effort,administration:r.administration,summary:summarizeRecall(r.trials)})).reverse()};
   if(capabilityId==='recall.delete'){
    if(!records.some(r=>r.id===input.id))throw Error('Record not found');
-   commit(state.profileId,{recallRecords:records.filter(r=>r.id!==input.id)});return {id:input.id};
+   const raw=rawRecords();
+   if(raw.length!==records.length)throw Error('Recall storage contains excluded or duplicate records. Export the raw records before resolving the storage issue.');
+   commit(state.profileId,{recallRecords:raw.filter(r=>r.id!==input.id)});return {id:input.id};
   }
   if(capabilityId==='recall.start'){
    if(session)throw Error('Complete or discard the current pilot first');
@@ -69,8 +77,9 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
    case 'recall.finish':{
     if(s.phase!=='complete'||!EFFORT_OPTIONS.includes(input.effort))throw Error('Complete the task and choose a valid effort response');
     const record={id:s.id,instrumentId:RECALL_VARIANTS.find(v=>v.id===s.variantId).instrumentId,version:RECALL_VERSION,variantId:s.variantId,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),trials:s.trials,effort:input.effort,consent:true};
-    if(!isRecallRecord(record)||records.some(r=>r.id===record.id))throw Error('Invalid or duplicate recall record');
-    commit(state.profileId,{recallRecords:[...records,record]});
+    const raw=rawRecords();
+    if(!isRecallRecord(record)||raw.some(r=>r?.id===record.id))throw Error('Invalid or duplicate recall record');
+    commit(state.profileId,{recallRecords:[...raw,record]});
     session=null;return {id:record.id,summary:summarizeRecall(record.trials)};
    }
    default:throw RangeError('Unknown recall operation');

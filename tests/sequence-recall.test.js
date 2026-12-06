@@ -56,3 +56,23 @@ test('catalog operations are distinct and require confirmations for persistence'
 
 test('reverse recall scores against reversed order without mutating stimulus',()=>{const seq=['2','7','4'];assert.deepEqual(scoreRecallTrial(seq,['4','7','2'],'reverse'),{length:3,positionMatches:3,exact:true});assert.equal(scoreRecallTrial(seq,seq,'reverse').exact,false);assert.deepEqual(seq,['2','7','4']);assert.throws(()=>scoreRecallTrial(seq,seq,'unknown'));});
 test('both reverse variants retain distinct instrument provenance and validate saved trials',()=>{for(const variant of RECALL_VARIANTS.filter(v=>v.responseOrder==='reverse')){const state={profileId:'a',recallRecords:[]};let n=0;const controller=createRecallController({random:()=>((n++%9)+.2)/9,newId:()=> 'reverse-test'});const run=(capabilityId,input={})=>controller.execute({state,capabilityId,input,clock:()=>now,commit:(id,patch)=>Object.assign(state,patch)});let s=start(run,variant.id,variant.modality==='auditory'?{...admin,voice:'local-en',language:'en-GB'}:admin);while(s.phase!=='complete'){const digits=[];while(s.phase==='present'){digits.push(s.digit);s=action(run,s,'recall.advance')}s=action(run,s,'recall.submit',{response:digits.reverse()});if(s.phase==='feedback')s=action(run,s,'recall.next')}assert.equal(s.summary.exactTrials,6);run('recall.finish',{sessionId:s.id,effort:'low',consent:true});const record=state.recallRecords[0];assert.equal(record.instrumentId,'backward-serial-digit-recall');assert.ok(isRecallRecord(record));assert.equal(isRecallRecord({...record,instrumentId:'forward-serial-digit-recall'}),false);assert.equal(run('recall.history').records[0].responseOrder,'reverse')}});
+
+test('recall append preserves excluded raw records and destructive edits are refused',()=>{
+ const bytes=new Map();let n=0;
+ const storage={getItem:k=>bytes.get(k)??null,setItem:(k,v)=>bytes.set(k,v),removeItem:k=>bytes.delete(k)};
+ const repository=createLocalProfileRepository(storage);
+ const create=()=>createLocalWorkspace({repository,initialName:'A',newProfileId:()=> 'p'+(++n),clock:()=>now});
+ create();
+ const opaque={id:'future-pilot',version:'future',notes:{retained:['as authored']}};
+ const existing=repository.read();
+ existing.profiles[0].recallRecords=[opaque,null];
+ repository.write(existing);
+ const run=create().execute,s=complete(run,start(run));
+ run('recall.finish',{sessionId:s.id,effort:'low',consent:true});
+ assert.equal(run('recall.history').records.length,1);
+ const backup=run('export.raw',{confirmed:true}).recallRecords;
+ assert.deepEqual(backup.slice(0,2),[opaque,null]);
+ assert.equal(backup[2].id,s.id);
+ assert.throws(()=>run('recall.delete',{id:s.id,confirmed:true}),/excluded or duplicate/);
+ assert.deepEqual(run('export.raw',{confirmed:true}).recallRecords,backup);
+});
