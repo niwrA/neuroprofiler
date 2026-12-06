@@ -7,6 +7,7 @@ import { createResearchSession, migrateResearchSessions, addResearchSession, res
 import { auditPersonalData, evidenceOverview, validationReport, CONSTRUCT_REGISTRY } from './domain/validation.js' // SCIENTIFIC_VALIDATION_V5
 import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary, createProtocolDraft } from './domain/research-protocol.js' // RESEARCH_PROTOCOL_V6
 import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary, createItemReviewReport } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
+import { FACET_TOPICS, CONDITION_FIELDS, createFacetSession, loadFacetSessions, appendFacetSession, summarizeFacets, facetInstrumentDraft } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
 import { contextIntakeFields, contextOffsets, contextQuestionEnds, contextQuestionStats, contextResponseOptions, contextScenes, contexts, defaults, groups, questions, stats } from './data'
 
 const screen = ref('home')
@@ -27,6 +28,58 @@ const contextAnswers = reactive({})
 const observations = ref([])
 const contextSessions = ref([])
 const researchSessions = ref([])
+const facetSessions = ref([])
+const facetTopics = FACET_TOPICS
+const facetConditionFields = CONDITION_FIELDS
+const facetTopicId = ref('focus')
+const facetFilterContext = ref('all')
+const facetTopic = computed(() => facetTopics.find(topic => topic.id === facetTopicId.value))
+const facetToday = () => new Date().toISOString().slice(0,10)
+const emptyFacetDraft = () => ({
+  contextId:'self', occasionDate:facetToday(), answers:{},
+  conditions:Object.fromEntries(facetConditionFields.map(field=>[field.id,'unknown'])),
+  note:'', consent:false,
+})
+const facetDraft = reactive(emptyFacetDraft())
+const facetError = ref('')
+const facetSummary = computed(() => summarizeFacets(facetSessions.value,{topicId:facetTopicId.value,contextId:facetFilterContext.value}))
+const visibleFacetSessions = computed(() => facetSessions.value.filter(session=>session.topicId===facetTopicId.value&&(facetFilterContext.value==='all'||session.contextId===facetFilterContext.value)).slice().sort((a,b)=>b.occasionDate.localeCompare(a.occasionDate)||Date.parse(b.recordedAt)-Date.parse(a.recordedAt)))
+function resetFacetDraft() {
+  Object.assign(facetDraft,emptyFacetDraft())
+  facetError.value=''
+}
+function persistFacetSessions(next) {
+  const profile=activeProfile.value
+  if(!profile)throw Error('Select a local profile first')
+  const updatedAt=new Date().toISOString()
+  // Storage first: failure must leave saved log and unsaved draft intact.
+  persistProfiles(profiles.value.map(item=>item.id===profile.id?{...item,facetSessions:next,updatedAt}:item))
+  profile.facetSessions=next
+  profile.updatedAt=updatedAt
+  facetSessions.value=next
+}
+function recordFacetCheckin() {
+  facetError.value=''
+  try {
+    if(!availableContexts.value.some(context=>context.id===facetDraft.contextId))throw Error('Choose an available setting')
+    const entry=createFacetSession({topicId:facetTopicId.value,contextId:facetDraft.contextId,occasionDate:facetDraft.occasionDate,answers:facetDraft.answers,conditions:facetDraft.conditions,note:facetDraft.note,consent:facetDraft.consent})
+    persistFacetSessions(appendFacetSession(facetSessions.value,entry))
+    resetFacetDraft()
+    savedNotice.value='Multidimensional check-in saved locally'
+  } catch(error) { facetError.value=error.message }
+}
+function deleteFacetCheckin(id) {
+  if(!confirm('Delete this multidimensional check-in from this browser?'))return
+  facetError.value=''
+  try {
+    persistFacetSessions(facetSessions.value.filter(session=>session.id!==id))
+    savedNotice.value='Multidimensional check-in deleted'
+  } catch(error) { facetError.value=error.message }
+}
+function exportFacetInstrument() {
+  downloadResearchJson(facetInstrumentDraft(),'neuroprofiler-multidimensional-pilot-v8-DRAFT.json')
+}
+watch(facetTopicId,resetFacetDraft)
 const conditionFields = [
   { id: 'sensoryLoad', label: 'Sensory load' },
   { id: 'socialDemand', label: 'Social demand' },
@@ -66,6 +119,8 @@ function resetResearchDrafts() {
   Object.assign(contextStateDraft, emptyConditions())
   Object.assign(researchDraft, emptyResearchDraft())
   researchError.value = ''
+  resetFacetDraft()
+  facetFilterContext.value='all'
 }
 function splitConditions(draft) {
   return {
@@ -129,7 +184,7 @@ function exportResearchProtocolDraft() {
 }
 function exportResearchRecords() {
   if (!confirm('Export raw local research records? This file includes exact timestamps, answers, conditions and any notes. Share it only if you choose to.')) return
-  downloadResearchJson({ schemaVersion: 1, profileId: activeProfileId.value, observations: observations.value, contextSessions: contextSessions.value, researchSessions: researchSessions.value }, 'neuroprofiler-private-research-records.json')
+  downloadResearchJson({ schemaVersion: 1, profileId: activeProfileId.value, observations: observations.value, contextSessions: contextSessions.value, researchSessions: researchSessions.value, facetSessions: facetSessions.value }, 'neuroprofiler-private-research-records.json')
 }
 const contextScores = reactive({})
 const contextWeights = reactive({})
@@ -461,6 +516,7 @@ function syncActiveProfile() {
   profile.observations = JSON.parse(JSON.stringify(observations.value))
   profile.contextSessions = JSON.parse(JSON.stringify(contextSessions.value))
   profile.researchSessions = JSON.parse(JSON.stringify(researchSessions.value))
+  profile.facetSessions = JSON.parse(JSON.stringify(facetSessions.value))
   profile.contextIntake = { ...contextIntake }
   profile.contextAnswers = JSON.parse(JSON.stringify(contextAnswers))
   profile.contextScores = JSON.parse(JSON.stringify(contextScores))
@@ -482,6 +538,7 @@ function switchProfile(id) {
   observations.value = migrateLegacyObservations(target)
   contextSessions.value = migrateContextSessions(target)
   researchSessions.value = migrateResearchSessions(target)
+  facetSessions.value = loadFacetSessions(target)
   resetResearchDrafts()
   if (['assessment','context-assessment'].includes(screen.value)) screen.value = 'home'
   Object.assign(contextIntake, { workType: 'knowledge', workSetting: 'shared', learningType: 'self', living: 'alone', relationship: 'none', friendsPattern: 'small' }, target.contextIntake || {})
@@ -514,7 +571,7 @@ function createProfile() {
   const profile = {
     id: makeId(), name,
     scores: Object.fromEntries(stats.map(stat => [stat.id, 50])),
-    answers: {}, observations: [], contextSessions: [], researchSessions: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
+    answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
   }
   syncActiveProfile()
@@ -604,7 +661,7 @@ function resetLocal() {
   hydratingProfile = true
   localStorage.removeItem('neuroprofile-v01')
   localStorage.removeItem('neuroprofile-profiles-v01')
-  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, observations: [], contextSessions: [], researchSessions: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
   profiles.value = [replacement]
   activeProfileId.value = replacement.id
   compareProfileIds.value = [replacement.id]
@@ -616,6 +673,7 @@ function resetLocal() {
   observations.value = []
   contextSessions.value = []
   researchSessions.value = []
+  facetSessions.value = []
   resetResearchDrafts()
   selectedContext.value = 'self'
   compareContext.value = 'work'
@@ -722,6 +780,7 @@ onMounted(() => {
     observations.value = migrateLegacyObservations(selected)
     contextSessions.value = migrateContextSessions(selected)
     researchSessions.value = migrateResearchSessions(selected)
+    facetSessions.value = loadFacetSessions(selected)
     Object.assign(contextIntake, selected.contextIntake || {})
     Object.assign(contextAnswers, selected.contextAnswers || {})
     Object.assign(contextScores, selected.contextScores || {})
@@ -1028,6 +1087,74 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
             <ul><li v-for="study in researchProtocolStudies" :key="study.id"><b>{{ study.id }} · {{ study.title }}</b> — {{ study.objective }}</li></ul>
             <p><small>Draft protocols are planning aids, not ethics approval, preregistration or proof of reliability or validity.</small></p>
             <button class="secondary" @click="exportResearchProtocolDraft">Export draft research protocol (JSON)</button>
+          </div>
+        </section>
+
+        <section class="interpretation-method research-workspace" aria-label="Multidimensional measurement pilot">
+          <div>
+            <span class="section-kicker">Multidimensional measurement · unvalidated pilot</span>
+            <h2>Ability, preference and cost are different.</h2>
+            <p>You may enjoy an activity, feel capable of doing it and still need recovery afterwards. Report each aspect separately, for one recent occasion. These new records do not change your original map.</p>
+            <p>Only perceived capacity and reported behavior are collected here, not objective performance. Conditions are descriptors, and an energy change is not evidence that the activity caused it.</p>
+          </div>
+          <div>
+            <label for="facet-topic">Pilot topic</label>
+            <select id="facet-topic" v-model="facetTopicId">
+              <option v-for="topic in facetTopics" :key="topic.id" :value="topic.id">{{ topic.label }}</option>
+            </select>
+            <form @submit.prevent="recordFacetCheckin" class="research-alternative">
+              <p><b>{{ facetTopic.activity }}</b> Use the same occasion for every question, within the last seven UTC calendar days, including today.</p>
+              <label>Occasion date <input v-model="facetDraft.occasionDate" type="date" :max="facetToday()" required /></label>
+              <label>Setting
+                <select v-model="facetDraft.contextId">
+                  <option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option>
+                </select>
+              </label>
+              <fieldset v-for="item in facetTopic.items" :key="item.id" class="facet-item">
+                <legend>{{ item.label }}</legend>
+                <label :for="'facet-'+item.id">{{ item.question }}</label>
+                <select :id="'facet-'+item.id" v-model="facetDraft.answers[item.facetId]">
+                  <option :value="undefined" disabled>Choose an answer (optional)</option>
+                  <option v-for="option in item.options" :key="option.id" :value="option.id">{{ option.label }}</option>
+                </select>
+              </fieldset>
+              <fieldset class="facet-item">
+                <legend>Conditions during that occasion</legend>
+                <label v-for="field in facetConditionFields" :key="field.id">{{ field.label }}
+                  <select v-model="facetDraft.conditions[field.id]">
+                    <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+                  </select>
+                </label>
+              </fieldset>
+              <label>Optional personal note<textarea v-model="facetDraft.note" maxlength="1000" rows="2"></textarea></label>
+              <label class="research-consent"><input type="checkbox" v-model="facetDraft.consent" /> I consent to saving this entry on this device.</label>
+              <button type="submit" class="primary" :disabled="!facetDraft.consent">Save separate responses</button>
+              <p v-if="facetError" role="alert">{{ facetError }}</p>
+            </form>
+            <h3>Reported experiences</h3>
+            <label for="facet-context-filter">Filter by setting</label>
+            <select id="facet-context-filter" v-model="facetFilterContext">
+              <option value="all">All settings (combined)</option>
+              <option v-for="context in contexts" :key="context.id" :value="context.id">{{ context.label }}</option>
+            </select>
+            <p>{{ facetSummary.sessionCount }} saved entries across {{ facetSummary.distinctOccasionDates }} distinct dates. Same-day entries may refer to the same event.</p>
+            <div v-if="facetSummary.sessionCount">
+              <article v-for="facet in facetSummary.facets" :key="facet.facetId" class="research-alternative">
+                <h4>{{ facet.label }}</h4>
+                <p>Most recent response: {{ facet.latest || 'No response' }} · {{ facet.answered }} substantive, {{ facet.missing }} missing.</p>
+                <details><summary>Response distribution</summary><ul><li v-for="category in facet.counts" :key="category.id">{{ category.label }}: {{ category.count }}</li></ul></details>
+              </article>
+              <details><summary>Saved entries ({{ visibleFacetSessions.length }})</summary>
+                <article v-for="entry in visibleFacetSessions" :key="entry.id" class="research-alternative">
+                  <p><b>{{ entry.occasionDate }}</b> · {{ contexts.find(context=>context.id===entry.contextId)?.label || entry.contextId }}</p>
+                  <ul><li v-for="response in entry.responses" :key="response.itemId">{{ facetTopic.items.find(item=>item.id===response.itemId)?.label }}: {{ facetTopic.items.find(item=>item.id===response.itemId)?.options.find(option=>option.id===response.responseId)?.label }}</li></ul>
+                  <details><summary>Recorded conditions</summary><ul><li v-for="field in facetConditionFields" :key="field.id">{{ field.label }}: {{ entry.conditions[field.id] || 'unknown' }}</li></ul><p v-if="entry.note">{{ entry.note }}</p></details>
+                  <button class="secondary" @click="deleteFacetCheckin(entry.id)">Delete entry</button>
+                </article>
+              </details>
+            </div>
+            <p><small>{{ facetSummary.interpretation }}</small></p>
+            <button class="secondary" @click="exportFacetInstrument">Export pilot instrument (JSON, no personal data)</button>
           </div>
         </section>
 
