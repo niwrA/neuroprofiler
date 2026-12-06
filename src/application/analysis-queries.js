@@ -10,12 +10,13 @@ import {evaluatePersonalModels,personalLearningDefinition} from '../domain/perso
 import {designOptions,reviewObservationPlan,observationDesignDefinition} from '../domain/personal-research-design.js';
 import {createProtocolDraft} from '../domain/research-protocol.js';
 import {createItemReviewReport} from '../domain/item-review.js';
-import {legacyProfileProjection} from '../domain/legacy-profile-projection.js';
+import {legacyProfileProjection,legacyReadModel} from '../domain/legacy-profile-projection.js';
 import {stats,contexts} from '../data.js';
 import {validateContractInput} from './record-commands.js';
 const str={type:'string'};
 const query=(id,label,keys=[],required=keys,confirmation=false)=>({id,version:'1.0.0',kind:'query',label,description:label,input:{type:'object',additionalProperties:false,properties:Object.fromEntries(keys.map(k=>[k,k==='confirmed'?{const:true}:str])),required},output:{type:'object',description:'Scoped semantic result'},interaction:{sideEffects:false,requiresConfirmation:confirmation},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:confirmation},errors:['no_active_profile','invalid_input']});
 export const ANALYSIS_QUERIES=Object.freeze([
+ query('profile.projection','Explore legacy profile projection',['compareContext','visualContext']),
  query('observation.series','Recorded timeline',['fieldId','contextId']),
  query('observation.transitions','Recorded transitions',['fieldId','contextId']),
  query('observation.coincidence','Same-moment responses',['first','second','contextId']),
@@ -40,6 +41,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
  if(!state?.profileId||state.assessmentProfile?.id!==state.profileId)throw Error('No active profile scope');
  const p=state.assessmentProfile, moments=state.moments||[], focused=state.focused||[], experiences=state.experiences||[], plans=state.plans||[];
  switch(capabilityId){
+  case 'profile.projection':if(!contexts.some(c=>c.id===input.compareContext)||!contexts.some(c=>c.id===input.visualContext))throw RangeError('Unknown context');return legacyReadModel(p,input.compareContext,input.visualContext);
   case 'observation.series':return observedTimeline(moments,input);
   case 'observation.transitions':return observedTransitions(moments,input);
   case 'observation.coincidence':return simultaneousReports(moments,input);

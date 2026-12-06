@@ -115,3 +115,19 @@ export function legacyGroupScore(profile,groupId){
  const members=stats.filter(stat=>stat.group===groupId);
  return Math.round(members.reduce((sum,stat)=>sum+(profile.scores?.[stat.id]??50),0)/members.length);
 }
+
+export function legacyReadModel(profile,compareContext='work',visualContext='self'){
+ const p=legacyProfileProjection(profile,compareContext);
+ const names=['hasGeneralEvidence','availableContexts','unfinishedContexts','nextContext','completedContextCount','measuredContexts','contextProgress','baselineStats','baselineMeanGap','widestContextRange','contextDifferences','obviousDifferences','clearSimilarities','contextMeasured','contextSpread','followUpIndicators','interpretationPatterns'];
+ const data=Object.fromEntries(names.map(k=>[k,p[k]]));
+ const scores=profile.scores||defaults;
+ return {...data,
+  values:Object.fromEntries(contexts.map(c=>[c.id,Object.fromEntries(stats.map(s=>[s.id,p.contextualScore(s.id,c.id)]))])),
+  evidence:Object.fromEntries(contexts.map(c=>[c.id,Object.fromEntries(stats.map(s=>[s.id,p.scoreEvidence(s.id,c.id)]))])),
+  completeContexts:Object.fromEntries(contexts.map(c=>[c.id,p.isContextComplete(c.id)])),
+  baselines:Object.fromEntries(stats.map(s=>[s.id,p.acrossContextScore(s.id)])),
+  standoutStats:[...stats].sort((a,b)=>scores[b.id]-scores[a.id]).slice(0,4),
+  reloadCost:Math.max(0,Math.min(100,Math.round((100-scores.switching)*.55+(100-scores.filtering)*.45))),
+  groupScores:groups.map(g=>({...g,value:Math.round(stats.filter(s=>s.group===g.id).reduce((sum,s)=>sum+p.contextualScore(s.id,visualContext),0)/stats.filter(s=>s.group===g.id).length)})),
+ };
+}

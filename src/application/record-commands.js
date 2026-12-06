@@ -3,6 +3,9 @@ import {FACET_TOPICS,createFacetSession,appendFacetSession} from '../domain/face
 import {createResearchSession,addResearchSession} from '../domain/personal-research.js';
 import {createObservationPlan,stopObservationPlan} from '../domain/personal-research-design.js';
 import {assessmentInstrument,completeAssessment} from './assessment-instruments.js';
+import {validateContextIntake} from './profile-lifecycle.js';
+import {legacyProfileProjection} from '../domain/legacy-profile-projection.js';
+import {normalizeDashboardPreferences} from '../experience/dashboard-composition.js';
 const str={type:'string'},obj={type:'object'},confirm={const:true},num={type:'number'};
 const command=(id,label,properties,required)=>({id,version:'1.0.0',kind:'command',label,description:label,input:{type:'object',additionalProperties:false,properties,required},output:{type:'object',description:'Identifier or completed assessment scope after successful local persistence'},interaction:{sideEffects:true,requiresConfirmation:true,confirmation:'Explicit user confirmation',previewSupported:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true},lifecycle:{asynchronous:false,idempotencySupported:false},errors:['no_active_profile','invalid_input','storage_failed']});
 const remove=(id,label)=>command(id,label,{id:str,confirmed:confirm},['id','confirmed']);
@@ -15,6 +18,9 @@ export const RECORD_COMMANDS=Object.freeze([
  remove('experience.delete','Delete experience'),
  remove('research.delete-focused','Delete focused check-in'),
  remove('research.delete-plan','Delete observation plan'),
+ command('profile.save-context-setup','Save context setup',{intake:obj,consent:confirm},['intake','consent']),
+ command('profile.set-context-weight','Set representative context weight',{contextId:str,weight:num,consent:confirm},['contextId','weight','consent']),
+ command('profile.save-presentation','Save presentation preferences',{preferences:obj,consent:confirm},['preferences','consent']),
  command('assessment.complete','Complete questionnaire',{contextId:str,answers:obj,conditions:obj,consent:confirm},['contextId','answers','consent']),
 ]);
 export const ASSESSMENT_QUERY={id:'assessment.describe',version:'1.0.0',kind:'query',label:'Describe assessment instrument',description:'Retrieve original verbal scenarios, response options and administration metadata for an available setting.',input:{type:'object',additionalProperties:false,properties:{contextId:str},required:['contextId']},output:{type:'object',description:'Versioned exploratory assessment instrument and items'},interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true}};
@@ -56,6 +62,12 @@ export function executeRecordCommand({state,capabilityId,input,commit,clock}){
   case 'research.record-focused':{const s=createResearchSession({...input,recordedAt:now});return save({researchSessions:addResearchSession(list(state,'focused'),s)},{id:s.id});}
   case 'research.create-plan':{const p=createObservationPlan({...input,createdAt:now});if(list(state,'plans').some(x=>x.id===p.id))throw Error('Duplicate plan');return save({observationPlans:[...list(state,'plans'),p]},{id:p.id});}
   case 'research.stop-plan':{const plans=list(state,'plans');const p=stopObservationPlan(plans.find(x=>x.id===input.id),now);return save({observationPlans:plans.map(x=>x.id===p.id?p:x)},{id:p.id});}
+  case 'profile.save-context-setup':return save({contextIntake:validateContextIntake(input.intake),contextSetupCompleted:true},{saved:true});
+  case 'profile.set-context-weight':{
+   if(input.contextId==='self'||![1,2,3,4].includes(input.weight)||!legacyProfileProjection(state.assessmentProfile).isContextComplete(input.contextId))throw RangeError('Invalid context weight or unreported context');
+   return save({contextWeights:{...state.assessmentProfile.contextWeights,[input.contextId]:input.weight}},{saved:true});
+  }
+  case 'profile.save-presentation':return save({dashboardPreferences:normalizeDashboardPreferences(input.preferences)},{saved:true});
   case 'assessment.complete':{if(state.assessmentProfile?.id!==state.profileId)throw Error('Assessment profile scope mismatch');const patch=completeAssessment({profile:state.assessmentProfile,...input,recordedAt:now});return save(patch,{contextId:input.contextId});}
   default:{
    const target={'observation.delete-moment':['moments','dynamicMoments'],'experience.delete':['experiences','facetSessions'],'research.delete-focused':['focused','researchSessions'],'research.delete-plan':['plans','observationPlans']}[capabilityId];

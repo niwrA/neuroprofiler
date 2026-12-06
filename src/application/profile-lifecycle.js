@@ -1,5 +1,5 @@
 /** Pure profile collection transitions. Storage-first adapter publishes only after write. */
-import {defaults,stats,contextIntakeFields} from '../data.js';
+import {defaults,stats,contexts,contextIntakeFields} from '../data.js';
 import {defaultDashboardPreferences} from '../experience/dashboard-composition.js';
 export const DEFAULT_CONTEXT_INTAKE=Object.freeze({workType:'knowledge',workSetting:'shared',learningType:'self',living:'alone',relationship:'none',friendsPattern:'small'});
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -34,4 +34,25 @@ export function validateContextIntake(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==contextIntakeFields.length)throw Error('Complete context setup');
  for(const field of contextIntakeFields)if(!field.options.some(o=>o[0]===value[field.id]))throw RangeError('Invalid context option: '+field.id);
  return {...value};
+}
+
+export function availableContextsFor(intake={}){
+ return contexts.filter(c=>c.id==='work'?intake.workType!=='none':c.id==='learning'?intake.learningType!=='none':c.id==='partner'?intake.relationship!=='none':true);
+}
+export function initializeProfiles(repository,{now,newId,name}){
+ const stored=repository.read();
+ if(stored!==null)return normalizeCollection(stored);
+ const legacy=repository.readLegacy();
+ const first=newLocalProfile({id:newId,name,now,reset:true});
+ if(legacy!==null){
+  if(typeof legacy!=='object'||Array.isArray(legacy))throw Error('Invalid legacy profile');
+  first.scores={...first.scores,...(legacy.scores||{})};
+  first.answers=legacy.assessmentAnswers||{};
+  first.completed=Object.keys(first.answers).length>0;
+  // Leave observations absent so the existing migration reads original answers.
+  delete first.observations;
+ }
+ const next=normalizeCollection({profiles:[first],activeProfileId:first.id,compareProfileIds:[first.id]});
+ repository.write(next);
+ return next;
 }
