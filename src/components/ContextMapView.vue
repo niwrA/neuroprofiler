@@ -14,8 +14,8 @@ const measuredContexts=computed(()=>props.projection.measuredContexts)
 const baselineMeanGap=computed(()=>props.projection.baselineMeanGap)
 const widestContextRange=computed(()=>props.projection.widestContextRange)
 const contextMeasured=computed(()=>props.projection.contextMeasured)
-const obviousDifferences=computed(()=>props.projection.obviousDifferences)
-const clearSimilarities=computed(()=>props.projection.clearSimilarities)
+const obviousDifferences=computed(()=>props.projection.measuredDifferences.filter(item=>Math.abs(item.delta)>=14).slice(0,5))
+const clearSimilarities=computed(()=>props.projection.measuredDifferences.filter(item=>Math.abs(item.delta)<=5).slice(0,5))
 const followUpIndicators=computed(()=>props.projection.followUpIndicators)
 const hasGeneralEvidence=computed(()=>props.projection.hasGeneralEvidence)
 const contextualScore=(id,c)=>props.projection.values[c]?.[id]
@@ -41,7 +41,7 @@ const setContextWeight=(id,v)=>emit('weight',id,v)
           <div v-else class="journey-next complete"><div><span>Context set complete</span><h2>All applicable worlds have been measured.</h2><p>You can now compare shapes, revisit a context, or add short check-ins over time.</p></div><button class="secondary" @click="openResearchCheckin">Add a check-in</button></div>
         </div>
         <div v-if="measuredContexts.length" class="baseline-panel">
-          <div class="baseline-summary"><span class="section-kicker">Across-context baseline</span><h2>Your measured-worlds reference</h2><p>A weighted average of completed context assessments. It describes reported expression across measured settings; General self remains your separately measured self-perception.</p><div class="baseline-facts"><span><b>{{ measuredContexts.length }}</b> measured context{{ measuredContexts.length===1?'':'s' }}</span><span><b>{{ baselineMeanGap }}</b> average points from General self</span><span v-if="widestContextRange"><b>{{ widestContextRange.range }}</b> widest range · {{ widestContextRange.stat.label }}</span></div></div>
+          <div class="baseline-summary"><span class="section-kicker">Across-context baseline</span><h2>Your measured-worlds reference</h2><p>A weighted average of completed context assessments. It describes reported expression across measured settings; General self remains your separately measured self-perception.</p><div class="baseline-facts"><span><b>{{ measuredContexts.length }}</b> measured context{{ measuredContexts.length===1?'':'s' }}</span><span v-if="hasGeneralEvidence"><b>{{ baselineMeanGap }}</b> average points from General self</span><span v-if="widestContextRange"><b>{{ widestContextRange.range }}</b> widest range · {{ widestContextRange.stat.label }}</span></div></div>
           <div class="baseline-weights"><span>How representative is each context of ordinary life?</span><label v-for="context in measuredContexts" :key="context.id"><b>{{ context.label }}</b><select :value="contextWeights[context.id] || 1" @change="setContextWeight(context.id,$event.target.value)"><option :value="1">Occasional</option><option :value="2">Sometimes</option><option :value="3">Often</option><option :value="4">Most days</option></select></label><small>Weights change the baseline, never the original context scores. With one measured context, the baseline equals that context.</small></div>
         </div>
         <div class="context-picker" role="group" aria-label="Select context">
@@ -65,7 +65,7 @@ const setContextWeight=(id,v)=>emit('weight',id,v)
         </div>
         <p v-if="!contextMeasured || !hasGeneralEvidence" class="assessment-note">These shapes include illustrative values. Differences and similarities are not personal findings until both relevant reports are available.</p>
         <div v-else class="context-findings">
-          <article><span class="section-kicker">Most visible differences</span><h2>What changes here</h2><div v-if="obviousDifferences.length" class="finding-list"><p v-for="item in obviousDifferences" :key="item.stat.id"><b>{{ item.stat.label }} <i>{{ item.delta > 0 ? '+' : '' }}{{ item.delta }}</i></b><span>{{ item.meaning }}</span></p></div><p v-else class="quiet-finding">No difference crosses the current 14-point highlight threshold. This is a descriptive threshold, not evidence of stability.</p></article>
+          <article><span class="section-kicker">Most visible differences</span><h2>What changes here</h2><div v-if="obviousDifferences.length" class="finding-list"><p v-for="item in obviousDifferences" :key="item.stat.id"><b>{{ item.stat.label }} <i>{{ item.delta > 0 ? '+' : '' }}{{ item.delta }}</i></b><span>{{ item.meaning }}</span></p></div><p v-else class="quiet-finding">No difference among dimensions with both reports crosses the current 14-point highlight threshold. This is a descriptive threshold, not evidence of stability.</p></article>
           <article><span class="section-kicker">Closest matches</span><h2>What stays similar</h2><div class="similarity-list"><p v-for="item in clearSimilarities" :key="item.stat.id"><b>{{ item.stat.label }}</b><span>{{ Math.abs(item.delta) }} point{{ Math.abs(item.delta)===1?'':'s' }} apart</span></p></div><small>Similarity means the two estimates are within five points. It does not imply the experience or energy cost is identical.</small></article>
         </div>
         <div class="context-actions"><button class="primary" @click="openResearchCheckin">Add a one-minute check-in</button><p>Repeated check-ins can later estimate within-person variability with less reliance on broad retrospective memory.</p></div>

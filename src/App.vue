@@ -235,6 +235,7 @@ const comparisonProfiles=computed(()=>activeProfile.value?executeCapability('pro
 
 const legacyProjection=computed(()=>executeCapability('profile.projection',{compareContext:compareContext.value,visualContext:visualContext.value}))
 const isContextComplete=id=>Boolean(legacyProjection.value.completeContexts[id])
+const scoreEvidence=id=>legacyProjection.value.evidence.self[id]
 const hasGeneralEvidence=computed(()=>legacyProjection.value.hasGeneralEvidence)
 const availableContexts=computed(()=>legacyProjection.value.availableContexts)
 const unfinishedContexts=computed(()=>legacyProjection.value.unfinishedContexts)

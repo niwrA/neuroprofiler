@@ -1,0 +1,86 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+const origin='http://127.0.0.1:4173';
+const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+let browser;
+try{
+ for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}if(i===59)throw Error('Preview did not start');await delay(250)}
+ browser=await chromium.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ const visible=async l=>{await l.waitFor({state:'visible',timeout:10000});assert.ok(await l.isVisible())};
+ const primary=name=>page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name,exact:true});
+ const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('neuroprofile-profiles-v01')));
+ const current=async()=>{const d=await data();return d.profiles.find(p=>p.id===d.activeProfileId)};
+ const check=async(name,fn)=>{await fn();console.log('PASS browser: '+name)};
+ await page.goto(origin);await visible(page.locator('.personal-dashboard'));
+ const first=await current();
+ await check('dashboard quick capture and reload',async()=>{
+  await page.getByRole('button',{name:'Record a moment',exact:true}).click();
+  await page.locator('.quick-capture fieldset select').first().selectOption('level_3');
+  await page.locator('.quick-capture input[type=checkbox]').check();
+  await page.getByRole('button',{name:'Save moment',exact:true}).click();
+  await visible(page.getByText('Moment saved locally.',{exact:true}));
+  assert.equal((await current()).dynamicMoments.length,1);
+  await page.reload();await visible(page.locator('.personal-dashboard'));assert.equal((await current()).dynamicMoments.length,1);
+ });
+ await check('native modal focus, escape and explicit accessibility settings',async()=>{
+  const trigger=page.getByRole('button',{name:'Interaction and accessibility settings'});await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'Interaction and accessibility settings'});await visible(dialog);
+  assert.ok(await page.evaluate(()=>document.querySelector('dialog[open]').contains(document.activeElement)));
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+  assert.ok(await trigger.evaluate(e=>document.activeElement===e));
+  await trigger.click();await dialog.getByLabel('Text size').selectOption('larger');await dialog.getByLabel('Reading font').selectOption('plain');await dialog.getByLabel('Motion').selectOption('reduced');await dialog.getByLabel('Charts').selectOption('text');
+  await dialog.getByRole('button',{name:'Save preferences'}).click();await dialog.waitFor({state:'detached'});
+  assert.equal((await current()).interactionPreferences.textSize,'larger');
+  await page.reload();await visible(page.locator('.app-shell[data-text-size=larger][data-charts=text]'));
+ });
+ await check('profile views and questionnaire draft cancellation',async()=>{
+  await primary('Profile').click();await visible(page.locator('.dashboard-view'));
+  await visible(page.getByRole('table',{name:'Profile web values'}));
+  await page.locator('.stat-card').first().click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Retake map'}).click();await visible(page.locator('.answer-scale button').first());
+  await page.locator('.answer-scale button').first().click();await visible(page.getByText('General self · 2 of 22'));
+  await page.getByRole('button',{name:'Previous question'}).click();
+  assert.equal(await page.locator('.answer-scale button').first().getAttribute('aria-pressed'),'true');
+  await page.getByRole('button',{name:'Leave without saving'}).click();await visible(page.locator('.personal-dashboard'));
+  assert.equal((await current()).observations.length,0);
+ });
+ await check('complete general questionnaire through shared session',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Retake map'}).click();
+  for(let i=0;i<22;i++){await page.locator('.answer-scale button').first().click();if(i<21)await page.waitForFunction(n=>document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')===String(n),i+2)}
+  await visible(page.locator('.dashboard-view'));
+  const p=await current();assert.equal(p.observations.length,22);assert.equal(p.completed,true);
+ });
+ await check('create profile, unsaved context preview and profile isolation',async()=>{
+  await page.locator('.profile-trigger').click();await page.getByRole('button',{name:'Add profile'}).click();
+  const dialog=page.getByRole('dialog',{name:'Add profile'});await dialog.getByLabel('Profile name').fill('Browser second profile');await dialog.getByRole('button',{name:'Create & start map'}).click();
+  await visible(page.locator('.context-setup-view'));
+  const p=await current();assert.notEqual(p.id,first.id);assert.equal(p.dynamicMoments.length,0);assert.equal(p.observations.length,0);assert.equal(p.interactionPreferences.textSize,'standard');
+  const summary=page.locator('.setup-summary h2');const before=await summary.innerText();await page.getByLabel('Work',{exact:true}).selectOption('none');await page.waitForFunction(old=>document.querySelector('.setup-summary h2').textContent!==old,before);
+  assert.deepEqual((await current()).contextIntake,{});
+  await page.getByRole('button',{name:'Save & show first assessment'}).click();await visible(page.locator('.worlds-view'));assert.equal((await current()).contextIntake.workType,'none');
+  await visible(page.getByText('These shapes include illustrative values.',{exact:false}));
+  await page.locator('.profile-trigger').click();await page.locator('.profile-menu button').filter({hasText:first.name}).click();
+  assert.equal((await current()).id,first.id);assert.equal((await current()).observations.length,22);assert.equal((await current()).dynamicMoments.length,1);
+ });
+ await check('all major views open, summary export excludes notes',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Compare profiles',exact:true}).click();await visible(page.locator('.compare-profiles-view'));
+  await primary('Understand').click();await visible(page.locator('.patterns-view'));await page.getByRole('button',{name:'Open functional model'}).click();await visible(page.locator('.functional-model-page'));
+  await primary('Observe').click();await visible(page.getByRole('region',{name:'Individual dynamics pilot'}));
+  await page.getByRole('button',{name:'Recent experience',exact:true}).click();await visible(page.getByRole('region',{name:'Multidimensional measurement pilot'}));
+  await page.getByRole('button',{name:'Focused check-in',exact:true}).click();await visible(page.getByRole('region',{name:'Personal research log'}));
+  await primary('Research').click();await visible(page.getByRole('region',{name:'Personal observation plans'}));
+  await page.getByRole('button',{name:'Instrument & evidence'}).click();await visible(page.getByRole('region',{name:'Scientific validation status'}));
+  await primary('Profile').click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export JSON'}).click();const file=await download;assert.match(file.suggestedFilename(),/^neuroprofile-/);
+ });
+ await check('mobile navigation and accessible settings at narrow viewport',async()=>{
+  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
+  await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
+  const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  assert.ok(dimensions.scroll<=dimensions.width+5,JSON.stringify(dimensions));
+ });
+ assert.deepEqual(errors,[],'Uncaught browser errors');console.log('All browser scenarios passed');
+}finally{await browser?.close();server.kill()}

@@ -122,6 +122,7 @@ export function legacyReadModel(profile,compareContext='work',visualContext='sel
  const data=Object.fromEntries(names.map(k=>[k,p[k]]));
  const scores=profile.scores||defaults;
  return {...data,
+  measuredDifferences:data.contextDifferences.filter(item=>p.scoreEvidence(item.stat.id,'self').measured&&p.scoreEvidence(item.stat.id,compareContext).measured).map(item=>({...item,meaning:differenceMeaning(item)})),
   contextDifferences:data.contextDifferences.map(item=>({...item,meaning:differenceMeaning(item)})),
   obviousDifferences:data.obviousDifferences.map(item=>({...item,meaning:differenceMeaning(item)})),
   clearSimilarities:data.clearSimilarities.map(item=>({...item,meaning:differenceMeaning(item)})),
