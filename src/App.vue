@@ -744,6 +744,9 @@ function toggleComparedProfile(id) {
 }
 
 function go(id) {
+  if(screen.value==='assessment'&&id!=='assessment')generalAssessmentDraft.value={}
+  if(screen.value==='context-assessment'&&id!=='context-assessment')contextAssessmentDraft.value={}
+  assessmentError.value=''
   screen.value = id
   mobileMenu.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -979,7 +982,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
 
       <section v-else-if="screen === 'assessment'" class="assessment-view">
         <div class="assessment-top">
-          <button class="back-link" @click="go('home')">← Leave assessment</button>
+          <button class="back-link" @click="go('home')">← Leave without saving</button>
           <span>{{ assessmentIndex + 1 }} of {{ questions.length }}</span>
         </div>
         <div class="progress"><i :style="{ width: `${((assessmentIndex + 1) / questions.length) * 100}%` }"></i></div>
@@ -1001,7 +1004,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
       </section>
 
       <section v-else-if="screen === 'context-assessment'" class="assessment-view context-question-view">
-        <div class="assessment-top"><button class="back-link" @click="go('worlds')">← Leave this context</button><span>{{ contexts.find(c=>c.id===contextAssessmentId)?.label }} · {{ contextAssessmentIndex + 1 }} of {{ contextQuestionStats.length }}</span></div>
+        <div class="assessment-top"><button class="back-link" @click="go('worlds')">← Leave without saving</button><span>{{ contexts.find(c=>c.id===contextAssessmentId)?.label }} · {{ contextAssessmentIndex + 1 }} of {{ contextQuestionStats.length }}</span></div>
         <div class="progress"><i :style="{ width: `${((contextAssessmentIndex + 1) / contextQuestionStats.length) * 100}%` }"></i></div>
         <div class="question-panel">
           <div class="question-meta">{{ stats.find(s => s.id === activeContextQuestion.stat)?.label }} · {{ contexts.find(c=>c.id===contextAssessmentId)?.label }}</div>

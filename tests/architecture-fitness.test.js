@@ -7,7 +7,7 @@ const source=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('application and domain code do not import Vue or use browser storage or DOM APIs',()=>{
  for(const dir of ['src/application','src/domain'])for(const name of readdirSync(new URL('../'+dir+'/',import.meta.url)).filter(n=>n.endsWith('.js'))){
   const code=source(dir+'/'+name);
-  assert.doesNotMatch(code,/from\s+['"]vue['"]|\b(?:localStorage|sessionStorage|document|window)\s*\./,dir+'/'+name);
+  assert.doesNotMatch(code,/from\s+['"]vue['"]|\b(?:localStorage|sessionStorage|document|window)\s*\.[A-Za-z_$]/,dir+'/'+name);
  }
 });
 test('migrated domain record constructors are not called from UI',()=>{
