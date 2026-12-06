@@ -15,9 +15,13 @@ export function recallCatalog(){
 export function generateRecallSequences(random=Math.random){
  return RECALL_LENGTHS.map(length=>Array.from({length},()=>{const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw RangeError('Random source outside [0,1)');return DIGITS[Math.floor(r*DIGITS.length)];}));
 }
+function everyEntry(entries, valid) {
+ for(let i=0;i<entries.length;i++)if(!Object.hasOwn(entries,i)||!valid(entries[i],i))return false;
+ return true;
+}
 export function scoreRecallTrial(sequence,response,responseOrder='forward'){
  if(!['forward','reverse'].includes(responseOrder))throw RangeError('Unknown response order');
- if(!Array.isArray(sequence)||!Array.isArray(response)||sequence.length!==response.length||!sequence.every(d=>DIGITS.includes(d))||!response.every(d=>DIGITS.includes(d)))throw TypeError('Invalid sequence or response');
+ if(!Array.isArray(sequence)||!Array.isArray(response)||sequence.length!==response.length||!everyEntry(sequence,d=>DIGITS.includes(d))||!everyEntry(response,d=>DIGITS.includes(d)))throw TypeError('Invalid sequence or response');
  const target=responseOrder==='reverse'?[...sequence].reverse():sequence;
  const positionMatches=target.reduce((n,d,i)=>n+Number(d===response[i]),0);
  return {length:sequence.length,positionMatches,exact:positionMatches===sequence.length};
@@ -30,7 +34,7 @@ export function isRecallRecord(r){
  const variant=RECALL_VARIANTS.find(v=>v.id===r?.variantId);
  if(!r||!variant||typeof r.id!=='string'||!r.id||r.instrumentId!==variant.instrumentId||r.version!==RECALL_VERSION||!RECALL_VARIANTS.some(v=>v.id===r.variantId)||!Number.isFinite(Date.parse(r.startedAt))||!Number.isFinite(Date.parse(r.recordedAt))||Date.parse(r.recordedAt)<Date.parse(r.startedAt)||r.consent!==true||!EFFORT_OPTIONS.includes(r.effort)||!Array.isArray(r.trials)||r.trials.length!==RECALL_LENGTHS.length||!r.administration||typeof r.administration.renderer!=='string'||!['keyboard','touch','mouse','mixed','other','not_reported'].includes(r.administration.responseMethod))return false;
  if(RECALL_VARIANTS.find(v=>v.id===r.variantId).modality==='auditory'&&(typeof r.administration.voice!=='string'||!r.administration.voice||typeof r.administration.language!=='string'||!r.administration.language))return false;
- return r.trials.every((t,i)=>{try{const score=scoreRecallTrial(t.sequence,t.response,variant.responseOrder);return t.practice===(i===0)&&score.length===RECALL_LENGTHS[i]&&t.length===score.length&&t.positionMatches===score.positionMatches&&t.exact===score.exact;}catch{return false;}});
+ return everyEntry(r.trials,(t,i)=>{try{const score=scoreRecallTrial(t.sequence,t.response,variant.responseOrder);return t.practice===(i===0)&&score.length===RECALL_LENGTHS[i]&&t.length===score.length&&t.positionMatches===score.positionMatches&&t.exact===score.exact;}catch{return false;}});
 }
 export function loadRecallRecords(profile){
  const seen=new Set();

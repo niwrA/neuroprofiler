@@ -1,8 +1,9 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-const origin='http://127.0.0.1:4173';
-const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
+const port=process.env.NEURO_SMOKE_PORT||'4173';
+const origin='http://127.0.0.1:'+port;
+const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 let browser;
 try{
@@ -127,6 +128,86 @@ try{
   await page.getByRole('button',{name:'Save local result'}).click();
   const records=(await current()).recallRecords;assert.equal(records.length,2);assert.equal(records[0].instrumentId,'forward-serial-digit-recall');assert.equal(records[1].instrumentId,'backward-serial-digit-recall');
   await page.getByLabel('Filter by protocol').selectOption('digit-recall.visual.reverse.self-paced.v1');assert.equal(await page.locator('.recall-pilot .widget-entry').count(),1);
+ });
+ await check('recall supports keyboard-only navigation, digit correction and save at phone width',async()=>{
+  const keys=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  try{
+   await keys.addInitScript(()=>{
+    const speech=new EventTarget();
+    const voice={name:'Local English fixture',voiceURI:'local-en-fixture',lang:'en-GB',localService:true};
+    Object.assign(speech,{
+     getVoices:()=>[voice],
+     speak(utterance){setTimeout(()=>{
+      if(window.__recallFailSpeech)utterance.onerror?.();
+      else{utterance.onstart?.();utterance.onend?.();}
+     },30)},
+     cancel(){},
+    });
+    Object.defineProperty(window,'speechSynthesis',{value:speech});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}}});
+   });
+   const keyboardPage=await keys.newPage();keyboardPage.on('pageerror',e=>errors.push(e.message));
+   const button=(name)=>keyboardPage.getByRole('button',{name,exact:true});
+   const heading=(name)=>keyboardPage.getByRole('heading',{name,exact:true});
+   const isFocused=(item)=>item.evaluate(node=>document.activeElement===node);
+   const focusWithTab=async(item)=>{
+    await item.waitFor({state:'visible'});
+    for(let i=0;i<80;i++){if(await isFocused(item))return;await keyboardPage.keyboard.press('Tab')}
+    assert.fail('Control was not reachable through sequential keyboard navigation');
+   };
+   const enter=async(item)=>{await focusWithTab(item);await keyboardPage.keyboard.press('Enter')};
+   const assertFocus=async(item)=>{await item.and(keyboardPage.locator(':focus')).waitFor({state:'visible',timeout:3000});assert.equal(await isFocused(item),true)};
+   await keyboardPage.goto(origin);
+   await enter(button('Toggle menu'));
+   await enter(keyboardPage.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Profile',exact:true}));
+   await enter(button('Interactive tasks'));
+   await enter(button('Start practice'));
+   for(const [trial,length] of [2,3,3,4,4,5,5].entries()){
+    const digits=[];
+    await assertFocus(heading('Digit 1 of '+length));
+    await focusWithTab(button('Next digit'));
+    for(let i=0;i<length;i++){
+     digits.push((await keyboardPage.locator('[data-recall-digit]').innerText()).trim());
+     await keyboardPage.keyboard.press('Enter');
+    }
+    await assertFocus(heading('Enter the sequence in the same order'));
+    const entered=keyboardPage.getByRole('group',{name:'Your entered digits'});
+    await keyboardPage.keyboard.press(digits[0]==='1'?'2':'1');
+    await keyboardPage.keyboard.press('Backspace');
+    assert.equal(await entered.innerText(),'No digits entered');
+    for(const digit of digits)await keyboardPage.keyboard.press(digit);
+    assert.equal(await entered.innerText(),digits.join(' · '));
+    await enter(button('Submit sequence'));
+    if(trial<6){
+     await assertFocus(heading(trial===0?'Practice complete':'Trial complete'));
+     await enter(button('Continue'));
+    }
+   }
+   await assertFocus(heading('Observed performance'));
+   await visible(keyboardPage.getByText('6 of 6 sequences reproduced exactly; 24 of 24 positions matched.',{exact:true}));
+   await enter(button('Save local result'));
+   await assertFocus(button('Start practice'));
+   const record=await keyboardPage.evaluate(()=>JSON.parse(localStorage.getItem('neuroprofile-profiles-v01')).profiles[0].recallRecords[0]);
+   assert.equal(record.trials.length,7);
+   assert.equal(record.trials.every(t=>t.exact),true);
+   await focusWithTab(keyboardPage.getByRole('radio',{name:/^Visual digits/}));
+   await keyboardPage.keyboard.press('ArrowDown');
+   assert.equal(await keyboardPage.getByRole('radio',{name:/^Spoken digits/}).isChecked(),true);
+   await enter(button('Start practice'));
+   await assertFocus(heading('Digit 1 of 2'));
+   assert.equal(await keyboardPage.locator('[data-recall-digit]').count(),0);
+   await enter(button('Play digit'));
+   await assertFocus(button('I heard the digit'));
+   await keyboardPage.keyboard.press('Enter');
+   await assertFocus(button('Play digit'));
+   await keyboardPage.evaluate(()=>{window.__recallFailSpeech=true});
+   await keyboardPage.keyboard.press('Enter');
+   await visible(keyboardPage.getByRole('alert').filter({hasText:'Speech delivery failed'}));
+   await assertFocus(button('Discard attempt'));
+   assert.equal(await button('I heard the digit').isEnabled(),false);
+   await keyboardPage.keyboard.press('Enter');
+   await assertFocus(button('Start practice'));
+  }finally{await keys.close()}
  });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
