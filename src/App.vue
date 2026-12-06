@@ -1308,7 +1308,8 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <section v-else-if="observeMode === 'linked'" class="interpretation-method research-workspace" aria-label="Personal research log">
           <div><span class="section-kicker">Personal research · opt-in check-ins</span><h2 ref="researchLogHeading" tabindex="-1">Explore your own question</h2><p>Each new entry explicitly links one current rating to the conditions you report at the same time. Older assessments are not linked or rewritten. Entries remain in this browser.</p></div>
           <div>
-            <p><b>Question:</b> {{ researchQuestions.find(q => q.id === researchQuestionId)?.title }}</p>
+            <label for="focused-checkin-question">Question</label>
+            <select id="focused-checkin-question" v-model="researchQuestionId"><option v-for="question in researchQuestions" :key="question.id" :value="question.id">{{ question.title }}</option></select>
             <div class="research-fields">
               <label>Setting <select v-model="researchDraft.contextId"><option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option></select></label>
               <label>Current {{ researchInspection.constructId }} rating (0–100; higher means more of this tendency) <input v-model.number="researchDraft.value" type="number" min="0" max="100" step="1" placeholder="Enter rating" /></label>

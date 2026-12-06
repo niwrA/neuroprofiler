@@ -22,7 +22,7 @@ function exportDefinition(){
 </script>
 <template>
   <section class="functional-model-page">
-    <button class="back-link" @click="emit('back')">← Strengths &amp; challenges</button>
+    <button class="back-link" @click="emit('back')">← Understand</button>
     <div class="page-intro"><p class="eyebrow">Individual functional model · exploratory</p><h1>Understand your <em>changing experience.</em></h1><p>This model brings together different kinds of information without assigning you a type or deciding what you should change.</p></div>
     <div class="functional-grid">
       <article v-for="layer in MODEL_LAYERS" :key="layer.id" class="research-alternative">
