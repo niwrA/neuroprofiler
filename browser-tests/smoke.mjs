@@ -315,6 +315,28 @@ try{
    await assertFocus(button('Start practice'));
   }finally{await keys.close()}
  });
+ await check('functional inquiry keeps independent answers and optional topic path',async()=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await primary('Profile').click();await page.getByRole('button',{name:'Functional inquiry',exact:true}).click();
+  const region=page.getByRole('region',{name:'Functional inquiry'});
+  await region.getByRole('button',{name:'Start functional inquiry'}).click();
+  const before=await current();
+  await region.getByRole('button',{name:'Too variable for one answer'}).click();
+  await visible(region.getByText('Common questions · 2 of 22',{exact:true}));
+  await region.getByRole('button',{name:'Not sure / cannot recall'}).click();
+  for(let i=2;i<22;i++)await region.locator('.answer-scale button').nth(2).click();
+  await visible(region.getByRole('heading',{name:'What would you like to explore?'}));
+  await region.getByRole('checkbox',{name:/Enjoyment of company/}).check();
+  await region.getByRole('button',{name:'Explore selected topics'}).click();
+  for(let i=0;i<2;i++)await region.locator('.answer-scale button').nth(2).click();
+  await visible(region.getByRole('heading',{name:'Your reported experiences'}));
+  assert.deepEqual((await current()).scores,before.scores);
+  assert.deepEqual((await current()).inquiryRecords,before.inquiryRecords);
+  await region.getByRole('button',{name:'Save local inquiry'}).click();
+  await visible(region.getByText('Functional inquiry saved locally.',{exact:true}));
+  const saved=await current();assert.equal(saved.inquiryRecords.length,(before.inquiryRecords?.length||0)+1);assert.equal(saved.inquiryRecords.at(-1).responses.length,24);assert.deepEqual(saved.scores,before.scores);
+  await region.getByRole('button',{name:'Explore functional model'}).click();await visible(page.getByRole('heading',{name:'Relevant functional self-reports'}));
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
