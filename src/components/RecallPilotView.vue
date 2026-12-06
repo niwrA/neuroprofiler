@@ -7,7 +7,7 @@ const history=computed(()=>{props.revision;return props.execute('recall.history'
 const variantId=ref(catalog.variants[0].id),variant=computed(()=>catalog.variants.find(v=>v.id===variantId.value))
 const voiceId=ref(''),voices=ref([]),speech=typeof window!=='undefined'?window.speechSynthesis:null
 const session=ref(null),response=ref([]),effort=ref('not_reported'),responseMethod=ref('not_reported'),error=ref(''),notice=ref(''),played=ref(false),playing=ref(false),deliveryFailed=ref(false)
-let aborter=null,alive=true
+let aborter=null,alive=true,sessionVoice=null
 function refreshVoices(){voices.value=localEnglishVoices(speech);if(!voices.value.some(v=>v.voiceURI===voiceId.value))voiceId.value=voices.value[0]?.voiceURI||''}
 onMounted(()=>{refreshVoices();speech?.addEventListener?.('voiceschanged',refreshVoices)})
 function call(id,input){error.value='';try{return props.execute(id,input)}catch(e){error.value=e.message;return null}}
@@ -15,7 +15,7 @@ function start(){
  const voice=voices.value.find(v=>v.voiceURI===voiceId.value)
  const administration={renderer:'vue-digit-recall-v1',responseMethod:responseMethod.value,...(variant.value.modality==='auditory'?{voice:voice?.voiceURI||'',language:voice?.lang||''}:{})}
  const next=call('recall.start',{variantId:variantId.value,administration,confirmed:true})
- if(next){session.value=next;response.value=[];effort.value='not_reported';notice.value='';played.value=false;deliveryFailed.value=false}
+ if(next){sessionVoice=variant.value.modality==='auditory'?voice:null;session.value=next;response.value=[];effort.value='not_reported';notice.value='';played.value=false;deliveryFailed.value=false}
 }
 function action(id,extra={}){
  const current=session.value
@@ -24,7 +24,7 @@ function action(id,extra={}){
 }
 async function play(){
  if(!session.value||played.value||playing.value||deliveryFailed.value)return
- const token=session.value.token,voice=voices.value.find(v=>v.voiceURI===voiceId.value)
+ const token=session.value.token,voice=sessionVoice
  playing.value=true;error.value='';aborter=new AbortController()
  try{await speakDigit({speech,Utterance:window.SpeechSynthesisUtterance,voice,digit:session.value.digit,signal:aborter.signal});if(alive&&session.value?.token===token)played.value=true}
  catch(e){if(alive&&session.value?.token===token){error.value=e.message+' — discard this attempt and choose an available protocol.';deliveryFailed.value=true}}
@@ -34,11 +34,11 @@ function add(digit){if(session.value?.phase==='respond'&&response.value.length<s
 function cancel(){
  if(!session.value)return
  aborter?.abort()
- if(call('recall.cancel',{sessionId:session.value.id,confirmed:true})){session.value=null;response.value=[];playing.value=false;played.value=false;deliveryFailed.value=false;notice.value='Unsaved attempt discarded.'}
+ if(call('recall.cancel',{sessionId:session.value.id,confirmed:true})){sessionVoice=null;session.value=null;response.value=[];playing.value=false;played.value=false;deliveryFailed.value=false;notice.value='Unsaved attempt discarded.'}
 }
 function finish(){
  const result=call('recall.finish',{sessionId:session.value.id,effort:effort.value,consent:true})
- if(result){notice.value='Recall pilot saved locally.';session.value=null}
+ if(result){notice.value='Recall pilot saved locally.';sessionVoice=null;session.value=null}
 }
 function remove(id){if(window.confirm('Delete this saved recall attempt?'))call('recall.delete',{id,confirmed:true})}
 const label=id=>catalog.variants.find(v=>v.id===id)?.label||id
