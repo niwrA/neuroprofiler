@@ -1,13 +1,15 @@
 <script setup>
 import { computed,ref } from 'vue'
 import PersonalModelLearning from './PersonalModelLearning.vue'
+import ExplorationReport from './ExplorationReport.vue'
 import { contexts } from '../data.js'
 import { CANDIDATE_RELATIONS,MODEL_LAYERS,PAIR_POLICY } from '../domain/functional-model.js'
 import {downloadJson} from '../adapters/browser-export.js'
-const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true}})
-const emit=defineEmits(['back'])
-const relationId=ref(CANDIDATE_RELATIONS[0].id)
+const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},initialRelation:{type:String,default:''}})
+const emit=defineEmits(['back','explore'])
+const relationId=ref(CANDIDATE_RELATIONS.some(r=>r.id===props.initialRelation)?props.initialRelation:CANDIDATE_RELATIONS[0].id)
 const contextId=ref('all')
+const exploration=computed(()=>{props.revision;return props.execute('exploration.evidence',{relationId:relationId.value,contextId:contextId.value})})
 const inquiry=computed(()=>{props.revision;return props.execute('inquiry.evidence',{relationId:relationId.value,contextId:contextId.value})})
 const evaluation=computed(()=>{props.revision;return props.execute('model.evaluate',{relationId:relationId.value,contextId:contextId.value})})
 const settingLabel=id=>contexts.find(c=>c.id===id)?.label||id
@@ -44,6 +46,13 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
       <p>These are retrospective reports selected for topic relevance, not evidence that the candidate mechanism or relationship is present. The newest inquiry in each setting is shown separately.</p>
       <p v-if="!inquiry.groups.length">No completed functional inquiry for this setting yet.</p>
       <details v-for="group in inquiry.groups" :key="group.id"><summary>{{ settingLabel(group.contextId) }} · {{ timestamp(group.recordedAt) }}</summary><ul><li v-for="item in group.items" :key="item.itemId">{{ item.text }} <b>{{ item.label }}</b> <small>({{ item.facet.replaceAll('_',' ') }})</small></li></ul></details>
+    </section>
+    <section class="research-alternative">
+      <h2>Personal evaluation and reported condition contrasts</h2>
+      <p>These are the person's own evaluations and retrospective comparisons. They are selected by topic relevance, not treated as matched observations or proof of a relationship.</p>
+      <p v-if="!exploration.records.length">No relevant personal exploration recorded yet.</p>
+      <ExplorationReport v-for="entry in exploration.records" :key="entry.id" :entry="entry" :setting-label="settingLabel(entry.contextId)" />
+      <button class="secondary" @click="emit('explore')">Explore a topic</button>
     </section>
     <section class="research-alternative">
       <h2>What is observable in your log?</h2>

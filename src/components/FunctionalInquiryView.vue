@@ -2,7 +2,7 @@
 import {computed,ref,onBeforeUnmount,nextTick} from 'vue'
 import QuestionInteraction from './QuestionInteraction.vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
-const emit=defineEmits(['model'])
+const emit=defineEmits(['model','explore'])
 const catalog=props.execute('inquiry.catalog'),history=computed(()=>{props.revision;return props.execute('inquiry.history').records})
 const contextId=ref('self'),session=ref(null),chosen=ref([]),error=ref(''),notice=ref(''),locked=ref(false),direction=ref('initial')
 let timer
@@ -34,7 +34,7 @@ onBeforeUnmount(()=>{clearTimeout(timer);if(session.value)try{props.execute('inq
    <div class="page-intro"><p class="eyebrow">Functional self-description · exploratory</p><h1>How do you function?</h1><p>Explore your own experiences, preferences, strategies and conditions. This does not assign a type or update the original profile scores.</p></div>
    <div class="dashboard-widget"><h2>Start with your experience</h2><p>22 common questions, then optionally explore up to four topics (two questions each). Choose a setting and think about the last four weeks. Include your usual support and strategies.</p><label>Setting<select v-model="contextId"><option v-for="c in catalog.contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></label><button class="primary" @click="start">Start functional inquiry</button></div>
    <p v-if="notice" role="status">{{ notice }}</p>
-   <div class="dashboard-widget"><h2>Saved inquiries</h2><p v-if="!history.length">No completed inquiries yet.</p><article v-for="entry in history" :key="entry.id" class="widget-entry"><h3>{{ contextLabel(entry.contextId) }}</h3><p>{{ new Date(entry.recordedAt).toLocaleString() }} · {{ entry.answered }} substantive frequency answers of {{ entry.administered }} administered items · {{ entry.version }}</p><p v-if="entry.selectedTopics.length">Follow-up: {{ entry.selectedTopics.map(id=>topic(id).label).join(', ') }}</p><button class="secondary" @click="remove(entry.id)">Delete inquiry</button></article><button class="secondary" @click="emit('model')">Explore functional model</button></div>
+   <div class="dashboard-widget"><h2>Saved inquiries</h2><p v-if="!history.length">No completed inquiries yet.</p><article v-for="entry in history" :key="entry.id" class="widget-entry"><h3>{{ contextLabel(entry.contextId) }}</h3><p>{{ new Date(entry.recordedAt).toLocaleString() }} · {{ entry.answered }} substantive frequency answers of {{ entry.administered }} administered items · {{ entry.version }}</p><p v-if="entry.selectedTopics.length">Follow-up: {{ entry.selectedTopics.map(id=>topic(id).label).join(', ') }}</p><button class="secondary" @click="remove(entry.id)">Delete inquiry</button></article><div class="dashboard-top-actions"><button class="primary" @click="emit('explore')">Explore conditions and personal meaning</button><button class="secondary" @click="emit('model')">Explore functional model</button></div></div>
   </template>
   <template v-else-if="session.item">
    <section class="assessment-view inquiry-assessment">
