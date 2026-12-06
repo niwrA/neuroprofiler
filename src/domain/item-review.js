@@ -1,7 +1,6 @@
 /** V7: preliminary design critique, not expert or participant content-validity evidence. */
 import * as archived from '../../research/instruments/v0.1.0/data.js';
 import * as live from '../data.js';
-import { ITEM_DICTIONARY } from './research-protocol.js';
 
 export const ITEM_REVIEW_VERSION = 'item-content-review-v7';
 export const SOURCE_SNAPSHOT = Object.freeze({
@@ -57,21 +56,20 @@ const notes = {
   variety:['refine_scope','Preferred balance of novelty and continuity over a month.','Preference for new topics, task switching and number of concurrent projects can differ. The scenario assumes a sustainable workload.','Separate novelty preference, desired switching frequency and concurrent commitments.','Would you prefer many novel sequential tasks but only one active project at a time?'],
   purpose:['separate_facets','Importance of understanding a task’s wider value.','Personal values, task interest, craft, pay, responsibility and perceived social benefit may motivate independently.','Separate value alignment from interest, incentives and actual persistence.','Can you do a routine task diligently without finding its wider purpose personally meaningful?'],
 };
-export const ITEM_REVIEWS = Object.freeze(ITEM_DICTIONARY.map(item=>{
-  const [priority,scope,concern,suggestion,probe]=notes[item.constructId] || [];
-  if(!priority) throw Error('Missing design review: '+item.constructId);
-  const original=archived.questions.find(q=>q.stat===item.constructId);
-  if(!original) throw Error('Missing archived item: '+item.constructId);
+export const ITEM_REVIEWS = Object.freeze(archived.questions.map(original=>{
+  const constructId=original.stat;
+  const [priority,scope,concern,suggestion,probe]=notes[constructId] || [];
+  if(!priority) throw Error('Missing design review: '+constructId);
   return Object.freeze({
-    constructId:item.constructId, itemId:item.id, instrumentVersion:SOURCE_SNAPSHOT.instrumentVersion,
+    constructId, itemId:'exploratory.'+constructId+'.v1', instrumentVersion:SOURCE_SNAPSHOT.instrumentVersion,
     status:REVIEW_METHOD.status, priority, observedScope:scope, designConcern:concern, proposedInvestigation:suggestion, interviewProbe:probe,
     originalQuestion:original.text, originalOptions:Object.freeze(original.options.map(o=>Object.freeze({...o}))),
     assessment:{relevance:'not_evaluated',comprehensiveness:'not_evaluated',comprehensibility:'not_evaluated'},
   });
 }));
-const frozenFields=['questions','contextQuestionStats','contextQuestionEnds','contextResponseOptions','contextScenes','contextIntakeFields','stats'];
 export function compareInstrumentSource(current=live) {
-  const changedFields=frozenFields.filter(key=>JSON.stringify(current[key])!==JSON.stringify(archived[key]));
+  const fields=new Set([...Object.keys(archived),...Object.keys(current)]);
+  const changedFields=[...fields].filter(key=>JSON.stringify(current[key])!==JSON.stringify(archived[key]));
   return {matchesArchivedDefinitions:changedFields.length===0,changedFields,archive:SOURCE_SNAPSHOT,status:changedFields.length?'changed_review_required':'source_definitions_match',validity:'not_evaluated',
     limitation:'Comparison covers data definitions only; rendered instructions, scenario generation, presentation and scoring must also be archived and reviewed before participant research.'};
 }

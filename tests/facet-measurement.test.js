@@ -17,11 +17,12 @@ test('explicit consent and recent real calendar dates are required',()=>{
   for(const occasionDate of ['2026-12-07','2026-11-29','2026-02-31'])assert.throws(()=>make({occasionDate}));
   assert.ok(isValidFacetSession(make({occasionDate:'2026-11-30'})));
 });
-test('unknown, not applicable and skipped are separate nonnumeric responses',()=>{
-  const s=make({answers:{capacity:'uncertain',preference:'not_applicable',effort:'skipped',behavior:'level_3'}});
+test('uncertain, not applicable, declined and untouched responses stay distinct and nonnumeric',()=>{
+  const s=make({answers:{capacity:'uncertain',preference:'not_applicable',effort:'declined',behavior:'level_3'}});
   assert.equal(s.responses.find(r=>r.facetId==='capacity').responseKind,'missing');
   assert.equal(s.responses.find(r=>r.facetId==='preference').responseId,'not_applicable');
-  assert.equal(s.responses.find(r=>r.facetId==='consequence').responseId,'skipped');
+  assert.equal(s.responses.find(r=>r.facetId==='consequence').responseId,'unanswered');
+  assert.equal(s.responses.find(r=>r.facetId==='effort').responseId,'declined');
   const result=summarizeFacets([s],{topicId:'social'});
   assert.equal(result.facets[0].answered,0);assert.equal(result.facets[0].missing,1);
 });
@@ -54,4 +55,15 @@ test('summaries retain missing categories and do not pool topics or contexts whe
 });
 test('pilot instrument export contains definitions but no private data',()=>{
   const draft=facetInstrumentDraft();assert.equal(draft.status,'unvalidated_pilot');assert.equal(draft.topics.length,3);assert.ok(!JSON.stringify(draft).includes('recordedAt'));
+});
+
+test('older ambiguous draft codes are retained but are not interpreted as refusal',()=>{
+  const entry=make({answers:{capacity:'level_3'}});
+  entry.responses.find(r=>r.facetId==='effort').responseId='skipped';
+  assert.deepEqual(loadFacetSessions({facetSessions:[entry]}),[entry]);
+  const effort=summarizeFacets([entry],{topicId:'social'}).facets.find(f=>f.facetId==='effort');
+  assert.equal(effort.latest,'Missing (reason unavailable)');
+  assert.equal(effort.answered,0);
+  assert.equal(effort.counts.find(r=>r.id==='declined').count,0);
+  assert.equal(effort.counts.find(r=>r.id==='skipped').count,1);
 });
