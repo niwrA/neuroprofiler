@@ -34,7 +34,7 @@
  min-width:0;min-height:72px;padding:12px 14px;text-align:left;overflow-wrap:anywhere;line-height:1.35;
 }
 .assessment-view .answer-scale button .answer-letter {
- position:static;display:grid;place-items:center;width:30px;height:30px;margin:0;border-radius:9px;font:650 .83rem/1 inherit;
+ position:static;display:grid;place-items:center;width:30px;height:30px;margin:0;border-radius:9px;font-family:inherit;font-weight:650;font-size:.83rem;line-height:1;
 }
 .assessment-view .answer-scale .answer-copy {min-width:0}
 .assessment-view .answer-scale button b {font-family:inherit;font-size:.98rem;line-height:1.3;margin:0 0 4px;color:var(--ink)}
@@ -71,8 +71,14 @@
  .assessment-view .answer-scale button b {font-size:.93rem;margin-bottom:3px}
  .assessment-view .answer-scale button small {font-size:.83rem;line-height:1.35}
 }
+/* A new item enters as a single unit. Direction encodes actual navigation.
+   The old item is removed immediately: never leave duplicate active answers
+   or delay session progression while waiting for an exit animation. */
+.assessment-view .assessment-step {--step-distance:24px;min-width:0}
+@media(max-width:720px) {.assessment-view .assessment-step {--step-distance:10px}}
 @media(prefers-reduced-motion:no-preference) {
- .app-shell:not([data-motion=reduced]) .assessment-view .question-step-heading,
- .app-shell:not([data-motion=reduced]) .assessment-view .question-step-answers {animation:assessment-step-in 155ms ease-out both}
+ .app-shell:not([data-motion=reduced]) .assessment-step[data-direction=forward] {animation:assessment-forward 180ms var(--ease-ui,ease-out) both}
+ .app-shell:not([data-motion=reduced]) .assessment-step[data-direction=backward] {animation:assessment-backward 180ms var(--ease-ui,ease-out) both}
 }
-@keyframes assessment-step-in {from {opacity:.55;transform:translateY(3px)}to {opacity:1;transform:translateY(0)}}
+@keyframes assessment-forward {from {opacity:.8;transform:translateX(var(--step-distance))}to {opacity:1;transform:translateX(0)}}
+@keyframes assessment-backward {from {opacity:.8;transform:translateX(calc(-1 * var(--step-distance)))}to {opacity:1;transform:translateX(0)}}

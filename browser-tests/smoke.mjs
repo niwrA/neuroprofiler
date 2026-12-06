@@ -91,6 +91,7 @@ try{
   await page.setViewportSize({width:1440,height:1000});
  });
  await check('focused assessment keeps progress and every first-question answer visible at standard text size',async()=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await primary('Profile').click();await page.getByRole('button',{name:'Retake map'}).click();
   const answers=page.locator('.answer-scale button'),progress=page.getByRole('progressbar',{name:'Question position'});
   const fit=async(width,height)=>{
@@ -103,11 +104,22 @@ try{
   await answers.first().click();
   await visible(page.getByText('General self · 2 of 22',{exact:true}));
   assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  const step=page.locator('.assessment-step');
+  assert.equal(await step.getAttribute('data-direction'),'forward');
+  assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'assessment-forward');
+  assert.equal(await page.locator('.assessment-toolbar').evaluate(e=>getComputedStyle(e).animationName),'none');
   await visible(page.getByText('1 answered',{exact:true}));
   assert.ok(await page.locator('.question-panel h2').evaluate(e=>e===document.activeElement));
   await fit(390,844);
   await page.getByRole('button',{name:'Previous question'}).click();
+  assert.equal(await step.getAttribute('data-direction'),'backward');
+  assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'assessment-backward');
   assert.equal(await answers.first().getAttribute('aria-pressed'),'true');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await answers.first().click();
+  assert.equal(await step.getAttribute('data-direction'),'forward');
+  assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'none');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.getByRole('button',{name:'Leave without saving'}).click();await visible(page.locator('.personal-dashboard'));
   assert.equal((await current()).observations.length,0);
   await page.setViewportSize({width:1440,height:1000});

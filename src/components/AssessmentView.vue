@@ -9,6 +9,9 @@ const conditions=reactive(emptyConditions())
 const assessment=ref(null)
 const total=computed(()=>props.session.instrument.items.length)
 const position=computed(()=>props.session.index+1)
+const direction=ref('initial')
+// Derive movement from actual session progression, not the clicked control.
+watch(()=>props.session.index,(next,previous)=>{direction.value=next>previous?'forward':'backward'},{flush:'sync'})
 watch(()=>props.session.item.id,async()=>{
  await nextTick()
  const section=assessment.value
@@ -29,6 +32,7 @@ function update(field,value){conditions[field]=value;emit('conditions',{...condi
    <div class="progress" role="progressbar" aria-label="Question position" :aria-valuenow="position" :aria-valuemin="1" :aria-valuemax="total"><i :style="{width:position/total*100+'%'}"></i></div>
   </header>
   <div class="question-panel">
+   <div :key="session.item.id" class="assessment-step" :data-direction="direction">
    <div class="question-meta">{{ session.item.label }} · {{ session.instrument.contextLabel }}</div>
    <QuestionInteraction :item="session.item" :instruction="session.instrument.instruction" :setting-description="contextual?session.instrument.settingDescription:undefined" :final="session.index===session.instrument.items.length-1" :selected="session.currentAnswer" @answer="emit('answer',$event)">
     <details v-if="contextual&&session.index===0" class="assessment-conditions">
@@ -39,6 +43,7 @@ function update(field,value){conditions[field]=value;emit('conditions',{...condi
      </div>
     </details>
    </QuestionInteraction>
+   </div>
    <p v-if="error" role="alert">{{ error }}</p>
    <button v-if="session.status==='ready'" class="primary" @click="emit('finish')">Save completed questionnaire</button>
   </div>
