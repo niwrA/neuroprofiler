@@ -54,6 +54,9 @@ export function validateAssessmentAnswer(instrument,itemId,value){
 export function completeAssessment({profile,contextId='self',answers,conditions={},recordedAt,consent}){
  if(consent!==true)throw Error('Explicit assessment completion confirmation required');
  if(!profile?.id)throw Error('No active local profile');
+ if(typeof recordedAt!=='string'||!Number.isFinite(Date.parse(recordedAt)))throw TypeError('Recording timestamp required');
+ if(!conditions||typeof conditions!=='object'||Array.isArray(conditions)||Object.keys(conditions).some(k=>!['context','state'].includes(k)))throw TypeError('Invalid assessment conditions');
+ if(contextId==='self'&&Object.keys(conditions).length)throw TypeError('General instrument does not collect conditions');
  const instrument=assessmentInstrument({contextId,contextIntake:profile.contextIntake});
  if(!answers||typeof answers!=='object'||Array.isArray(answers)||Object.keys(answers).length!==instrument.items.length)throw Error('Complete every assessment item');
  for(const item of instrument.items)validateAssessmentAnswer(instrument,item.id,answers[item.id]);
@@ -61,5 +64,5 @@ export function completeAssessment({profile,contextId='self',answers,conditions=
  const scored=Object.fromEntries(observations.map(o=>[o.constructId,scoreResponse(o.value)]));
  const patch={observations:[...(profile.observations||[]),...observations]};
  if(contextId==='self')return {...patch,answers:{...answers},scores:{...profile.scores,...scored},completed:true};
- return {...patch,contextAnswers:{...profile.contextAnswers,[contextId]:{...answers}},contextScores:{...profile.contextScores,[contextId]:scored},contextSessions:[...(profile.contextSessions||[]),createContextSession({contextId,recordedAt,...conditions})],contextWeights:{...profile.contextWeights,[contextId]:profile.contextWeights?.[contextId]||1}};
+ return {...patch,contextAnswers:{...profile.contextAnswers,[contextId]:{...answers}},contextScores:{...profile.contextScores,[contextId]:scored},contextSessions:[...(profile.contextSessions||[]),createContextSession({contextId,recordedAt,context:conditions.context,state:conditions.state})],contextWeights:{...profile.contextWeights,[contextId]:profile.contextWeights?.[contextId]||1}};
 }

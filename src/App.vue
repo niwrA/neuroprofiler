@@ -78,9 +78,7 @@ function saveDashboardPreferences(value){
     const profile=activeProfile.value
     if(!profile)throw Error('Select a local profile first')
     const next=normalizeDashboardPreferences(value)
-    persistProfiles(profiles.value.map(p=>p.id===profile.id?{...p,dashboardPreferences:next}:p))
-    profile.dashboardPreferences=next
-    dashboardPreferences.value=next
+    persistProfilePatch(profile.id,{dashboardPreferences:next})
   }catch(error){dashboardError.value=error.message}
 }
 function dashboardAction(action){
@@ -105,10 +103,10 @@ const researchMode=ref('plans')
 function persistProfilePatch(profileId,patch){
   const profile=activeProfile.value
   if(!profile||profile.id!==profileId)throw Error('Active profile changed')
-  const arrayTargets={dynamicMoments,facetSessions,researchSessions,observationPlans,observations,contextSessions}
+  const refTargets={dynamicMoments,facetSessions,researchSessions,observationPlans,observations,contextSessions,dashboardPreferences}
   const objectTargets={answers:assessmentAnswers,scores,contextAnswers,contextScores,contextWeights}
   const keys=Object.keys(patch)
-  if(keys.some(key=>!Object.hasOwn(arrayTargets,key)&&!Object.hasOwn(objectTargets,key)&&key!=='completed'))throw Error('Unsupported profile patch')
+  if(keys.some(key=>!Object.hasOwn(refTargets,key)&&!Object.hasOwn(objectTargets,key)&&key!=='completed'))throw Error('Unsupported profile patch')
   const clean=JSON.parse(JSON.stringify(patch))
   const updatedAt=new Date().toISOString()
   persistProfiles(profiles.value.map(item=>item.id===profileId?{...item,...clean,updatedAt}:item))
@@ -117,7 +115,7 @@ function persistProfilePatch(profileId,patch){
   try{
     Object.assign(profile,clean,{updatedAt})
     for(const key of keys){
-      if(Object.hasOwn(arrayTargets,key))arrayTargets[key].value=clean[key]
+      if(Object.hasOwn(refTargets,key))refTargets[key].value=clean[key]
       else if(Object.hasOwn(objectTargets,key)){
         const target=objectTargets[key]
         for(const field of Object.keys(target))delete target[field]
@@ -223,7 +221,7 @@ function resetFacetDraft() {
 function recordFacetCheckin() {
   facetError.value=''
   try {
-    workspaceCapabilities.execute('experience.record',{topicId:facetTopicId.value,...facetDraft})
+    workspaceCapabilities.execute('experience.record',{topicId:facetTopicId.value,...facetDraft,answers:Object.fromEntries(Object.entries(facetDraft.answers).filter(([,value])=>value!==undefined))})
     resetFacetDraft()
     savedNotice.value='Multidimensional check-in saved locally'
   } catch(error) { facetError.value=error.message }

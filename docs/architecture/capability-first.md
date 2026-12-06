@@ -16,7 +16,7 @@ For example, visually presented sequence recall and auditory sequence recall may
 | Dashboard | v13 query/command slice; composition separate | semantic widget contracts and alternative renderers |
 | Momentary, facet and focused logs | shared application mutation contracts, adapter persistence | move detailed read models/forms into reusable functional components |
 | Observation plans | shared create/stop/delete contracts; plan created in application | move plan review queries behind contracts |
-| General and contextual questionnaire | shared instrument definition, answer validation, completion operation and shared question renderer | move draft lifecycle into independently callable session protocol |
+| General and contextual questionnaire | shared instrument definition, answer validation, completion operation and shared question renderer; unfinished answers stay in memory | move draft lifecycle into independently callable session protocol |
 | Interactive tasks | explicit protocol/variant design rules only | first untimed, nonclinical pilot with independently testable task engine |
 | Profile/context setup | legacy App.vue orchestration | scoped profile and context capabilities |
 | Interpretation and learning | headless domain functions, view calls | application query contracts and evidence projections |
@@ -24,7 +24,7 @@ For example, visually presented sequence recall and auditory sequence recall may
 | Persistence | shared patch adapter for migrated commands | extract local repository and eliminate deep auto-save watchers |
 | Presentation | dashboard preferences and question renderer | accessible interaction preferences, preview/undo, alternative renderers |
 
-Do not expand questionnaire heuristics or add features directly to App.vue. Refactor vertical slices before extending. Preserve original questionnaire wording, numeric response codes and storage schema. Do not silently rewrite old instruments as validated tests.
+Do not expand questionnaire heuristics or add features directly to App.vue. Refactor vertical slices before extending. Preserve original questionnaire wording, numeric response codes and storage schema. V14 intentionally changes the draft lifecycle: newly entered questionnaire answers are not persisted until completion and explicit confirmation. Leaving/restarting the assessment discards unfinished input; legacy persisted answers and observations are not retroactively altered. Do not silently rewrite old instruments as validated tests.
 
 ## Definition of done
 Independently callable contract + handler + validation and authorization/scope + error behavior + no UI dependence + tests. A second presentation uses the same handler. Instrument changes require explicit provenance, review of comparability and no clinical claims. Accessibility tests include real keyboard/screen-reader/zoom and alternative modality review; automated tests are not sufficient. Record gaps and retain migration debt explicitly, do not claim a complete migration until the inventory is closed.

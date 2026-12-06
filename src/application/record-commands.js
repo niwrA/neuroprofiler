@@ -1,5 +1,5 @@
 /** Independently callable application mutations for existing records. */
-import {createFacetSession,appendFacetSession} from '../domain/facet-measurement.js';
+import {FACET_TOPICS,createFacetSession,appendFacetSession} from '../domain/facet-measurement.js';
 import {createResearchSession,addResearchSession} from '../domain/personal-research.js';
 import {createObservationPlan,stopObservationPlan} from '../domain/personal-research-design.js';
 import {assessmentInstrument,completeAssessment} from './assessment-instruments.js';
@@ -45,11 +45,18 @@ export function executeRecordCommand({state,capabilityId,input,commit,clock}){
  const now=clock();
  const save=(patch,result)=>{commit(state.profileId,patch);return result};
  switch(capabilityId){
-  case 'experience.record':{const s=createFacetSession({...input,recordedAt:now});return save({facetSessions:appendFacetSession(list(state,'experiences'),s)},{id:s.id});}
+  case 'experience.record':{
+   const topic=FACET_TOPICS.find(t=>t.id===input.topicId);
+   if(!topic)throw RangeError('Unknown experience topic');
+   for(const [key,value] of Object.entries(input.answers)){
+    const item=topic.items.find(i=>i.facetId===key);
+    if(!item||!item.options.some(o=>o.id===value))throw RangeError('Invalid experience answer: '+key);
+   }
+   const s=createFacetSession({...input,recordedAt:now});return save({facetSessions:appendFacetSession(list(state,'experiences'),s)},{id:s.id});}
   case 'research.record-focused':{const s=createResearchSession({...input,recordedAt:now});return save({researchSessions:addResearchSession(list(state,'focused'),s)},{id:s.id});}
   case 'research.create-plan':{const p=createObservationPlan({...input,createdAt:now});if(list(state,'plans').some(x=>x.id===p.id))throw Error('Duplicate plan');return save({observationPlans:[...list(state,'plans'),p]},{id:p.id});}
   case 'research.stop-plan':{const plans=list(state,'plans');const p=stopObservationPlan(plans.find(x=>x.id===input.id),now);return save({observationPlans:plans.map(x=>x.id===p.id?p:x)},{id:p.id});}
-  case 'assessment.complete':{const patch=completeAssessment({profile:state.assessmentProfile,...input,recordedAt:now});return save(patch,{contextId:input.contextId});}
+  case 'assessment.complete':{if(state.assessmentProfile?.id!==state.profileId)throw Error('Assessment profile scope mismatch');const patch=completeAssessment({profile:state.assessmentProfile,...input,recordedAt:now});return save(patch,{contextId:input.contextId});}
   default:{
    const target={'observation.delete-moment':['moments','dynamicMoments'],'experience.delete':['experiences','facetSessions'],'research.delete-focused':['focused','researchSessions'],'research.delete-plan':['plans','observationPlans']}[capabilityId];
    if(!target)throw RangeError('Unknown delete capability');
@@ -60,5 +67,6 @@ export function executeRecordCommand({state,capabilityId,input,commit,clock}){
 }
 export function describeAssessment(state,input){
  validateContractInput(ASSESSMENT_QUERY,input);available(state,input.contextId);
+ if(state.assessmentProfile?.id!==state.profileId)throw Error('Assessment profile scope mismatch');
  return assessmentInstrument({contextId:input.contextId,contextIntake:state.assessmentProfile?.contextIntake});
 }
