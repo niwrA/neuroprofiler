@@ -101,8 +101,13 @@ try{
    assert.ok(rects.every(r=>r.top>=0&&r.bottom<=height+1&&r.left>=0&&r.right<=width+1),JSON.stringify({width,height,rects}));
   };
   await fit(1280,720);await fit(390,844);
-  await answers.first().click();
+  await answers.last().click();
   await visible(page.getByText('General self · 2 of 22',{exact:true}));
+  // A second activation on the newly rendered D button must not answer question 2.
+  await answers.last().dispatchEvent('click',{detail:2});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  await answers.last().dispatchEvent('click',{detail:1});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
   assert.equal(await progress.getAttribute('aria-valuenow'),'2');
   const step=page.locator('.assessment-step');
   assert.equal(await step.getAttribute('data-direction'),'forward');
@@ -114,11 +119,15 @@ try{
   await page.getByRole('button',{name:'Previous question'}).click();
   assert.equal(await step.getAttribute('data-direction'),'backward');
   assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'assessment-backward');
-  assert.equal(await answers.first().getAttribute('aria-pressed'),'true');
+  assert.equal(await answers.last().getAttribute('aria-pressed'),'true');
   await page.emulateMedia({reducedMotion:'reduce'});
-  await answers.first().click();
+  await answers.last().click();
   assert.equal(await step.getAttribute('data-direction'),'forward');
   assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'none');
+  await answers.last().dispatchEvent('click',{detail:2});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  await answers.last().dispatchEvent('click',{detail:1});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.getByRole('button',{name:'Leave without saving'}).click();await visible(page.locator('.personal-dashboard'));
   assert.equal((await current()).observations.length,0);

@@ -82,3 +82,6 @@
 }
 @keyframes assessment-forward {from {opacity:.8;transform:translateX(var(--step-distance))}to {opacity:1;transform:translateX(0)}}
 @keyframes assessment-backward {from {opacity:.8;transform:translateX(calc(-1 * var(--step-distance)))}to {opacity:1;transform:translateX(0)}}
+
+/* Avoid a flash of greyed-out text during the brief input guard. */
+.assessment-view .answer-scale button:disabled {opacity:1;cursor:default}

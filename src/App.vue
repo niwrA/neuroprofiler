@@ -250,11 +250,12 @@ function previousAssessmentItem(){
  try{assessmentSession.value=executeCapability('assessment.previous',{sessionId:assessmentSession.value.id})}
  catch(e){assessmentError.value=e.message}
 }
-function answer(value){
+function answer({sessionId,itemId,value}){
  assessmentError.value=''
  try{
   const session=assessmentSession.value
-  assessmentSession.value=executeCapability('assessment.answer',{sessionId:session.id,itemId:session.item.id,value})
+  if(!session||session.id!==sessionId||session.item.id!==itemId)return
+  assessmentSession.value=executeCapability('assessment.answer',{sessionId,itemId,value})
   if(assessmentSession.value.status==='ready')finishAssessment()
  }catch(e){assessmentError.value=e.message}
 }

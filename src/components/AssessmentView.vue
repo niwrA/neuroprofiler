@@ -1,5 +1,5 @@
 <script setup>
-import {computed,reactive,ref,watch,nextTick} from 'vue'
+import {computed,reactive,ref,watch,nextTick,onBeforeUnmount} from 'vue'
 import QuestionInteraction from './QuestionInteraction.vue'
 import {CONDITION_FIELDS,emptyConditions} from '../experience/assessment-presentation.js'
 const props=defineProps({session:{type:Object,required:true},error:String,historyCount:Number})
@@ -10,8 +10,27 @@ const assessment=ref(null)
 const total=computed(()=>props.session.instrument.items.length)
 const position=computed(()=>props.session.index+1)
 const direction=ref('initial')
+// A brief interaction guard is independent of animation and remains in reduced-motion mode.
+const answerLocked=ref(false)
+const ANSWER_GUARD_MS=350
+let guardTimer
+function guardAnswers(){
+ answerLocked.value=true
+ clearTimeout(guardTimer)
+ guardTimer=setTimeout(()=>{answerLocked.value=false},ANSWER_GUARD_MS)
+}
+onBeforeUnmount(()=>clearTimeout(guardTimer))
+// Bind the response to the item that was actually displayed, not the next session item.
+function submitAnswer(response){
+ if(answerLocked.value||response.itemId!==props.session.item.id)return
+ guardAnswers()
+ emit('answer',{sessionId:props.session.id,...response})
+}
 // Derive movement from actual session progression, not the clicked control.
-watch(()=>props.session.index,(next,previous)=>{direction.value=next>previous?'forward':'backward'},{flush:'sync'})
+watch(()=>props.session.index,(next,previous)=>{
+ direction.value=next>previous?'forward':'backward'
+ guardAnswers()
+},{flush:'sync'})
 watch(()=>props.session.item.id,async()=>{
  await nextTick()
  const section=assessment.value
@@ -34,7 +53,7 @@ function update(field,value){conditions[field]=value;emit('conditions',{...condi
   <div class="question-panel">
    <div :key="session.item.id" class="assessment-step" :data-direction="direction">
    <div class="question-meta">{{ session.item.label }} · {{ session.instrument.contextLabel }}</div>
-   <QuestionInteraction :item="session.item" :instruction="session.instrument.instruction" :setting-description="contextual?session.instrument.settingDescription:undefined" :final="session.index===session.instrument.items.length-1" :selected="session.currentAnswer" @answer="emit('answer',$event)">
+   <QuestionInteraction :item="session.item" :instruction="session.instrument.instruction" :setting-description="contextual?session.instrument.settingDescription:undefined" :final="session.index===session.instrument.items.length-1" :selected="session.currentAnswer" :locked="answerLocked" @answer="submitAnswer">
     <details v-if="contextual&&session.index===0" class="assessment-conditions">
      <summary>Optional current conditions <span>· {{ Object.values(conditions).filter(v=>v!=='unknown').length }} specified</span></summary>
      <div class="research-fields">
