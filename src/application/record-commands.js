@@ -43,7 +43,8 @@ const list=(state,key)=>Array.isArray(state[key])?state[key]:[];
 function available(state,id){
  if(!list(state,'availableContexts').some(c=>c.id===id))throw Error('Choose an available setting');
 }
-export function executeRecordCommand({state,capabilityId,input,commit,clock}){
+export const newAssessmentId=()=>globalThis.crypto?.randomUUID?.()||'assessment-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+export function executeRecordCommand({state,capabilityId,input,commit,clock,administration}){
  const contract=RECORD_COMMANDS.find(c=>c.id===capabilityId);
  if(!contract)throw RangeError('Unknown record capability');
  validateContractInput(contract,input);
@@ -71,7 +72,7 @@ export function executeRecordCommand({state,capabilityId,input,commit,clock}){
   }
   case 'profile.save-interaction':return save({interactionPreferences:validateInteractionPreferences(input.preferences)},{saved:true});
   case 'profile.save-presentation':return save({dashboardPreferences:normalizeDashboardPreferences(input.preferences)},{saved:true});
-  case 'assessment.complete':{if(state.assessmentProfile?.id!==state.profileId)throw Error('Assessment profile scope mismatch');const patch=completeAssessment({profile:state.assessmentProfile,...input,recordedAt:now});return save(patch,{contextId:input.contextId});}
+  case 'assessment.complete':{if(state.assessmentProfile?.id!==state.profileId)throw Error('Assessment profile scope mismatch');const administrationId=administration?.id??newAssessmentId();const patch=completeAssessment({profile:state.assessmentProfile,...input,recordedAt:now,administrationId,frozenInstrument:administration?.instrument});return save(patch,{contextId:input.contextId,administrationId});}
   default:{
    const target={'observation.delete-moment':['moments','dynamicMoments'],'experience.delete':['experiences','facetSessions'],'research.delete-focused':['focused','researchSessions'],'research.delete-plan':['plans','observationPlans']}[capabilityId];
    if(!target)throw RangeError('Unknown delete capability');

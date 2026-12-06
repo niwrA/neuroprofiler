@@ -14,7 +14,7 @@ Comparisons stay within the same recorded context, initial activity, initial out
 
 ## UI and privacy
 
-Open Functional model from Strengths & challenges. The model page presents the conceptual layers, candidate relation, prediction and alternatives before any observations. It derives counts from the active profile in memory, provides coverage/exclusion accounting, and exposes the eligible pairs for inspection. No separate personal model data or new persistent fields are introduced. A definition-only JSON export contains no individual data. Source observations remain in the v9 private log and its existing confirmed export.
+Open Functional model from Strengths & challenges. The model page presents the conceptual layers, candidate relation, prediction and alternatives before any observations. It derives counts from the active profile’s stored moment records in memory before the v9 display filters them, provides coverage/exclusion accounting, and exposes the eligible pairs for inspection. No separate personal model data or new persistent fields are introduced. A definition-only JSON export contains no individual data. Source observations remain in the v9 private log. The existing confirmed export continues to include the validated v9 records.
 
 ## Next research stage
 

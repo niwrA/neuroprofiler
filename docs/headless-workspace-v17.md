@@ -10,3 +10,8 @@ Tests cover headless record/query/switch/reload, detached snapshots, failed stor
 
 ## Refactor closure
 Existing implemented functions now follow capability-first execution with a separate presentation and storage/runtime adapter. Further UI composition improvements can be incremental; automatic personalized layouts, genuine wearable parsing, validated interactive instruments and remote adapters are new feature work. Manual screen reader and broader cross-browser tests are still required; none of these architectural checks establishes scientific validity or WCAG conformance.
+
+## Integration review
+The functional model and personal learning review receive the original moment log for their existing evidence audit. Display lists still use validated records. Appending a moment preserves every existing record; mutations that would overwrite a filtered collection still fail safely.
+
+A confirmed questionnaire completion stores one local administration record containing the instrument/version, variant and setting wording shown, and links its observations and optional context session to that record. Later context edits do not rewrite it. Older observations remain unchanged and have no inferred administration. Provenance is included only in the explicitly confirmed raw export, not UI snapshots or summary exports. No item wording, scoring, or validity claims have changed.

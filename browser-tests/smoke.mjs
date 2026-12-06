@@ -7,7 +7,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}if(i===59)throw Error('Preview did not start');await delay(250)}
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
  const context=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});
  const page=await context.newPage();page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const visible=async l=>{await l.waitFor({state:'visible',timeout:10000});assert.ok(await l.isVisible())};
@@ -53,6 +53,8 @@ try{
   for(let i=0;i<22;i++){await page.locator('.answer-scale button').first().click();if(i<21)await page.waitForFunction(n=>document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')===String(n),i+2)}
   await visible(page.locator('.dashboard-view'));
   const p=await current();assert.equal(p.observations.length,22);assert.equal(p.completed,true);
+  assert.equal(p.assessmentAdministrations.length,1);
+  assert.ok(p.observations.every(item=>item.administrationId===p.assessmentAdministrations[0].id));
  });
  await check('create profile, unsaved context preview and profile isolation',async()=>{
   await page.locator('.profile-trigger').click();await page.getByRole('button',{name:'Add profile'}).click();

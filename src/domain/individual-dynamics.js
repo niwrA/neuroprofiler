@@ -50,7 +50,7 @@ export function loadMoments(profile){
 }
 export function appendMoment(moments,moment){
   if(!Array.isArray(moments)||!isValidMoment(moment))throw TypeError('Invalid moment');
-  if(moments.some(m=>m.id===moment.id))throw Error('Duplicate moment ID');
+  if(moments.some(m=>m?.id===moment.id))throw Error('Duplicate moment ID');
   return [...moments,moment];
 }
 const sorted=moments=>loadMoments({dynamicMoments:moments}).slice().sort((a,b)=>a.recordedAt.localeCompare(b.recordedAt)||a.id.localeCompare(b.id));

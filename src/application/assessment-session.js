@@ -1,5 +1,5 @@
 /** Volatile, scoped assessment administration. No renderer-specific state. */
-import {describeAssessment,executeRecordCommand,validateContractInput} from './record-commands.js';
+import {describeAssessment,executeRecordCommand,validateContractInput,newAssessmentId} from './record-commands.js';
 import {validateAssessmentAnswer} from './assessment-instruments.js';
 const str={type:'string'},num={type:'number'},obj={type:'object'},confirm={const:true};
 const contract=(id,label,properties,required=Object.keys(properties),kind='command')=>({id,version:'1.0.0',kind,label,description:label,input:{type:'object',additionalProperties:false,properties,required},output:{type:'object',description:'Session state or completion receipt'},interaction:{sideEffects:kind==='command',requiresConfirmation:required.includes('consent')||required.includes('confirmed')},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:true},lifecycle:{persistence:id==='assessment.finish'?'local_profile':'volatile',asynchronous:false,idempotencySupported:false},errors:['invalid_input','session_not_found','scope_changed','storage_failed']});
@@ -12,7 +12,7 @@ export const SESSION_OPERATIONS=Object.freeze([
  contract('assessment.finish','Save completed session',{sessionId:str,conditions:obj,consent:confirm},['sessionId','consent']),
 ]);
 const clone=x=>JSON.parse(JSON.stringify(x));
-export function createAssessmentSessionController({newId=()=>globalThis.crypto?.randomUUID?.()||'assessment-'+Date.now()+'-'+Math.random().toString(36).slice(2)}={}){
+export function createAssessmentSessionController({newId=newAssessmentId}={}){
  let session=null;
  const view=()=>session?clone({id:session.id,contextId:session.instrument.contextId,instrument:session.instrument,index:session.index,item:session.instrument.items[session.index],currentAnswer:session.answers[session.instrument.items[session.index].id]??null,answeredCount:Object.keys(session.answers).length,status:session.status}):null;
  function execute({state,capabilityId,input,commit,clock}){
@@ -42,7 +42,7 @@ export function createAssessmentSessionController({newId=()=>globalThis.crypto?.
     if(session.status!=='ready')throw Error('Complete every item before saving');
     const current=describeAssessment(state,{contextId:session.instrument.contextId});
     if(JSON.stringify(current)!==JSON.stringify(session.instrument))throw Error('The instrument or context changed; start a new session');
-    const receipt=executeRecordCommand({state,capabilityId:'assessment.complete',input:{contextId:session.instrument.contextId,answers:session.answers,...(input.conditions?{conditions:input.conditions}:{}),consent:input.consent},commit,clock});
+    const receipt=executeRecordCommand({state,capabilityId:'assessment.complete',input:{contextId:session.instrument.contextId,answers:session.answers,...(input.conditions?{conditions:input.conditions}:{}),consent:input.consent},commit,clock,administration:{id:session.id,instrument:session.instrument}});
     const result={...receipt,sessionId:session.id};session=null;return result;
    }
    default:throw RangeError('Unknown session operation');

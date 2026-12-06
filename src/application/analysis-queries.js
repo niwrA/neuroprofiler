@@ -47,6 +47,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
  validateContractInput(c,input);
  if(!state?.profileId||state.assessmentProfile?.id!==state.profileId)throw Error('No active profile scope');
  const p=state.assessmentProfile, moments=state.moments||[], focused=state.focused||[], experiences=state.experiences||[], plans=state.plans||[];
+ const sourceMoments=Array.isArray(state.rawProfile?.dynamicMoments)?state.rawProfile.dynamicMoments:moments;
  switch(capabilityId){
   case 'research.catalog':return {questions:RESEARCH_QUESTIONS};
   case 'evidence.catalog':return {validationEvidence:evidenceOverview(),validationConstructs:CONSTRUCT_REGISTRY.length,researchProtocolStudies:STUDY_PROTOCOLS,researchItemAudit:verifyItemDictionary(ITEM_DICTIONARY),itemReviews:ITEM_REVIEWS,itemReviewMethod:REVIEW_METHOD,itemReviewSummary:reviewSummary(),itemArchiveComparison:compareInstrumentSource()};
@@ -60,10 +61,10 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
   case 'experience.summary':return summarizeFacets(experiences,input);
   case 'research.inspect':return inspectQuestion(input.questionId,p.observations,p.contextSessions);
   case 'research.summary':return researchSummary(focused,input);
-  case 'research.design-options':return designOptions(moments,input.relationId);
-  case 'research.review-plans':return plans.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(plan=>{try{return {plan:clone(plan),result:reviewObservationPlan(plan,moments,{now:clock()}),error:''}}catch(e){return {plan:clone(plan),result:null,error:e.message}}});
-  case 'model.evaluate':return evaluateRelation(moments,input);
-  case 'model.learn':return evaluatePersonalModels(moments,input);
+  case 'research.design-options':return designOptions(sourceMoments,input.relationId);
+  case 'research.review-plans':return plans.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(plan=>{try{return {plan:clone(plan),result:reviewObservationPlan(plan,sourceMoments,{now:clock()}),error:''}}catch(e){return {plan:clone(plan),result:null,error:e.message}}});
+  case 'model.evaluate':return evaluateRelation(sourceMoments,input);
+  case 'model.learn':return evaluatePersonalModels(sourceMoments,input);
   case 'evidence.audit':return auditPersonalData({observations:p.observations,researchSessions:focused});
   case 'assessment.history':return stats.map(stat=>({stat,...summarizeObservations(p.observations,{constructId:stat.id,contextId:input.contextId})})).filter(x=>x.count>1);
   case 'export.definition':{
@@ -71,7 +72,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
    if(!Object.hasOwn(definitions,input.definitionId))throw RangeError('Unknown definition');
    return definitions[input.definitionId]();
   }
-  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans});}
+  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans});}
   case 'export.summary':{
    const v=legacyProfileProjection(p);
    return {$schema:'https://example.org/neuroprofile/schema/0.1/profile.json',schemaVersion:'0.1.0',createdDate:clock().slice(0,10),locale:'en',displayName:p.name||null,

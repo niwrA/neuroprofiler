@@ -46,11 +46,50 @@ test('separate workspace instance cannot overwrite a more recent persisted colle
  assert.throws(()=>record(other),/another tab/);assert.equal(other.revision(),0);
  assert.equal(f.create().execute('workspace.summary').momentCount,1);
 });
-test('filtered historic records are retained and rejected for destructive writes',()=>{
- const f=fixture(),key='neuroprofile-profiles-v01',raw=JSON.parse(f.bytes.get(key));raw.profiles[0].dynamicMoments=[{id:'unknown-old-record'}];f.bytes.set(key,JSON.stringify(raw));
- const w=f.create();assert.equal(w.execute('workspace.summary').momentCount,0);
- assert.throws(()=>record(w),/excluded or duplicate/);assert.equal(w.revision(),0);
- assert.deepEqual(w.execute('export.raw',{confirmed:true}).dynamicMoments,[{id:'unknown-old-record'}]);
+test('historic malformed and conflicting records stay auditable when a new moment is appended',()=>{
+ const f=fixture(),key='neuroprofile-profiles-v01';
+ record(f.workspace);
+ const raw=JSON.parse(f.bytes.get(key)),valid=raw.profiles[0].dynamicMoments[0];
+ const conflicting={...valid,responses:valid.responses.map(r=>r.fieldId==='energy'?{...r,responseId:'level_4'}:r)};
+ const old=[valid,conflicting,{id:'unknown-old-record'}];
+ raw.profiles[0].dynamicMoments=old;f.bytes.set(key,JSON.stringify(raw));
+ const w=f.create();assert.equal(w.execute('workspace.summary').momentCount,1);
+ const analysis=w.execute('model.evaluate',{relationId:'effort-energy',contextId:'all'});
+ assert.equal(analysis.quality.invalidRecords,1);
+ assert.equal(analysis.quality.conflictingIds,1);
+ const {id}=record(w);
+ assert.equal(w.revision(),1);
+ assert.deepEqual(w.execute('export.raw',{confirmed:true}).dynamicMoments.slice(0,3),old);
+ assert.throws(()=>w.execute('observation.delete-moment',{id,confirmed:true}),/excluded or duplicate/);
+ assert.equal(w.revision(),1);
+});
+test('completed assessment saves the exact framing and one stable administration ID',()=>{
+ const f=fixture(),w=f.workspace;
+ const defaults=w.snapshot().contextIntake;
+ const scope={contextId:'work'};
+ const setSetting=workSetting=>w.execute('profile.save-context-setup',{intake:{...defaults,workSetting},consent:true});
+ const administer=()=>{
+  let session=w.execute('assessment.start',scope);
+  const original=session.instrument;
+  while(session.status!=='ready')session=w.execute('assessment.answer',{sessionId:session.id,itemId:session.item.id,value:session.item.options[0].value});
+  const result=w.execute('assessment.finish',{sessionId:session.id,consent:true});
+  assert.equal(result.administrationId,session.id);
+  return {id:session.id,description:original.settingDescription};
+ };
+ setSetting('remote');const remote=administer();
+ setSetting('shared');const shared=administer();
+ setSetting('mobile');
+ assert.notEqual(remote.description,shared.description);
+ const reloaded=f.create(),raw=reloaded.execute('export.raw',{confirmed:true});
+ assert.deepEqual(raw.assessmentAdministrations.map(x=>[x.id,x.settingDescription]),[[remote.id,remote.description],[shared.id,shared.description]]);
+ assert.ok(raw.assessmentAdministrations.every(x=>x.instrumentId==='legacy.context'&&x.variantId&&x.instrumentVersion));
+ for(const {id} of [remote,shared]){
+  assert.equal(raw.observations.filter(x=>x.administrationId===id).length,12);
+  assert.equal(raw.contextSessions.filter(x=>x.administrationId===id).length,1);
+ }
+ assert.equal(reloaded.snapshot().contextIntake.workSetting,'mobile');
+ assert.ok(!JSON.stringify(reloaded.snapshot()).includes(remote.description));
+ assert.ok(!JSON.stringify(reloaded.execute('export.summary')).includes(remote.description));
 });
 test('profile-specific settings are independent of questionnaire data',()=>{
  const {workspace:w}=fixture(),first=w.snapshot().activeProfile.id,prefs={...w.snapshot().interactionPreferences,textSize:'larger'};

@@ -96,7 +96,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
     if(!asList(state.availableContexts).some(c=>c.id===input.contextId))throw Error('Choose an available setting');
     const moment=createMoment({contextId:input.contextId,activity:input.activity,answers:input.answers,note:input.note,consent:input.consent,recordedAt:clock()});
     // Use original collection to avoid silently discarding an existing invalid record.
-    const next=appendMoment(asList(state.moments),moment);
+    const next=appendMoment(asList(state.rawProfile?.dynamicMoments??state.moments),moment);
     persistMoments(state.profileId,next);
     return {id:moment.id,recordedAt:moment.recordedAt};
    }
