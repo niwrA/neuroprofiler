@@ -1,0 +1,30 @@
+# Capability-first architecture (governing design)
+
+Based on Beyond Mijnomgeving: capability-first, channel-agnostic/headless, API/contract-first, composable/AI-ready, security by design and progressive enhancement. Apply these principles to the entire application, including interactive measurements, not merely the dashboard.
+
+## Dependency direction
+Domain (instruments, evidence, scoring, hypothesis rules) <- Application (capabilities, explicit interaction contracts and orchestration) <- Adapters (local persistence, input devices, clock, later API/MCP) <- Experience (functional interaction components, dashboard composition, accessible presentation). Domain and application modules must be executable without Vue, DOM or localStorage. UI receives semantic descriptors/results and invokes a capability. Never give a generative renderer direct database access or let it generate scoring rules. A local profile scope is not authentication against another person using the same browser.
+
+## Measurement protocol is not a layout
+An instrument definition specifies intended construct, task and stimulus semantics, response format, administration constraints, timing, scoring, version and evidence status. A presentation can change layout, font size, spacing, contrast, keyboard access and compatible read-aloud support only where the measurement protocol permits it. Where an adaptation changes stimulus modality, timing, language demand, response demands or content, define a distinct administration variant and retain provenance; comparability must be investigated, not assumed. Accessible alternatives should remain available even if they are not comparable. A declined or inaccessible task is not a low score.
+
+For example, visually presented sequence recall and auditory sequence recall may share a research question but have different modality demands; record both separately. Reading-speed tasks cannot simply be converted to speech while retaining a reading-speed score. A reaction-time task needs explicitly recorded timing method/device conditions, and an alternative untimed task is not the same measure. Do not infer clinical diagnosis from any of these pilots. Design for keyboard, screen reader, zoom, contrast, reduced motion and user control; check actual accessibility, not just metadata. Do not ask a person to declare a disability to obtain an accommodation. No task should force stress or discomfort.
+
+## Migration inventory (v14)
+| Area | State after this PR | Next |
+| --- | --- | --- |
+| Dashboard | v13 query/command slice; composition separate | semantic widget contracts and alternative renderers |
+| Momentary, facet and focused logs | shared application mutation contracts, adapter persistence | move detailed read models/forms into reusable functional components |
+| Observation plans | shared create/stop/delete contracts; plan created in application | move plan review queries behind contracts |
+| General and contextual questionnaire | shared instrument definition, answer validation, completion operation and shared question renderer | move draft lifecycle into independently callable session protocol |
+| Interactive tasks | explicit protocol/variant design rules only | first untimed, nonclinical pilot with independently testable task engine |
+| Profile/context setup | legacy App.vue orchestration | scoped profile and context capabilities |
+| Interpretation and learning | headless domain functions, view calls | application query contracts and evidence projections |
+| Wearable/import/export | legacy browser adapters | explicit scoped import/export and privacy contracts |
+| Persistence | shared patch adapter for migrated commands | extract local repository and eliminate deep auto-save watchers |
+| Presentation | dashboard preferences and question renderer | accessible interaction preferences, preview/undo, alternative renderers |
+
+Do not expand questionnaire heuristics or add features directly to App.vue. Refactor vertical slices before extending. Preserve original questionnaire wording, numeric response codes and storage schema. Do not silently rewrite old instruments as validated tests.
+
+## Definition of done
+Independently callable contract + handler + validation and authorization/scope + error behavior + no UI dependence + tests. A second presentation uses the same handler. Instrument changes require explicit provenance, review of comparability and no clinical claims. Accessibility tests include real keyboard/screen-reader/zoom and alternative modality review; automated tests are not sufficient. Record gaps and retain migration debt explicitly, do not claim a complete migration until the inventory is closed.

@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch, onMounted, onUnmounted } from 'vue'
 import { CANDIDATE_RELATIONS, PAIR_POLICY } from '../domain/functional-model.js'
 import { ACTIVITY_OPTIONS, DYNAMIC_FIELDS } from '../domain/individual-dynamics.js'
-import { PLAN_INTERVALS, designOptions, createObservationPlan, reviewObservationPlan, observationDesignDefinition } from '../domain/personal-research-design.js'
+import { PLAN_INTERVALS, designOptions, reviewObservationPlan, observationDesignDefinition } from '../domain/personal-research-design.js'
 const props=defineProps({moments:{type:Array,required:true},plans:{type:Array,required:true},contexts:{type:Array,required:true},storageError:{type:String,default:''}})
 const emit=defineEmits(['save','stop','delete','observe'])
 const blank=()=>({relationId:'effort-energy',contextId:'',activity:'',baseline:'',intervalBand:'',durationDays:7,reason:'',consent:false})
@@ -37,7 +37,7 @@ function chooseStratum(stratum){
 }
 function save(){
  error.value=''
- try{const plan=createObservationPlan({...draft});emit('save',plan)}
+ try{emit('save',{...draft})}
  catch(e){error.value=e.message}
 }
 function exportDefinition(){

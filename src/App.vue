@@ -1,22 +1,24 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { createObservation, migrateLegacyObservations, scoreResponse, getScoreEvidence } from './domain/measurement.js' // MEASUREMENT_FOUNDATION_V1
-import { createContextSession, migrateContextSessions, summarizeObservations } from './domain/context-model.js' // CONTEXT_STATE_V2
+import { migrateLegacyObservations, getScoreEvidence } from './domain/measurement.js' // MEASUREMENT_FOUNDATION_V1
+import { migrateContextSessions, summarizeObservations } from './domain/context-model.js' // CONTEXT_STATE_V2
 import { inspectQuestion, RESEARCH_QUESTIONS } from './domain/hypotheses.js' // EXPLANATORY_MODEL_V3
-import { createResearchSession, migrateResearchSessions, addResearchSession, researchSummary } from './domain/personal-research.js' // PERSONAL_RESEARCH_V4
+import { migrateResearchSessions, researchSummary } from './domain/personal-research.js' // PERSONAL_RESEARCH_V4
 import { auditPersonalData, evidenceOverview, validationReport, CONSTRUCT_REGISTRY } from './domain/validation.js' // SCIENTIFIC_VALIDATION_V5
 import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary, createProtocolDraft } from './domain/research-protocol.js' // RESEARCH_PROTOCOL_V6
 import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary, createItemReviewReport } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
 import { recordedResponseLabel } from './domain/pilot-response.js'
-import { FACET_TOPICS, CONDITION_FIELDS, createFacetSession, loadFacetSessions, appendFacetSession, summarizeFacets, facetInstrumentDraft } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
+import { FACET_TOPICS, CONDITION_FIELDS, loadFacetSessions, summarizeFacets, facetInstrumentDraft } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
 import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS, loadMoments, observedTimeline, observedTransitions, simultaneousReports, dynamicsInstrumentDraft } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
 import { createWorkspaceCapabilities, readDashboard } from './application/workspace-capabilities.js'
 import { defaultDashboardPreferences, normalizeDashboardPreferences } from './experience/dashboard-composition.js'
-import { loadObservationPlans, isValidObservationPlan, stopObservationPlan } from './domain/personal-research-design.js'
-import { contextIntakeFields, contextOffsets, contextQuestionEnds, contextQuestionStats, contextResponseOptions, contextScenes, contexts, defaults, groups, questions, stats } from './data'
+import { loadObservationPlans } from './domain/personal-research-design.js'
+import { contextIntakeFields, contextOffsets, contextQuestionStats, contexts, defaults, groups, questions, stats } from './data'
+import { validateAssessmentAnswer } from './application/assessment-instruments.js'
+import QuestionInteraction from './components/QuestionInteraction.vue'
 
 const screen = ref('home')
 const mobileMenu = ref(false)
@@ -31,6 +33,9 @@ const compareProfileIds = ref([])
 let hydratingProfile = false
 const assessmentIndex = ref(0)
 const assessmentAnswers = reactive({})
+const generalAssessmentDraft=ref({})
+const contextAssessmentDraft=ref({})
+const assessmentError=ref('')
 const contextIntake = reactive({ workType: 'knowledge', workSetting: 'shared', learningType: 'self', living: 'alone', relationship: 'none', friendsPattern: 'small' })
 const contextAnswers = reactive({})
 const observations = ref([])
@@ -52,11 +57,10 @@ const workspaceCapabilities=createWorkspaceCapabilities({
     experiences:facetSessions.value,
     focused:researchSessions.value,
     plans:observationPlans.value,
+    assessmentProfile:activeProfile.value?{id:activeProfile.value.id,contextIntake:{...contextIntake},scores:{...scores},observations:observations.value,contextAnswers:{...contextAnswers},contextScores:{...contextScores},contextSessions:contextSessions.value,contextWeights:{...contextWeights}}:null,
   }),
-  persistMoments:(profileId,next)=>{
-    if(activeProfile.value?.id!==profileId)throw Error('Active profile changed')
-    persistDynamicMoments(next)
-  },
+  persistMoments:(profileId,next)=>persistProfilePatch(profileId,{dynamicMoments:next}),
+  commitProfilePatch:persistProfilePatch,
 })
 const dashboardInstrument=workspaceCapabilities.momentInstrument()
 const dashboardData=computed(()=>{
@@ -97,36 +101,51 @@ function dashboardAction(action){
 const planError=ref('')
 const observeMode=ref('moment')
 const researchMode=ref('plans')
-function persistObservationPlans(next){
+// Single adapter for migrated commands. Commit storage before publishing reactive state.
+function persistProfilePatch(profileId,patch){
   const profile=activeProfile.value
-  if(!profile)throw Error('Select a local profile first')
+  if(!profile||profile.id!==profileId)throw Error('Active profile changed')
+  const arrayTargets={dynamicMoments,facetSessions,researchSessions,observationPlans,observations,contextSessions}
+  const objectTargets={answers:assessmentAnswers,scores,contextAnswers,contextScores,contextWeights}
+  const keys=Object.keys(patch)
+  if(keys.some(key=>!Object.hasOwn(arrayTargets,key)&&!Object.hasOwn(objectTargets,key)&&key!=='completed'))throw Error('Unsupported profile patch')
+  const clean=JSON.parse(JSON.stringify(patch))
   const updatedAt=new Date().toISOString()
-  persistProfiles(profiles.value.map(item=>item.id===profile.id?{...item,observationPlans:next,updatedAt}:item))
-  profile.observationPlans=next
-  profile.updatedAt=updatedAt
-  observationPlans.value=next
+  persistProfiles(profiles.value.map(item=>item.id===profileId?{...item,...clean,updatedAt}:item))
+  const wasHydrating=hydratingProfile
+  hydratingProfile=true
+  try{
+    Object.assign(profile,clean,{updatedAt})
+    for(const key of keys){
+      if(Object.hasOwn(arrayTargets,key))arrayTargets[key].value=clean[key]
+      else if(Object.hasOwn(objectTargets,key)){
+        const target=objectTargets[key]
+        for(const field of Object.keys(target))delete target[field]
+        Object.assign(target,clean[key])
+      }
+    }
+  }finally{hydratingProfile=wasHydrating}
 }
-function saveObservationPlan(plan){
+
+function saveObservationPlan(input){
   planError.value=''
   try{
-    if(!isValidObservationPlan(plan)||observationPlans.value.some(p=>p.id===plan.id))throw Error('Invalid or duplicate observation plan')
-    persistObservationPlans([...observationPlans.value,plan])
+    workspaceCapabilities.execute('research.create-plan',input)
     savedNotice.value='Observation plan saved locally'
   }catch(error){planError.value=error.message}
 }
 function endObservationPlan(id){
+  if(!confirm('Stop this observation plan?'))return
   planError.value=''
   try{
-    const plan=observationPlans.value.find(p=>p.id===id)
-    const stopped=stopObservationPlan(plan)
-    persistObservationPlans(observationPlans.value.map(p=>p.id===id?stopped:p))
+    workspaceCapabilities.execute('research.stop-plan',{id,confirmed:true})
     savedNotice.value='Observation plan stopped'
   }catch(error){planError.value=error.message}
 }
 function deleteObservationPlan(id){
   if(!confirm('Delete this observation plan? Your existing check-ins will stay in the local log.'))return
   planError.value=''
-  try{persistObservationPlans(observationPlans.value.filter(p=>p.id!==id))}
+  try{workspaceCapabilities.execute('research.delete-plan',{id,confirmed:true})}
   catch(error){planError.value=error.message}
 }
 function openObservation(mode='moment'){
@@ -155,16 +174,7 @@ function resetDynamicDraft(){
   Object.assign(dynamicDraft,emptyDynamicDraft())
   dynamicError.value=''
 }
-function persistDynamicMoments(next){
-  const profile=activeProfile.value
-  if(!profile)throw Error('Select a local profile first')
-  const updatedAt=new Date().toISOString()
-  // Keep the previous state and draft if local storage rejects the write.
-  persistProfiles(profiles.value.map(item=>item.id===profile.id?{...item,dynamicMoments:next,updatedAt}:item))
-  profile.dynamicMoments=next
-  profile.updatedAt=updatedAt
-  dynamicMoments.value=next
-}
+
 function recordDynamicMoment(){
   dynamicError.value=''
   try{
@@ -177,7 +187,7 @@ function deleteDynamicMoment(id){
   if(!confirm('Delete this momentary check-in from this browser?'))return
   dynamicError.value=''
   try{
-    persistDynamicMoments(dynamicMoments.value.filter(moment=>moment.id!==id))
+    workspaceCapabilities.execute('observation.delete-moment',{id,confirmed:true})
     savedNotice.value='Momentary check-in deleted'
   }catch(error){dynamicError.value=error.message}
 }
@@ -209,22 +219,11 @@ function resetFacetDraft() {
   Object.assign(facetDraft,emptyFacetDraft())
   facetError.value=''
 }
-function persistFacetSessions(next) {
-  const profile=activeProfile.value
-  if(!profile)throw Error('Select a local profile first')
-  const updatedAt=new Date().toISOString()
-  // Storage first: failure must leave saved log and unsaved draft intact.
-  persistProfiles(profiles.value.map(item=>item.id===profile.id?{...item,facetSessions:next,updatedAt}:item))
-  profile.facetSessions=next
-  profile.updatedAt=updatedAt
-  facetSessions.value=next
-}
+
 function recordFacetCheckin() {
   facetError.value=''
   try {
-    if(!availableContexts.value.some(context=>context.id===facetDraft.contextId))throw Error('Choose an available setting')
-    const entry=createFacetSession({topicId:facetTopicId.value,contextId:facetDraft.contextId,occasionDate:facetDraft.occasionDate,answers:facetDraft.answers,conditions:facetDraft.conditions,note:facetDraft.note,consent:facetDraft.consent})
-    persistFacetSessions(appendFacetSession(facetSessions.value,entry))
+    workspaceCapabilities.execute('experience.record',{topicId:facetTopicId.value,...facetDraft})
     resetFacetDraft()
     savedNotice.value='Multidimensional check-in saved locally'
   } catch(error) { facetError.value=error.message }
@@ -233,7 +232,7 @@ function deleteFacetCheckin(id) {
   if(!confirm('Delete this multidimensional check-in from this browser?'))return
   facetError.value=''
   try {
-    persistFacetSessions(facetSessions.value.filter(session=>session.id!==id))
+    workspaceCapabilities.execute('experience.delete',{id,confirmed:true})
     savedNotice.value='Multidimensional check-in deleted'
   } catch(error) { facetError.value=error.message }
 }
@@ -277,6 +276,9 @@ function exportItemReview() {
 }
 const contextHistory = computed(() => stats.map(stat => ({ stat, ...summarizeObservations(observations.value, { constructId: stat.id, contextId: contextAssessmentId.value }) })).filter(item => item.count > 1))
 function resetResearchDrafts() {
+  generalAssessmentDraft.value={}
+  contextAssessmentDraft.value={}
+  assessmentError.value=''
   Object.assign(contextStateDraft, emptyConditions())
   Object.assign(researchDraft, emptyResearchDraft())
   researchError.value = ''
@@ -302,26 +304,14 @@ async function openResearchCheckin() {
   researchLogHeading.value?.focus({ preventScroll: true })
   researchLogHeading.value?.scrollIntoView({ block: 'start' })
 }
-function persistResearchSessions(next) {
-  const profile = activeProfile.value
-  if (!profile) throw Error('Select a local profile first')
-  const updatedAt = new Date().toISOString()
-  // Keep the draft and the last saved log intact if storage rejects the write.
-  persistProfiles(profiles.value.map(item => item.id === profile.id ? { ...item, researchSessions: next, updatedAt } : item))
-  profile.researchSessions = next
-  profile.updatedAt = updatedAt
-  researchSessions.value = next
-}
+
 function recordResearchCheckin() {
   researchError.value = ''
   try {
-    if (!activeProfile.value) throw Error('Select a local profile first')
-    if (!availableContexts.value.some(c => c.id === researchDraft.contextId)) throw Error('Choose an available setting')
-    const session = createResearchSession({
-      questionId: researchQuestionId.value, contextId: researchDraft.contextId, value: researchDraft.value,
-      ...splitConditions(researchDraft), note: researchDraft.note, consent: researchDraft.consent,
+    workspaceCapabilities.execute('research.record-focused',{
+      questionId:researchQuestionId.value,contextId:researchDraft.contextId,value:researchDraft.value,
+      ...splitConditions(researchDraft),note:researchDraft.note,consent:researchDraft.consent,
     })
-    persistResearchSessions(addResearchSession(researchSessions.value, session))
     Object.assign(researchDraft, emptyResearchDraft())
     savedNotice.value = 'Research check-in saved locally'
   } catch (error) { researchError.value = error.message }
@@ -330,7 +320,7 @@ function deleteResearchCheckin(id) {
   if (!confirm('Delete this research check-in from this browser?')) return
   researchError.value = ''
   try {
-    persistResearchSessions(researchSessions.value.filter(s => s.id !== id))
+    workspaceCapabilities.execute('research.delete-focused',{id,confirmed:true})
     savedNotice.value = 'Research check-in deleted'
   } catch (error) { researchError.value = error.message }
 }
@@ -409,12 +399,9 @@ const availableContexts = computed(() => contexts.filter(context => {
   return true
 }))
 
-const activeContextQuestion = computed(() => {
-  const statId = contextQuestionStats[contextAssessmentIndex.value]
-  const context = contexts.find(item => item.id === contextAssessmentId.value)
-  const scene = contextScenes[context?.id]?.[statId] || contextPrompt(statId, context)
-  return { stat: statId, text: `${scene} ${contextQuestionEnds[statId] || ''}`.trim(), options: contextResponseOptions[statId] }
-})
+const generalInstrument=computed(()=>workspaceCapabilities.execute('assessment.describe',{contextId:'self'}))
+const contextInstrument=computed(()=>workspaceCapabilities.execute('assessment.describe',{contextId:contextAssessmentId.value}))
+const activeContextQuestion=computed(()=>contextInstrument.value.items[contextAssessmentIndex.value])
 function isContextComplete(contextId) { return contextQuestionStats.every(statId => scoreEvidence(statId, contextId).measured) }
 const unfinishedContexts = computed(() => availableContexts.value.filter(context => context.id !== 'self' && !isContextComplete(context.id)))
 const nextContext = computed(() => unfinishedContexts.value[0] || null)
@@ -571,40 +558,11 @@ function profileGroupScore(profile, groupId) {
   return Math.round(members.reduce((sum, stat) => sum + (profile.scores?.[stat.id] ?? 50), 0) / members.length)
 }
 
-function intakeLabel(fieldId) {
-  const field = contextIntakeFields.find(item => item.id === fieldId)
-  return field?.options.find(option => option[0] === contextIntake[fieldId])?.[1]?.toLowerCase() || ''
-}
-
-function contextSubject(contextId) {
-  if (contextId === 'work') return `${intakeLabel('workType')} in a ${intakeLabel('workSetting')} setting`
-  if (contextId === 'learning') return intakeLabel('learningType')
-  if (contextId === 'home') return intakeLabel('living')
-  if (contextId === 'friends') return intakeLabel('friendsPattern')
-  if (contextId === 'partner') return intakeLabel('relationship')
-  if (contextId === 'holiday') return 'time away from ordinary obligations'
-  return 'ordinary life'
-}
-
-function contextPrompt(statId, context) {
-  const prompts = {
-    focus: `During ${contextSubject(context.id)}, when something needs sustained attention, what most often happens?`,
-    switching: `During ${contextSubject(context.id)}, an interruption pulls you from an active task or conversation. How easily does the original thread return?`,
-    starting: `In ${contextSubject(context.id)}, a necessary but unexciting activity is ready to begin. What is most typical?`,
-    planning: `When something moderately complex must happen in ${contextSubject(context.id)}, how does a route usually form?`,
-    sociability: `After an ordinary amount of contact in ${contextSubject(context.id)}, what is the effect on your usable social energy?`,
-    expressing: `In ${contextSubject(context.id)}, something important needs to be communicated. How available are the words?`,
-    directness: `When expectations are unclear in ${contextSubject(context.id)}, which communication style feels most workable?`,
-    sensitivity: `During ${contextSubject(context.id)}, how present are background sounds, movement, light, atmosphere or other people’s signals?`,
-    change: `A reasonable plan changes unexpectedly during ${contextSubject(context.id)}. What happens internally and practically?`,
-    recovery: `After a demanding period in ${contextSubject(context.id)}, how quickly does usable capacity—not merely mental activity—return?`,
-  }
-  return prompts[statId] || `How does this usually appear during ${context.label.toLowerCase()}?`
-}
-
 function startContextAssessment(contextId) {
   if (!contextSetupCompleted.value) { screen.value = 'context-setup'; return }
   contextAssessmentId.value = contextId
+  contextAssessmentDraft.value={}
+  assessmentError.value=''
   Object.assign(contextStateDraft, emptyConditions())
   contextAssessmentIndex.value = 0
   screen.value = 'context-assessment'
@@ -612,30 +570,26 @@ function startContextAssessment(contextId) {
 }
 
 function answerContext(value) {
-  const statId = contextQuestionStats[contextAssessmentIndex.value]
-  if (!contextAnswers[contextAssessmentId.value]) contextAnswers[contextAssessmentId.value] = {}
-  contextAnswers[contextAssessmentId.value][statId] = value
-  if (contextAssessmentIndex.value < contextQuestionStats.length - 1) contextAssessmentIndex.value++
-  else finishContextAssessment()
+  assessmentError.value=''
+  try{
+    const instrument=contextInstrument.value
+    const item=instrument.items[contextAssessmentIndex.value]
+    contextAssessmentDraft.value[item.id]=validateAssessmentAnswer(instrument,item.id,value)
+    if(contextAssessmentIndex.value<instrument.items.length-1)contextAssessmentIndex.value++
+    else finishContextAssessment()
+  }catch(error){assessmentError.value=error.message}
 }
-
 function finishContextAssessment() {
-  const contextId = contextAssessmentId.value
-  const now = new Date().toISOString()
-  const answers = contextAnswers[contextId] || {}
-  if (!contextQuestionStats.every(id => typeof answers[id] === 'number' && Number.isFinite(answers[id]) && answers[id] >= 0 && answers[id] <= 100)) return
-  const recorded = contextQuestionStats.map(constructId => createObservation({ constructId, contextId, value: answers[constructId], recordedAt: now }))
-  contextScores[contextId] = Object.fromEntries(recorded.map(o => [o.constructId, scoreResponse(o.value)]))
-  observations.value = [...observations.value, ...recorded]
-  contextSessions.value = [...contextSessions.value, createContextSession({ contextId, recordedAt: now, ...splitConditions(contextStateDraft) })]
-  if (!contextWeights[contextId]) contextWeights[contextId] = 1
-  lastCompletedContextId.value = contextId
-  compareContext.value = contextId
-  const remaining = availableContexts.value.find(context => context.id !== 'self' && !isContextComplete(context.id))
-  saveLocal(remaining ? `${contexts.find(c => c.id === contextId)?.label} complete · ${remaining.label} is next` : 'All available contexts are complete')
-  screen.value = 'worlds'
+  const contextId=contextAssessmentId.value
+  if(!confirm('Save the completed context questionnaire in this local profile?'))return
+  workspaceCapabilities.execute('assessment.complete',{contextId,answers:contextAssessmentDraft.value,conditions:splitConditions(contextStateDraft),consent:true})
+  contextAssessmentDraft.value={}
+  lastCompletedContextId.value=contextId
+  compareContext.value=contextId
+  const remaining=availableContexts.value.find(context=>context.id!=='self'&&!isContextComplete(context.id))
+  savedNotice.value=remaining?`${contexts.find(c=>c.id===contextId)?.label} complete · ${remaining.label} is next`:'All available contexts are complete'
+  screen.value='worlds'
 }
-
 function saveContextSetup() {
   contextSetupCompleted.value = true
   if (!availableContexts.value.some(context => context.id === compareContext.value)) compareContext.value = 'friends'
@@ -798,30 +752,31 @@ function go(id) {
 }
 
 function beginAssessment() {
+  generalAssessmentDraft.value={}
+  assessmentError.value=''
   assessmentIndex.value = 0
   screen.value = 'assessment'
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function answer(value) {
-  const q = questions[assessmentIndex.value]
-  assessmentAnswers[q.stat] = value
-  if (assessmentIndex.value < questions.length - 1) assessmentIndex.value++
-  else finishAssessment()
+  assessmentError.value=''
+  try{
+    const instrument=generalInstrument.value
+    const item=instrument.items[assessmentIndex.value]
+    generalAssessmentDraft.value[item.id]=validateAssessmentAnswer(instrument,item.id,value)
+    if(assessmentIndex.value<instrument.items.length-1)assessmentIndex.value++
+    else finishAssessment()
+  }catch(error){assessmentError.value=error.message}
 }
-
 function finishAssessment() {
-  const now = new Date().toISOString()
-  if (!questions.every(q => typeof assessmentAnswers[q.stat] === 'number' && Number.isFinite(assessmentAnswers[q.stat]) && assessmentAnswers[q.stat] >= 0 && assessmentAnswers[q.stat] <= 100)) return
-  const recorded = questions.map(q => createObservation({ constructId: q.stat, value: assessmentAnswers[q.stat], recordedAt: now }))
-  for (const o of recorded) scores[o.constructId] = scoreResponse(o.value)
-  observations.value = [...observations.value, ...recorded]
-  if (activeProfile.value) activeProfile.value.completed = true
-  const upcoming = contextSetupCompleted.value ? nextContext.value : null
-  saveLocal(upcoming ? `General map complete · ${upcoming.label} is next` : 'Your map has been updated')
-  screen.value = upcoming ? 'worlds' : 'map'
+  if(!confirm('Save the completed questionnaire in this local profile?'))return
+  workspaceCapabilities.execute('assessment.complete',{contextId:'self',answers:generalAssessmentDraft.value,consent:true})
+  generalAssessmentDraft.value={}
+  const upcoming=contextSetupCompleted.value?nextContext.value:null
+  savedNotice.value=upcoming?`General map complete · ${upcoming.label} is next`:'Your map has been updated'
+  screen.value=upcoming?'worlds':'map'
 }
-
 function saveLocal(message = 'Saved on this device') {
   if (hydratingProfile) return
   syncActiveProfile()
@@ -1032,13 +987,8 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <div class="progress"><i :style="{ width: `${((assessmentIndex + 1) / questions.length) * 100}%` }"></i></div>
         <div class="question-panel">
           <div class="question-meta">{{ stats.find(s => s.id === questions[assessmentIndex].stat)?.label }} · General self</div>
-          <h2>{{ questions[assessmentIndex].text }}</h2>
-          <p>Choose the scenario that has been most familiar during the last six months. If two fit, choose the one that happens without special effort or support.</p>
-          <div class="answer-scale">
-            <button v-for="(option, optionIndex) in questions[assessmentIndex].options" :key="option.value" @click="answer(option.value)">
-              <span>{{ String.fromCharCode(65 + optionIndex) }}</span><b>{{ option.label }}</b><small>{{ option.detail }}</small>
-            </button>
-          </div>
+          <QuestionInteraction :item="generalInstrument.items[assessmentIndex]" :instruction="generalInstrument.instruction" :final="assessmentIndex===generalInstrument.items.length-1" @answer="answer" />
+          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p>
           <button v-if="assessmentIndex > 0" class="text-button previous" @click="assessmentIndex--">← Previous question</button>
         </div>
         <p class="assessment-note">These behaviourally anchored scenarios reduce abstract scale interpretation, but they remain self-report. The prototype is descriptive, non-diagnostic and not yet psychometrically validated.</p>
@@ -1057,7 +1007,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         <div class="progress"><i :style="{ width: `${((contextAssessmentIndex + 1) / contextQuestionStats.length) * 100}%` }"></i></div>
         <div class="question-panel">
           <div class="question-meta">{{ stats.find(s => s.id === activeContextQuestion.stat)?.label }} · {{ contexts.find(c=>c.id===contextAssessmentId)?.label }}</div>
-          <h2>{{ activeContextQuestion.text }}</h2>
+          <QuestionInteraction :item="activeContextQuestion" :instruction="contextInstrument.instruction" :setting-description="contextInstrument.settingDescription" :final="contextAssessmentIndex===contextInstrument.items.length-1" @answer="answerContext">
           <div v-if="contextAssessmentIndex === 0" class="assessment-note research-fields">
             <b>Optional current conditions</b>
             <p>These describe conditions when answering, not necessarily throughout the six-month recall period. Unknown is fine.</p>
@@ -1067,8 +1017,8 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
               </select>
             </label>
           </div>
-          <p><b>Picture this in your setting: {{ contextSubject(contextAssessmentId) }}.</b> Choose what is most typical during the last six months—not what you can do on your best day.</p>
-          <div class="answer-scale"><button v-for="(option, optionIndex) in activeContextQuestion.options" :key="option.value" @click="answerContext(option.value)"><span>{{ String.fromCharCode(65 + optionIndex) }}</span><b>{{ option.label }}</b><small>{{ option.detail }}</small></button></div>
+          </QuestionInteraction>
+          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p>
           <button v-if="contextAssessmentIndex > 0" class="text-button previous" @click="contextAssessmentIndex--">← Previous question</button>
         </div>
         <p v-if="contextHistory.length" class="assessment-note">Repeated recorded answers in this context: {{ contextHistory.length }} constructs. These are descriptive reports, not evidence of a cause.</p>
