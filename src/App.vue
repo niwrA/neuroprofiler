@@ -7,6 +7,7 @@ import { createResearchSession, migrateResearchSessions, addResearchSession, res
 import { auditPersonalData, evidenceOverview, validationReport, CONSTRUCT_REGISTRY } from './domain/validation.js' // SCIENTIFIC_VALIDATION_V5
 import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary, createProtocolDraft } from './domain/research-protocol.js' // RESEARCH_PROTOCOL_V6
 import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary, createItemReviewReport } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
+import { recordedResponseLabel } from './domain/pilot-response.js'
 import { FACET_TOPICS, CONDITION_FIELDS, createFacetSession, loadFacetSessions, appendFacetSession, summarizeFacets, facetInstrumentDraft } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
 import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS, createMoment, loadMoments, appendMoment, observedTimeline, observedTransitions, simultaneousReports, dynamicsInstrumentDraft } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
@@ -45,7 +46,7 @@ const dynamicTransitions=computed(()=>observedTransitions(dynamicMoments.value,{
 const dynamicPairs=computed(()=>dynamicFieldId.value===dynamicSecondId.value?null:simultaneousReports(dynamicMoments.value,{first:dynamicFieldId.value,second:dynamicSecondId.value,contextId:dynamicContextFilter.value}))
 const visibleDynamicMoments=computed(()=>dynamicMoments.value.filter(m=>dynamicContextFilter.value==='all'||m.contextId===dynamicContextFilter.value).slice().sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)))
 const dynamicFieldLabel=id=>dynamicFields.find(field=>field.id===id)?.label||id
-const dynamicResponseLabel=(fieldId,responseId)=>dynamicFields.find(field=>field.id===fieldId)?.options.find(option=>option.id===responseId)?.label||responseId
+const dynamicResponseLabel=(fieldId,responseId)=>recordedResponseLabel(dynamicFields.find(field=>field.id===fieldId)?.options || [],responseId)
 function resetDynamicDraft(){
   Object.assign(dynamicDraft,emptyDynamicDraft())
   dynamicError.value=''
@@ -1178,7 +1179,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
                 <legend>{{ item.label }}</legend>
                 <label :for="'facet-'+item.id">{{ item.question }}</label>
                 <select :id="'facet-'+item.id" v-model="facetDraft.answers[item.facetId]">
-                  <option :value="undefined" disabled>Choose an answer (optional)</option>
+                  <option :value="undefined">Not answered (optional)</option>
                   <option v-for="option in item.options" :key="option.id" :value="option.id">{{ option.label }}</option>
                 </select>
               </fieldset>
@@ -1211,7 +1212,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
               <details><summary>Saved entries ({{ visibleFacetSessions.length }})</summary>
                 <article v-for="entry in visibleFacetSessions" :key="entry.id" class="research-alternative">
                   <p><b>{{ entry.occasionDate }}</b> · {{ contexts.find(context=>context.id===entry.contextId)?.label || entry.contextId }}</p>
-                  <ul><li v-for="response in entry.responses" :key="response.itemId">{{ facetTopic.items.find(item=>item.id===response.itemId)?.label }}: {{ facetTopic.items.find(item=>item.id===response.itemId)?.options.find(option=>option.id===response.responseId)?.label }}</li></ul>
+                  <ul><li v-for="response in entry.responses" :key="response.itemId">{{ facetTopic.items.find(item=>item.id===response.itemId)?.label }}: {{ recordedResponseLabel(facetTopic.items.find(item=>item.id===response.itemId)?.options || [], response.responseId) }}</li></ul>
                   <details><summary>Recorded conditions</summary><ul><li v-for="field in facetConditionFields" :key="field.id">{{ field.label }}: {{ entry.conditions[field.id] || 'unknown' }}</li></ul><p v-if="entry.note">{{ entry.note }}</p></details>
                   <button class="secondary" @click="deleteFacetCheckin(entry.id)">Delete entry</button>
                 </article>
@@ -1243,7 +1244,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
                 <legend>{{ field.label }} · {{ field.kind }}</legend>
                 <label :for="'moment-'+field.id">{{ field.question }}</label>
                 <select :id="'moment-'+field.id" v-model="dynamicDraft.answers[field.id]">
-                  <option :value="undefined" disabled>Choose an answer (optional)</option>
+                  <option :value="undefined">Not answered (optional)</option>
                   <option v-for="option in field.options" :key="option.id" :value="option.id">{{ option.label }}</option>
                 </select>
               </fieldset>
@@ -1268,7 +1269,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
               <h4>Observed transitions</h4>
               <p>Only adjacent records in the complete log, in the same setting, with substantive responses and a positive interval of at most {{ dynamicTransitions.maxGapHours }} hours.</p>
               <p>{{ dynamicTransitions.counts.higher }} higher · {{ dynamicTransitions.counts.same }} unchanged · {{ dynamicTransitions.counts.lower }} lower.</p>
-              <p>Excluded pairs: {{ dynamicTransitions.excluded.missing }} missing response · {{ dynamicTransitions.excluded.longGap }} long gap · {{ dynamicTransitions.excluded.sameTimestamp }} same timestamp · {{ dynamicTransitions.excluded.differentContext }} different setting · {{ dynamicTransitions.excluded.outsideFilter }} outside filter.</p>
+              <p>Excluded pairs: {{ dynamicTransitions.excluded.missing }} missing response · {{ dynamicTransitions.excluded.longGap }} long gap · {{ dynamicTransitions.excluded.sameTimestamp }} same timestamp · {{ dynamicTransitions.excluded.ambiguousOrder }} next to a tied timestamp · {{ dynamicTransitions.excluded.differentContext }} different setting · {{ dynamicTransitions.excluded.outsideFilter }} outside filter.</p>
               <details v-if="dynamicTransitions.pairs.length"><summary>Recorded transitions ({{ dynamicTransitions.pairs.length }})</summary>
                 <ul><li v-for="pair in dynamicTransitions.pairs" :key="pair.fromId+'-'+pair.toId">{{ formatMomentTime(pair.fromAt) }} → {{ formatMomentTime(pair.toAt) }} · {{ pair.elapsedMinutes }} minutes · {{ dynamicResponseLabel(dynamicFieldId,pair.fromResponseId) }} → {{ dynamicResponseLabel(dynamicFieldId,pair.toResponseId) }}</li></ul>
               </details>

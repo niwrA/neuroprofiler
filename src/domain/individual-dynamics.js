@@ -1,10 +1,11 @@
 /** V9: exploratory momentary observations and observed transitions, not a fitted dynamical system. */
 import { CONTEXT_IDS } from './facet-measurement.js';
+import { STORED_MISSING_RESPONSES, recordedResponseLabel } from './pilot-response.js';
 export const DYNAMICS_VERSION='individual-dynamics-v9';
 export const DYNAMICS_INSTRUMENT_VERSION='momentary-pilot.1';
 export const DYNAMICS_SCHEMA_VERSION=1;
 const levelOptions=(labels)=>labels.map((label,i)=>({id:'level_'+(i+1),label}));
-const missing=[{id:'uncertain',label:'Not sure'},{id:'skipped',label:'Prefer not to answer'}];
+const missing=[{id:'uncertain',label:'Not sure'},{id:'declined',label:'Prefer not to answer'}];
 const makeField=(id,label,question,labels,kind='state')=>Object.freeze({id,label,question,kind,options:Object.freeze([...levelOptions(labels),...missing].map(Object.freeze))});
 export const DYNAMIC_FIELDS=Object.freeze([
   makeField('energy','Usable energy','How much usable energy do you have right now?',['Very little','Low','Moderate','High','Very high']),
@@ -29,8 +30,8 @@ export function createMoment({contextId,activity='unknown',answers={},note='',co
   if(!answers||typeof answers!=='object'||Array.isArray(answers))throw TypeError('Invalid answers');
   for(const key of Object.keys(answers))if(!DYNAMIC_FIELDS.some(f=>f.id===key))throw RangeError('Unknown field: '+key);
   const responses=DYNAMIC_FIELDS.map(f=>{
-    const responseId=answers[f.id]??'skipped';
-    if(!f.options.some(o=>o.id===responseId))throw RangeError('Invalid response for '+f.id);
+    const responseId=answers[f.id]??'unanswered';
+    if(!recordedResponseLabel(f.options,responseId))throw RangeError('Invalid response for '+f.id);
     return {fieldId:f.id,responseId,kind:responseId.startsWith('level_')?'ordinal':'missing'};
   });
   if(!responses.some(r=>r.kind==='ordinal'))throw Error('Record at least one substantive response');
@@ -62,7 +63,7 @@ export function observedTimeline(moments,{fieldId='energy',contextId='all'}={}){
   if(contextId!=='all'&&!CONTEXT_IDS.includes(contextId))throw RangeError('Unknown context');
   return sorted(moments).filter(m=>contextId==='all'||m.contextId===contextId).map(m=>{
     const r=response(m,fieldId);
-    return {id:m.id,recordedAt:m.recordedAt,contextId:m.contextId,activity:m.activity,responseId:r.responseId,label:field.options.find(o=>o.id===r.responseId).label,kind:r.kind};
+    return {id:m.id,recordedAt:m.recordedAt,contextId:m.contextId,activity:m.activity,responseId:r.responseId,label:recordedResponseLabel(field.options,r.responseId),kind:r.kind};
   });
 }
 /** Only consecutive records in the complete log are eligible. Missing values and
@@ -72,13 +73,16 @@ export function observedTransitions(moments,{fieldId='energy',contextId='all'}={
   if(!DYNAMIC_FIELDS.some(f=>f.id===fieldId))throw RangeError('Unknown field');
   if(contextId!=='all'&&!CONTEXT_IDS.includes(contextId))throw RangeError('Unknown context');
   const records=sorted(moments),pairs=[];
-  const excluded={sameTimestamp:0,longGap:0,missing:0,differentContext:0,outsideFilter:0};
+  const tiedTimes=new Set(records.filter((record,i)=>i>0&&record.recordedAt===records[i-1].recordedAt).map(record=>record.recordedAt));
+  const excluded={sameTimestamp:0,ambiguousOrder:0,longGap:0,missing:0,differentContext:0,outsideFilter:0};
   const counts={higher:0,same:0,lower:0};
   for(let i=1;i<records.length;i++){
     const a=records[i-1],b=records[i];
+    // IDs can stabilize display order, never decide which report is the endpoint.
+    if(a.recordedAt===b.recordedAt){excluded.sameTimestamp++;continue;}
+    if(tiedTimes.has(a.recordedAt)||tiedTimes.has(b.recordedAt)){excluded.ambiguousOrder++;continue;}
     if(contextId!=='all'&&(a.contextId!==contextId||b.contextId!==contextId)){excluded.outsideFilter++;continue;}
     const hours=(Date.parse(b.recordedAt)-Date.parse(a.recordedAt))/3600000;
-    if(hours<=0){excluded.sameTimestamp++;continue;}
     if(hours>MAX_TRANSITION_HOURS){excluded.longGap++;continue;}
     if(a.contextId!==b.contextId){excluded.differentContext++;continue;}
     const x=ordinal(response(a,fieldId)),y=ordinal(response(b,fieldId));
@@ -87,7 +91,7 @@ export function observedTransitions(moments,{fieldId='energy',contextId='all'}={
     counts[direction]++;
     pairs.push({fromId:a.id,toId:b.id,fromAt:a.recordedAt,toAt:b.recordedAt,elapsedMinutes:Math.round(hours*60*1000)/1000,contextId:a.contextId,fromResponseId:response(a,fieldId).responseId,toResponseId:response(b,fieldId).responseId,direction});
   }
-  return {fieldId,contextId,counts,pairs,excluded,maxGapHours:MAX_TRANSITION_HOURS,interpretation:'Observed ordinal transitions between adjacent records only. Six hours is a pilot display rule, not a validated physiological timescale. Pairs can overlap and are not independent; there is no interpolation, rate, prediction or causal estimate.'};
+  return {fieldId,contextId,counts,pairs,excluded,maxGapHours:MAX_TRANSITION_HOURS,interpretation:'Observed ordinal transitions between adjacent records only. Tied timestamps interrupt the sequence. Six hours is a pilot display rule, not a validated physiological timescale. Pairs can overlap and are not independent; there is no interpolation, rate, prediction or causal estimate.'};
 }
 export function simultaneousReports(moments,{first='energy',second='effort',contextId='all'}={}){
   if(first===second)throw RangeError('Choose two different fields');
@@ -105,5 +109,5 @@ export function simultaneousReports(moments,{first='energy',second='effort',cont
   return {first,second,contextId,cells,paired,missing,interpretation:'Counts of two reports from the same check-in. No correlation coefficient or causal effect is estimated; context and selection effects may explain patterns.'};
 }
 export function dynamicsInstrumentDraft(){
-  return {modelVersion:DYNAMICS_VERSION,instrumentVersion:DYNAMICS_INSTRUMENT_VERSION,status:'unvalidated_momentary_pilot',fields:DYNAMIC_FIELDS,activities:ACTIVITY_OPTIONS,contexts:CONTEXT_IDS,transitionDisplayRule:{maxHours:MAX_TRANSITION_HOURS,adjacentCompleteLog:true,sameContext:true,noImputation:true},limitations:['Self-reported present state, not measured neural activity.','Recording time is device-reported UTC.','No automatic passive collection or prediction.','No empirically fitted dynamics or scientific validation.']};
+  return {modelVersion:DYNAMICS_VERSION,instrumentVersion:DYNAMICS_INSTRUMENT_VERSION,status:'unvalidated_momentary_pilot',fields:DYNAMIC_FIELDS,activities:ACTIVITY_OPTIONS,contexts:CONTEXT_IDS,storedMissingResponses:STORED_MISSING_RESPONSES,transitionDisplayRule:{maxHours:MAX_TRANSITION_HOURS,adjacentCompleteLog:true,sameContext:true,uniqueTimestampEndpoints:true,noImputation:true},limitations:['Self-reported present state, not measured neural activity.','Recording time is device-reported UTC.','No automatic passive collection or prediction.','No empirically fitted dynamics or scientific validation.']};
 }

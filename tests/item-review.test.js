@@ -28,7 +28,7 @@ test('a changed question or contextual response option is identified',()=>{
   const contextResponseOptions=structuredClone(live.contextResponseOptions);contextResponseOptions.focus[0].label='Revised anchor';
   const result=compareInstrumentSource({...live,questions,contextResponseOptions});
   assert.equal(result.matchesArchivedDefinitions,false);
-  assert.deepEqual(result.changedFields,['questions','contextResponseOptions']);
+  assert.deepEqual(new Set(result.changedFields),new Set(['questions','contextResponseOptions']));
 });
 test('design concerns and suggestions do not alter original question text or numeric codes',()=>{
   for(const item of ITEM_REVIEWS){
@@ -49,4 +49,13 @@ test('review reports contain no participant data or purported expert assessments
   assert.doesNotMatch(JSON.stringify(report),/profileId|researchSessions|assessmentAnswers|participantId/);
   assert.ok(REVIEW_METHOD.sources.length>=2);
   assert.throws(()=>createItemReviewReport({generatedAt:'bad'}),/timestamp/);
+});
+
+test('changes to other archived definitions and newly added exports are identified',()=>{
+  const contexts=structuredClone(live.contexts);contexts[0].label='Revised label';
+  const contextOffsets={...live.contextOffsets,added:{focus:3}};
+  const result=compareInstrumentSource({...live,contexts,contextOffsets,newDefinition:[]});
+  assert.equal(result.matchesArchivedDefinitions,false);
+  assert.deepEqual(new Set(result.changedFields),new Set(['contexts','contextOffsets','newDefinition']));
+  assert.equal(createItemReviewReport().items.length,22);
 });
