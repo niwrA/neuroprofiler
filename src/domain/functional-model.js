@@ -6,13 +6,13 @@ import { CONTEXT_IDS } from './facet-measurement.js';
 
 export const FUNCTIONAL_MODEL_VERSION='functional-model-v10.1';
 export const MODEL_LAYERS=Object.freeze([
-  {id:'profile',label:'Reported tendencies and preferences',source:'legacy general/context assessment and v8 facet reports',role:'Hypothesis context only. Not a latent trait estimate or numeric model parameter.'},
+  {id:'profile',label:'Reported tendencies and preferences',source:'V22 functional inquiry, legacy general/context assessment and v8 facet reports',role:'Hypothesis context only. Not a latent trait estimate or numeric model parameter.'},
   {id:'state',label:'Reported momentary state',source:'v9 momentary instrument',role:'Energy, fatigue, stress, motivation and effort; ordinal self-reports.'},
   {id:'conditions',label:'Reported conditions',source:'v9 momentary instrument',role:'Setting, sensory load, time pressure. Conditions between check-ins are unknown.'},
   {id:'activity',label:'Reported activity',source:'v9 momentary instrument',role:'Activity at the recording time, not duration or continuous exposure.'},
   {id:'history',label:'Recorded history',source:'ordered v9 check-ins',role:'Observed sequences only, not a reconstruction of unobserved states.'},
   {id:'mechanisms',label:'Candidate mechanisms',source:'conceptual v3 hypothesis families',role:'Alternative explanations. No mechanism is identified from reports.'},
-  {id:'evaluation',label:'Personal evaluation',source:'not inferred from scores',role:'Only the person can decide whether an experience is desirable or a problem.'},
+  {id:'evaluation',label:'Personal evaluation',source:'V23 voluntary personal evaluation; not inferred from scores',role:'Only the person can decide whether an experience is desirable or a problem.'},
 ]);
 const candidate=(spec)=>Object.freeze({...spec,alternatives:Object.freeze(spec.alternatives),mechanisms:Object.freeze(spec.mechanisms),status:'untested'});
 export const CANDIDATE_RELATIONS=Object.freeze([

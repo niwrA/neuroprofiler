@@ -37,3 +37,25 @@ See [V16 presentation refactor](../presentation-refactor-v16.md). Existing profi
 
 ## V17 headless workspace runtime
 The browser shell delegates all durable record/collection state to `src/adapters/local-workspace.js`. Its injected repository and clock make it independently executable. Queries and mutations use the same capability registry; snapshots are detached, contain no raw observation collections, and advance only after a successful durable write. The shell maintains navigation and transient presentation state, not profile record copies. See [V17 migration notes](../headless-workspace-v17.md). New features must extend domain/application contracts and their tests before adding renderers.
+
+## V18 interactive measurement pilot
+The forward serial digit recall pilot uses versioned visual and spoken administration variants with a shared headless session controller. Self-paced presentation and untimed recall are deliberately exploratory; do not infer memory capacity or pool modality-specific results. See [protocol notes](../sequence-recall-v18.md). New tasks must follow the same domain/application separation.
+
+## V19 recall family
+Reverse recall is a separate instrument, using the same controller with a protocol-defined response order. Existing forward identifiers and records remain valid. Presentation tokens and styles are separate from administration; no animations are applied to recall stimuli. See [V19 notes](../recall-and-visual-system-v19.md).
+
+## V20 dashboard editing
+Dashboard customization is a temporary presentation draft, never a sequence of persistent changes. The same editor and draft are used in a desktop side panel and a mobile native dialog; preview uses the normal dashboard composition. Apply invokes one existing profile.save-presentation command; Cancel, Escape, profile switch and navigation discard uncommitted changes. Storage errors retain the draft. No measurement data or protocol changes.
+
+## V21 focused assessment presentation
+The existing questionnaire session and instrument remain unchanged. Compact sticky progress, concise automatic-advance instructions, responsive answer cards, optional expandable current conditions and a short item transition form an alternative presentation of the same capabilities. Never clip answer text or shrink enlarged accessibility settings to force viewport fit; allow ordinary scrolling when needed. Reduced motion is respected. Browser regression verifies standard-size first-question visibility at desktop and mobile viewport sizes, progression, focus, back navigation and unsaved cancellation.
+
+The questionnaire transition encodes actual session progression: a new question enters from the right when advancing and from the left when returning. The progress header stays fixed; only the question content moves, with no delayed state update or concurrent active answer sets. Motion is disabled by either user or system reduced-motion preference. The browser regression checks both directions and reduced motion. This is a presentation affordance for self-report questionnaires, not permission to animate timed experimental stimuli.
+
+A short 350 ms response guard prevents accidental carry-over of an answer gesture to the next item, including with reduced motion. Multi-click and repeated keydown events are suppressed; each UI response contains the original session and item identifiers and the application continues to reject stale items. The guard is a presentation safeguard, not a measured response time or a restriction on deliberate headless capability calls. Browser checks specifically attempt to activate answer D twice across progression and in reduced-motion mode.
+
+## V22 functional inquiry
+A separate versioned questionnaire replaces score-centric onboarding as the preferred exploration path. 22 common frequency reports, 44 optional follow-up items, up to four selected topics per session. The controller prioritizes reported variation/uncertainty for optional topic selection; it does not infer a deficit or silently skip common items. Raw inquiry responses have separate provenance, are not mapped to legacy scores, and can be retrieved through `inquiry.evidence` as topic-relevant reports. See [V22 protocol](../functional-inquiry-v22.md).
+
+## V23 personal context exploration
+Independent optional appraisal/next-step reports and versioned same-outcome condition contrasts are administered through five exploration capabilities. The original inquiry remains unchanged. No causal effect or difference score is computed from unmatched retrospective conditions. Related existing research questions are navigable only as optional topic-relevant questions, not inferred mechanisms. See [V23 protocol](../personal-context-exploration-v23.md).

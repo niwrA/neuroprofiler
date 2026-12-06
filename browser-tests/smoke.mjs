@@ -1,8 +1,9 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-const origin='http://127.0.0.1:4173';
-const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
+const port=process.env.NEURO_SMOKE_PORT||'4173';
+const origin='http://127.0.0.1:'+port;
+const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 let browser;
 try{
@@ -25,6 +26,143 @@ try{
   await visible(page.getByText('Moment saved locally.',{exact:true}));
   assert.equal((await current()).dynamicMoments.length,1);
   await page.reload();await visible(page.locator('.personal-dashboard'));assert.equal((await current()).dynamicMoments.length,1);
+ });
+ await check('dashboard customization preserves an unfinished quick check-in',async()=>{
+  for(const [width,height] of [[1440,1000],[390,844]]){
+   await page.setViewportSize({width,height});
+   const form=page.locator('.quick-capture');
+   const editor=page.getByRole('dialog',{name:'Make it yours'});
+   const before=(await current()).dynamicMoments.length;
+   await page.getByRole('button',{name:'Record a moment',exact:true}).click();
+   await form.locator('fieldset select').first().selectOption('level_3');
+   await form.getByRole('checkbox').check();
+   await page.getByRole('button',{name:'Customize view',exact:true}).click();
+   await visible(editor);
+   await form.waitFor({state:'hidden'});
+   assert.equal((await current()).dynamicMoments.length,before);
+   await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+   await visible(form);
+   assert.equal(await form.locator('fieldset select').first().inputValue(),'level_3');
+   assert.ok(await form.getByRole('checkbox').isChecked());
+   await form.getByRole('button',{name:'Cancel',exact:true}).click();
+  }
+  await page.setViewportSize({width:1440,height:1000});
+ });
+ await check('dashboard customization previews without saving, cancels and applies atomically',async()=>{
+  const customize=page.getByRole('button',{name:'Customize view',exact:true});
+  const editor=page.getByRole('dialog',{name:'Make it yours'});
+  const dashboard=page.locator('.personal-dashboard');
+  const before=await current();
+  await customize.click();await visible(editor);
+  const position=await page.evaluate(()=>{const a=document.querySelector('.dashboard-preview').getBoundingClientRect(),b=document.querySelector('.dashboard-editor').getBoundingClientRect();return {left:a.right,right:b.left,modal:document.querySelector('.dashboard-editor').matches(':modal')}});
+  assert.ok(position.left<=position.right+1);assert.equal(position.modal,false);
+  await editor.getByRole('button',{name:/^Reflective/}).click();
+  assert.equal(await dashboard.getAttribute('data-presentation'),'journal');
+  assert.deepEqual((await current()).dashboardPreferences,before.dashboardPreferences);
+  await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+  await editor.waitFor({state:'detached'});
+  assert.equal(await dashboard.getAttribute('data-presentation'),'cards');
+  assert.ok(await customize.evaluate(e=>document.activeElement===e));
+  await customize.click();
+  await editor.getByRole('button',{name:/^Analytical/}).click();
+  await editor.getByRole('checkbox',{name:'Latest recorded moment'}).uncheck();
+  assert.equal(await dashboard.locator('[data-widget=latest]').count(),0);
+  await page.evaluate(()=>{window.__dashboardOriginalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('Dashboard test quota','QuotaExceededError')}});
+  try{
+   await editor.getByRole('button',{name:'Apply changes'}).click();
+   await visible(editor.getByRole('alert').filter({hasText:'Dashboard test quota'}));
+   assert.deepEqual((await current()).dashboardPreferences,before.dashboardPreferences);
+  }finally{await page.evaluate(()=>{Storage.prototype.setItem=window.__dashboardOriginalSetItem;delete window.__dashboardOriginalSetItem})}
+  await editor.getByRole('button',{name:'Apply changes'}).click();await editor.waitFor({state:'detached'});
+  assert.equal((await current()).dashboardPreferences.layout,'analytical');
+  assert.ok((await current()).dashboardPreferences.hidden.includes('latest'));
+  await page.reload();await visible(dashboard);
+  assert.equal(await dashboard.getAttribute('data-presentation'),'analysis');
+  await customize.click();await editor.getByRole('button',{name:'Reset to defaults'}).click();
+  assert.equal((await current()).dashboardPreferences.layout,'analytical');
+  await editor.getByRole('button',{name:'Apply changes'}).click();await editor.waitFor({state:'detached'});
+  assert.deepEqual((await current()).dashboardPreferences,before.dashboardPreferences);
+ });
+ await check('mobile customization sheet, full preview and escape retain correct draft semantics',async()=>{
+  await page.setViewportSize({width:390,height:844});
+  const customize=page.getByRole('button',{name:'Customize view',exact:true});
+  const editor=page.getByRole('dialog',{name:'Make it yours'});
+  const dashboard=page.locator('.personal-dashboard');
+  const before=(await current()).dashboardPreferences;
+  await customize.click();await visible(editor);
+  assert.ok(await editor.evaluate(e=>e.matches(':modal')));
+  await editor.getByRole('button',{name:/^Calm/}).click();
+  assert.equal(await dashboard.getAttribute('data-presentation'),'stack');
+  await editor.getByRole('button',{name:'Preview full dashboard'}).click();await editor.waitFor({state:'detached'});
+  await visible(page.getByRole('button',{name:'Back to settings'}));
+  assert.equal(await dashboard.getAttribute('data-presentation'),'stack');
+  assert.deepEqual((await current()).dashboardPreferences,before);
+  await page.getByRole('button',{name:'Back to settings'}).click();await visible(editor);
+  await page.setViewportSize({width:1440,height:1000});
+  await page.waitForFunction(()=>!document.querySelector('.dashboard-editor').matches(':modal'));
+  assert.equal(await dashboard.getAttribute('data-presentation'),'stack');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>document.querySelector('.dashboard-editor').matches(':modal'));
+  await page.keyboard.press('Escape');await editor.waitFor({state:'detached'});
+  assert.equal(await dashboard.getAttribute('data-presentation'),'cards');
+  assert.deepEqual((await current()).dashboardPreferences,before);
+  assert.ok(await customize.evaluate(e=>document.activeElement===e));
+  const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  assert.ok(dimensions.scroll<=dimensions.width+5,JSON.stringify(dimensions));
+  await page.setViewportSize({width:1440,height:1000});
+ });
+ await check('focused assessment keeps progress and every first-question answer visible at standard text size',async()=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await primary('Profile').click();await page.getByRole('button',{name:'Retake map'}).click();
+  const answers=page.locator('.answer-scale button'),progress=page.getByRole('progressbar',{name:'Question position'});
+  const fit=async(width,height)=>{
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>document.querySelectorAll('.answer-scale button').length===4);
+   const rects=await page.evaluate(()=>[document.querySelector('.assessment-toolbar'),...document.querySelectorAll('.answer-scale button')].map(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}}));
+   assert.ok(rects.every(r=>r.top>=0&&r.bottom<=height+1&&r.left>=0&&r.right<=width+1),JSON.stringify({width,height,rects}));
+  };
+  await fit(1280,720);await fit(390,844);
+  await answers.last().click();
+  await visible(page.getByText('General self · 2 of 22',{exact:true}));
+  // A second activation on the newly rendered D button must not answer question 2.
+  await answers.last().dispatchEvent('click',{detail:2});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  await answers.last().dispatchEvent('click',{detail:1});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  const step=page.locator('.assessment-step');
+  assert.equal(await step.getAttribute('data-direction'),'forward');
+  assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'assessment-forward');
+  assert.equal(await page.locator('.assessment-toolbar').evaluate(e=>getComputedStyle(e).animationName),'none');
+  await visible(page.getByText('1 answered',{exact:true}));
+  assert.ok(await page.locator('.question-panel h2').evaluate(e=>e===document.activeElement));
+  await fit(390,844);
+  await page.getByRole('button',{name:'Previous question'}).click();
+  assert.equal(await step.getAttribute('data-direction'),'backward');
+  assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'assessment-backward');
+  assert.equal(await answers.last().getAttribute('aria-pressed'),'true');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await answers.last().click();
+  assert.equal(await step.getAttribute('data-direction'),'forward');
+  assert.equal(await step.evaluate(e=>getComputedStyle(e).animationName),'none');
+  assert.equal(await progress.locator('i').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+  await answers.last().dispatchEvent('click',{detail:2});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  await answers.last().dispatchEvent('click',{detail:1});
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  // Reduced motion still guards activation, but must never remove choices from the Tab order.
+  await page.keyboard.press('Tab');
+  assert.ok(await answers.first().evaluate(e=>e===document.activeElement));
+  assert.equal(await answers.first().getAttribute('aria-disabled'),'true');
+  await page.keyboard.press('Enter');
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  await page.waitForFunction(()=>!document.querySelector('.answer-scale button').hasAttribute('aria-disabled'));
+  assert.ok(await answers.first().evaluate(e=>e===document.activeElement));
+  await page.keyboard.press('Enter');
+  await visible(page.getByText('General self · 3 of 22',{exact:true}));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.getByRole('button',{name:'Leave without saving'}).click();await visible(page.locator('.personal-dashboard'));
+  assert.equal((await current()).observations.length,0);
+  await page.setViewportSize({width:1440,height:1000});
  });
  await check('native modal focus, escape and explicit accessibility settings',async()=>{
   const trigger=page.getByRole('button',{name:'Interaction and accessibility settings'});await trigger.click();
@@ -94,11 +232,183 @@ try{
   await visible(page.getByText('Moment saved locally.',{exact:true}));
   assert.equal((await current()).dynamicMoments.length,before.dynamicMoments.length+1);
  });
+ await check('interactive visual recall: practice, all trials, saved result and reload',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await page.getByRole('button',{name:'Start practice'}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];
+   for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await page.getByRole('button',{name:'Next digit',exact:true}).click()}
+   for(const digit of digits)await page.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await page.getByRole('button',{name:'Submit sequence'}).click();
+   if(await page.getByRole('button',{name:'Continue',exact:true}).isVisible())await page.getByRole('button',{name:'Continue',exact:true}).click()
+  }
+  await visible(page.getByText('6 of 6 sequences reproduced exactly; 24 of 24 positions matched.',{exact:true}));
+  await page.getByRole('button',{name:'Save local result'}).click();await visible(page.getByText('Recall pilot saved locally.',{exact:true}));
+  assert.equal((await current()).recallRecords.length,1);assert.equal((await current()).observations.length,22);
+  await page.reload();await primary('Profile').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await visible(page.getByText('6 / 6 exact sequences · 24 / 24 matching positions',{exact:false}));
+  await page.getByRole('button',{name:'Start practice'}).click();await page.getByRole('button',{name:'Discard attempt'}).click();
+  assert.equal((await current()).recallRecords.length,1);
+ });
+ await check('reverse recall uses reversed responses and separate saved protocol',async()=>{
+  await page.getByRole('button',{name:'Recall in reverse order',exact:true}).click();
+  await page.getByRole('button',{name:'Start practice'}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];
+   for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await page.getByRole('button',{name:'Next digit',exact:true}).click()}
+   await visible(page.getByRole('heading',{name:'Enter the sequence in reverse order'}));
+   for(const digit of digits.reverse())await page.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await page.getByRole('button',{name:'Submit sequence'}).click();
+   if(await page.getByRole('button',{name:'Continue',exact:true}).isVisible())await page.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await visible(page.getByText('6 of 6 sequences reproduced exactly; 24 of 24 positions matched.',{exact:true}));
+  await page.getByRole('button',{name:'Save local result'}).click();
+  const records=(await current()).recallRecords;assert.equal(records.length,2);assert.equal(records[0].instrumentId,'forward-serial-digit-recall');assert.equal(records[1].instrumentId,'backward-serial-digit-recall');
+  await page.getByLabel('Filter by protocol').selectOption('digit-recall.visual.reverse.self-paced.v1');assert.equal(await page.locator('.recall-pilot .widget-entry').count(),1);
+ });
+ await check('recall supports keyboard-only navigation, digit correction and save at phone width',async()=>{
+  const keys=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  try{
+   await keys.addInitScript(()=>{
+    const speech=new EventTarget();
+    const voice={name:'Local English fixture',voiceURI:'local-en-fixture',lang:'en-GB',localService:true};
+    Object.assign(speech,{
+     getVoices:()=>[voice],
+     speak(utterance){setTimeout(()=>{
+      if(window.__recallFailSpeech)utterance.onerror?.();
+      else{utterance.onstart?.();utterance.onend?.();}
+     },30)},
+     cancel(){},
+    });
+    Object.defineProperty(window,'speechSynthesis',{value:speech});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}}});
+   });
+   const keyboardPage=await keys.newPage();keyboardPage.on('pageerror',e=>errors.push(e.message));
+   const button=(name)=>keyboardPage.getByRole('button',{name,exact:true});
+   const heading=(name)=>keyboardPage.getByRole('heading',{name,exact:true});
+   const isFocused=(item)=>item.evaluate(node=>document.activeElement===node);
+   const focusWithTab=async(item)=>{
+    await item.waitFor({state:'visible'});
+    for(let i=0;i<80;i++){if(await isFocused(item))return;await keyboardPage.keyboard.press('Tab')}
+    assert.fail('Control was not reachable through sequential keyboard navigation');
+   };
+   const enter=async(item)=>{await focusWithTab(item);await keyboardPage.keyboard.press('Enter')};
+   const assertFocus=async(item)=>{await item.and(keyboardPage.locator(':focus')).waitFor({state:'visible',timeout:3000});assert.equal(await isFocused(item),true)};
+   await keyboardPage.goto(origin);
+   await enter(button('Toggle menu'));
+   await enter(keyboardPage.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Profile',exact:true}));
+   await enter(button('Interactive tasks'));
+   await enter(button('Start practice'));
+   for(const [trial,length] of [2,3,3,4,4,5,5].entries()){
+    const digits=[];
+    await assertFocus(heading('Digit 1 of '+length));
+    await focusWithTab(button('Next digit'));
+    for(let i=0;i<length;i++){
+     digits.push((await keyboardPage.locator('[data-recall-digit]').innerText()).trim());
+     await keyboardPage.keyboard.press('Enter');
+    }
+    await assertFocus(heading('Enter the sequence in the same order'));
+    const entered=keyboardPage.getByRole('group',{name:'Your entered digits'});
+    await keyboardPage.keyboard.press(digits[0]==='1'?'2':'1');
+    await keyboardPage.keyboard.press('Backspace');
+    assert.equal(await entered.innerText(),'No digits entered');
+    for(const digit of digits)await keyboardPage.keyboard.press(digit);
+    assert.equal(await entered.innerText(),digits.join(' · '));
+    await enter(button('Submit sequence'));
+    if(trial<6){
+     await assertFocus(heading(trial===0?'Practice complete':'Trial complete'));
+     await enter(button('Continue'));
+    }
+   }
+   await assertFocus(heading('Observed performance'));
+   await visible(keyboardPage.getByText('6 of 6 sequences reproduced exactly; 24 of 24 positions matched.',{exact:true}));
+   await enter(button('Save local result'));
+   await assertFocus(button('Start practice'));
+   const record=await keyboardPage.evaluate(()=>JSON.parse(localStorage.getItem('neuroprofile-profiles-v01')).profiles[0].recallRecords[0]);
+   assert.equal(record.trials.length,7);
+   assert.equal(record.trials.every(t=>t.exact),true);
+   await focusWithTab(keyboardPage.getByRole('radio',{name:/^Visual digits/}));
+   await keyboardPage.keyboard.press('ArrowDown');
+   assert.equal(await keyboardPage.getByRole('radio',{name:/^Spoken digits/}).isChecked(),true);
+   await enter(button('Start practice'));
+   await assertFocus(heading('Digit 1 of 2'));
+   assert.equal(await keyboardPage.locator('[data-recall-digit]').count(),0);
+   await enter(button('Play digit'));
+   await assertFocus(button('I heard the digit'));
+   await keyboardPage.keyboard.press('Enter');
+   await assertFocus(button('Play digit'));
+   await keyboardPage.evaluate(()=>{window.__recallFailSpeech=true});
+   await keyboardPage.keyboard.press('Enter');
+   await visible(keyboardPage.getByRole('alert').filter({hasText:'Speech delivery failed'}));
+   await assertFocus(button('Discard attempt'));
+   assert.equal(await button('I heard the digit').isEnabled(),false);
+   await keyboardPage.keyboard.press('Enter');
+   await assertFocus(button('Start practice'));
+  }finally{await keys.close()}
+ });
+ await check('functional inquiry keeps independent answers and optional topic path',async()=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await primary('Profile').click();await page.getByRole('button',{name:'Functional inquiry',exact:true}).click();
+  const region=page.getByRole('region',{name:'Functional inquiry'});
+  await region.getByRole('button',{name:'Start functional inquiry'}).click();
+  const before=await current();
+  await region.getByRole('button',{name:'Too variable for one answer'}).click();
+  await visible(region.getByText('Common questions · 2 of 22',{exact:true}));
+  await region.getByRole('button',{name:'Not sure / cannot recall'}).click();
+  for(let i=2;i<22;i++)await region.locator('.answer-scale button').nth(2).click();
+  await visible(region.getByRole('heading',{name:'What would you like to explore?'}));
+  await region.getByRole('checkbox',{name:/Enjoyment of company/}).check();
+  await region.getByRole('button',{name:'Explore selected topics'}).click();
+  for(let i=0;i<2;i++)await region.locator('.answer-scale button').nth(2).click();
+  await visible(region.getByRole('heading',{name:'Your reported experiences'}));
+  assert.deepEqual((await current()).scores,before.scores);
+  assert.deepEqual((await current()).inquiryRecords,before.inquiryRecords);
+  await region.getByRole('button',{name:'Save local inquiry'}).click();
+  await visible(region.getByText('Functional inquiry saved locally.',{exact:true}));
+  const saved=await current();assert.equal(saved.inquiryRecords.length,(before.inquiryRecords?.length||0)+1);assert.equal(saved.inquiryRecords.at(-1).responses.length,24);assert.deepEqual(saved.scores,before.scores);
+  await region.getByRole('button',{name:'Explore functional model'}).click();await visible(page.getByRole('heading',{name:'Relevant functional self-reports'}));
+ });
+ await check('personal exploration preserves appraisal, intentions and condition reports independently',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Personal exploration',exact:true}).click();
+  const region=page.getByRole('region',{name:'Personal exploration'});
+  const before=await current();
+  await region.getByLabel('Topic',{exact:true}).selectOption('starting');
+  await region.getByRole('radio',{name:'Both valuable and unwanted'}).check();
+  await region.getByRole('radio',{name:'Understand it better'}).check();
+  await region.getByLabel('Condition comparison',{exact:true}).selectOption('starting-interest.v1');
+  const firstCondition=region.getByLabel('When the activity was personally interesting',{exact:true});
+  assert.equal(await firstCondition.getAttribute('aria-describedby'),'exploration-outcome exploration-opportunity');
+  await visible(region.locator('#exploration-outcome').getByText('I began at the time I intended.',{exact:true}));
+  await firstCondition.selectOption('often');
+  await region.getByLabel('When the activity was of little personal interest',{exact:true}).selectOption('sometimes');
+  await region.getByRole('button',{name:'Save personal exploration'}).click();
+  await visible(region.getByText('Personal exploration saved locally.',{exact:true}));
+  assert.ok(await region.getByLabel('Topic',{exact:true}).evaluate(e=>e===document.activeElement));
+  const saved=await current();assert.deepEqual(saved.scores,before.scores);assert.deepEqual(saved.inquiryRecords,before.inquiryRecords);
+  assert.equal(saved.explorationRecords.at(-1).appraisal,'mixed');assert.equal(saved.explorationRecords.at(-1).goal,'understand');
+  await region.getByRole('button',{name:'Motivation and subsequent mental effort',exact:true}).click();
+  await visible(page.getByRole('heading',{name:'Personal evaluation and reported condition contrasts'}));
+  await visible(page.getByText('Both valuable and unwanted',{exact:true}));
+  assert.equal(await page.locator('#functional-relation').inputValue(),'motivation-effort');
+  await primary('Profile').click();await page.getByRole('button',{name:'Personal exploration',exact:true}).click();
+  await region.getByRole('button',{name:'Delete exploration'}).click();
+  await visible(region.getByText('Personal exploration deleted.',{exact:true}));
+  assert.ok(await region.getByRole('heading',{name:'Saved explorations'}).evaluate(e=>e===document.activeElement));
+  assert.equal((await current()).explorationRecords.length,before.explorationRecords?.length||0);
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
   const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(dimensions.scroll<=dimensions.width+5,JSON.stringify(dimensions));
+ });
+ await check('visual-system tokens and reduced motion are respected',async()=>{
+  await page.setViewportSize({width:1280,height:900});
+  const shell=page.locator('.app-shell');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const motion=await page.locator('.dashboard-widget').first().evaluate(e=>({animation:getComputedStyle(e).animationName,transition:getComputedStyle(e).transitionDuration}));
+  assert.equal(motion.animation,'none');assert.equal(motion.transition,'0s');
+  assert.equal(await shell.evaluate(e=>getComputedStyle(e).getPropertyValue('--radius-card').trim()),'18px');
  });
  assert.deepEqual(errors,[],'Uncaught browser errors');console.log('All browser scenarios passed');
 }finally{await browser?.close();server.kill()}

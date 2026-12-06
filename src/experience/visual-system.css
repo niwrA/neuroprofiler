@@ -1,0 +1,107 @@
+/* V19 visual system: presentation only. All instrument content and timing live elsewhere. */
+:root {
+  --ink:#192b35;
+  --muted:#526773;
+  --paper:#f3f6fa;
+  --card:#ffffff;
+  --line:#dce5eb;
+  --dark:#174f55;
+  --green:#237c72;
+  --coral:#bd543e;
+  --gold:#a97727;
+  --blue:#5575b9;
+  --violet:#8b6aa2;
+  --accent-soft:#e6f4f1;
+  --surface-subtle:#f7fafb;
+  --shadow-sm:0 2px 6px rgba(27,52,68,.04),0 8px 24px rgba(27,52,68,.055);
+  --shadow:0 4px 12px rgba(27,52,68,.05),0 18px 48px rgba(27,52,68,.09);
+  --radius-card:18px;
+  --radius-control:11px;
+  --ease-ui:cubic-bezier(.2,.7,.2,1);
+  --speed-ui:160ms;
+  font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+body {background:var(--paper)}
+.app-shell:not([data-contrast=strong]) {background:radial-gradient(ellipse at 90% 0%,#e6f0f3 0%,transparent 42%),var(--paper)}
+.app-shell:not([data-contrast=strong]) .topbar {background:rgba(250,252,253,.94);border-color:#e0e8ed;box-shadow:0 2px 14px #253c4910}
+.topbar .brand {font-family:inherit;letter-spacing:-.045em;font-size:19px}
+.topbar nav {gap:clamp(10px,2.1vw,30px)}
+.topbar nav button {font-size:14px;font-weight:600}
+.topbar nav button.active:after {background:var(--green);height:3px;left:8%;right:8%}
+.app-shell:not([data-contrast=strong]) .privacy-pill {background:var(--card);color:var(--muted)}
+main>.workspace-subnav {padding-top:.3rem}
+.workspace-subnav button {border-radius:100px;min-height:40px;padding:.55rem .95rem;font-weight:600}
+.app-shell:not([data-contrast=strong]) .workspace-subnav button.active {background:var(--accent-soft);color:#164d48;border-color:#a6d3c8}
+.primary,.secondary {border-radius:var(--radius-control);min-height:42px}
+.app-shell:not([data-contrast=strong]) .primary {background:var(--dark);box-shadow:0 3px 8px #174f5520}
+.app-shell:not([data-contrast=strong]) .secondary {background:var(--card);border-color:var(--line)}
+.primary:disabled,.secondary:disabled,button:disabled {cursor:not-allowed;opacity:.65;transform:none}
+.app-shell:not([data-contrast=strong]) button:focus-visible,
+.app-shell:not([data-contrast=strong]) a:focus-visible,
+.app-shell:not([data-contrast=strong]) :is(input,textarea,select):focus-visible {outline:3px solid #287d91;outline-offset:3px}
+.app-shell:not([data-contrast=strong]) :is(.dashboard-widget,.stat-card,.pattern-card,.radar-card,.domain-card,.comparison-radar-card,.domain-comparison-card,.context-radar-panel,.baseline-panel,.profile-overview-grid>article,.context-intake-grid>label,.import-panel,.research-alternative) {
+  background:var(--card);border-color:var(--line);border-radius:var(--radius-card);box-shadow:var(--shadow-sm)
+}
+.app-shell:not([data-contrast=strong]) :is(.summary-card,.journey-guide,.setup-summary) {background:linear-gradient(135deg,#174f55,#213c55);border-radius:var(--radius-card);box-shadow:var(--shadow)}
+.app-shell:not([data-contrast=strong]) .insight-card.paper,
+.app-shell:not([data-contrast=strong]) .research-note {background:#e8f1ef;border:1px solid #d5e5e2}
+.app-shell:not([data-contrast=strong]) .research-note p {color:var(--muted)}
+.app-shell:not([data-contrast=strong]) .native-modal {background:var(--card);border-radius:20px;box-shadow:var(--shadow)}
+.app-shell:not([data-contrast=strong]) .profile-menu {background:var(--card);border-color:var(--line);box-shadow:var(--shadow);border-radius:14px}
+.app-shell:not([data-contrast=strong]) .assessment-view {background:transparent}
+.app-shell:not([data-contrast=strong]) .answer-scale button {border-color:var(--line);background:var(--card);border-radius:15px;box-shadow:var(--shadow-sm)}
+.app-shell:not([data-contrast=strong]) .answer-scale button[aria-pressed=true],
+.app-shell:not([data-contrast=strong]) .recall-task-options button[aria-pressed=true] {border-color:var(--green);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--green)}
+.answer-scale button small {font-size:.875rem;line-height:1.55}
+.assessment-note {font-size:.85rem;color:var(--muted)}
+.question-panel h2 {letter-spacing:-.035em;font-weight:650}
+.dashboard-heading h1,.page-intro h1,.hero-copy h1 {letter-spacing:-.055em;line-height:1.04}
+.dashboard-heading h1 em,.page-intro h1 em {letter-spacing:-.04em}
+.workspace-home .dashboard-top {padding:clamp(1.3rem,3vw,2.3rem);margin-bottom:1.5rem;align-items:center;border:1px solid var(--line);border-radius:22px}
+.app-shell:not([data-contrast=strong]) .workspace-home .dashboard-top {background:linear-gradient(115deg,#fff 20%,#e7f2f1 100%);box-shadow:var(--shadow-sm)}
+.dashboard-top h1 {font-weight:650;letter-spacing:-.045em;font-size:clamp(2rem,4vw,3.5rem)}
+.dashboard-top p:not(.eyebrow) {color:var(--muted);line-height:1.6}
+.personal-dashboard-grid {gap:1.15rem;align-items:stretch}
+.dashboard-widget {padding:clamp(1rem,2.25vw,1.65rem)}
+.dashboard-widget>header {padding-bottom:.65rem;border-bottom:1px solid var(--line)}
+.dashboard-widget h2 {font-size:1.18rem;letter-spacing:-.025em;font-weight:650}
+.dashboard-widget p {line-height:1.55}
+.widget-meta,.widget-status {font-size:.85rem}
+.widget-action {color:var(--dark);min-height:36px}
+.widget-values div {padding:.6rem 0}
+.dashboard-presets button {border-radius:12px}
+.app-shell:not([data-contrast=strong]) .dashboard-presets button[aria-pressed=true] {background:var(--accent-soft);border-color:var(--green)}
+.app-shell .personal-dashboard[data-presentation=journal] .dashboard-widget {background:transparent;box-shadow:none;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.app-shell .personal-dashboard[data-density=compact] .dashboard-widget {padding:1rem}
+.app-shell:not([data-contrast=strong]) .quick-fields select,
+.app-shell:not([data-contrast=strong]) .recall-pilot select,
+.app-shell:not([data-contrast=strong]) .context-intake-grid select {border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface-subtle);color:var(--ink)}
+.recall-task-options {margin:0 0 1.4rem}
+.recall-choice {border-bottom:1px solid var(--line)}
+.recall-task .recall-digit {background:var(--surface-subtle);border:1px solid var(--line);border-radius:18px;padding:1.2rem;animation:none!important;transition:none!important}
+.app-shell[data-contrast=strong] .recall-task .recall-digit {background:#fff;border-color:#111}
+.recall-keypad button {min-height:56px;border-radius:12px}
+.recall-task .recall-response {font-variant-numeric:tabular-nums}
+/* Keep motion on presentation chrome, never on a measured stimulus or its container. */
+@media (prefers-reduced-motion:no-preference) {
+ .app-shell:not([data-motion=reduced]) :is(.primary,.secondary,.widget-action,.workspace-subnav button,.dashboard-presets button,.stat-card,.context-picker button) {transition:background-color var(--speed-ui) var(--ease-ui),border-color var(--speed-ui) var(--ease-ui),box-shadow var(--speed-ui) var(--ease-ui),color var(--speed-ui) var(--ease-ui),transform var(--speed-ui) var(--ease-ui)}
+ .app-shell:not([data-motion=reduced]) .personal-dashboard-grid>.dashboard-widget {animation:workspace-enter 220ms var(--ease-ui) both}
+ .app-shell:not([data-motion=reduced]) .personal-dashboard-grid>.dashboard-widget:nth-child(2) {animation-delay:25ms}
+ .app-shell:not([data-motion=reduced]) .personal-dashboard-grid>.dashboard-widget:nth-child(3) {animation-delay:50ms}
+ .app-shell:not([data-motion=reduced]) .personal-dashboard-grid>.dashboard-widget:nth-child(n+4) {animation-delay:65ms}
+ .app-shell:not([data-motion=reduced]) .native-modal[open] {animation:dialog-enter 150ms var(--ease-ui) both}
+}
+@keyframes workspace-enter {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dialog-enter {from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ .app-shell:not([data-motion=reduced]) :is(.primary,.secondary,.stat-card):not(:disabled):hover {transform:translateY(-1px)}
+ .app-shell:not([data-contrast=strong]):not([data-motion=reduced]) :is(.secondary,.stat-card):not(:disabled):hover {box-shadow:var(--shadow-sm);border-color:#9bbfbe}
+}
+@media(prefers-reduced-motion:reduce) {
+ .app-shell *, .app-shell *::before,.app-shell *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .app-shell :is(.primary,.secondary,.stat-card,.answer-scale button,.context-picker button):hover {transform:none}
+}
+.app-shell[data-motion=reduced] :is(.primary,.secondary,.stat-card,.answer-scale button,.context-picker button):hover {transform:none}
+.app-shell[data-contrast=strong] {--surface-subtle:#fff;--accent-soft:#fff;--shadow:none;--shadow-sm:none}
+@media(max-width:850px) {.workspace-home .dashboard-top{align-items:flex-start}.dashboard-top-actions{gap:.5rem}.personal-dashboard-grid{gap:1rem}}
+@media(max-width:480px) {.topbar{padding:0 12px}.topbar .brand{font-size:14px}.workspace-home .dashboard-top{padding:1.15rem}.dashboard-top h1{font-size:2rem}.dashboard-widget{border-radius:14px}.recall-task-options>button{width:100%}}
