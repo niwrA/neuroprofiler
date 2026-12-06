@@ -85,3 +85,6 @@
 
 /* Avoid a flash of greyed-out text during the brief input guard. */
 .assessment-view .answer-scale button:disabled {opacity:1;cursor:default}
+
+/* V22 common inquiry: compact substantive and nonordinal responses. */
+.inquiry-assessment {padding-top:0}.inquiry-assessment .answer-scale button {min-height:54px}.inquiry-other-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.inquiry-other-options button {font-size:.84rem;min-height:44px;padding:7px;line-height:1.3}.inquiry-other-options button[aria-pressed=true]{outline:2px solid var(--green);outline-offset:-2px}.functional-inquiry>.dashboard-widget {margin-bottom:1rem}.functional-inquiry select {display:block;max-width:100%;margin:.5rem 0 1rem;padding:.65rem}.inquiry-topic-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}.inquiry-topic {display:flex;align-items:flex-start;gap:.7rem;cursor:pointer}.inquiry-topic input{width:20px;height:20px;flex:none}.inquiry-topic span {display:grid;gap:.35rem}.inquiry-topic small{color:var(--muted);line-height:1.4}.inquiry-actions{position:sticky;bottom:0;padding:12px;background:var(--paper);border-top:1px solid var(--line);margin-top:12px}.inquiry-review dt{font-weight:600;margin-top:.85rem}.inquiry-review dd{margin:.25rem 0;color:var(--muted)}

@@ -1,7 +1,9 @@
 <script setup>
-import {ref,watch,nextTick,onMounted} from 'vue'
-const props=defineProps({item:{type:Object,required:true},instruction:{type:String,required:true},settingDescription:{type:String,default:null},final:{type:Boolean,default:false},selected:{type:Number,default:null},locked:{type:Boolean,default:false}})
+import {computed,ref,watch,nextTick,onMounted} from 'vue'
+const props=defineProps({item:{type:Object,required:true},instruction:{type:String,required:true},settingDescription:{type:String,default:null},final:{type:Boolean,default:false},selected:{type:[Number,String],default:null},locked:{type:Boolean,default:false}})
 const heading=ref(null)
+const primaryOptions=computed(()=>props.item.options.filter(o=>!o.kind||o.kind==='ordinal'))
+const otherOptions=computed(()=>props.item.options.filter(o=>o.kind&&o.kind!=='ordinal'))
 const focusItem=async()=>{await nextTick();heading.value?.focus({preventScroll:true})}
 onMounted(focusItem)
 watch(()=>props.item.id,focusItem)
@@ -20,9 +22,10 @@ function preventRepeat(event){if(event.repeat&&(event.key==='Enter'||event.key==
   <slot />
   <p class="question-action-hint">{{ final?'Select your final answer to review saving the completed questionnaire.':'Select the answer that fits best to move to the next question.' }}</p>
   <div class="answer-scale">
-   <button v-for="(option,index) in item.options" :key="option.value" type="button" :aria-pressed="selected===option.value" :disabled="locked" @keydown="preventRepeat" @click="choose(option.value,$event)">
-    <span class="answer-letter" aria-hidden="true">{{ String.fromCharCode(65+index) }}</span><div class="answer-copy"><b>{{ option.label }}</b><small>{{ option.detail }}</small></div>
+   <button v-for="(option,index) in primaryOptions" :key="option.value" type="button" :aria-pressed="selected===option.value" :disabled="locked" @keydown="preventRepeat" @click="choose(option.value,$event)">
+    <span class="answer-letter" aria-hidden="true">{{ String.fromCharCode(65+index) }}</span><div class="answer-copy"><b>{{ option.label }}</b><small v-if="option.detail">{{ option.detail }}</small></div>
    </button>
   </div>
+  <div v-if="otherOptions.length" class="inquiry-other-options" role="group" aria-label="Other responses"><button v-for="option in otherOptions" :key="option.value" type="button" class="secondary" :aria-pressed="selected===option.value" :disabled="locked" @keydown="preventRepeat" @click="choose(option.value,$event)">{{ option.label }}</button></div>
  </div>
 </template>

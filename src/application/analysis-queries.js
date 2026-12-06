@@ -72,7 +72,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
    if(!Object.hasOwn(definitions,input.definitionId))throw RangeError('Unknown definition');
    return definitions[input.definitionId]();
   }
-  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans,recallRecords:raw.recallRecords??state.recallRecords??[]});}
+  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans,recallRecords:raw.recallRecords??state.recallRecords??[],inquiryRecords:raw.inquiryRecords??state.inquiryRecords??[]});}
   case 'export.summary':{
    const v=legacyProfileProjection(p);
    return {$schema:'https://example.org/neuroprofile/schema/0.1/profile.json',schemaVersion:'0.1.0',createdDate:clock().slice(0,10),locale:'en',displayName:p.name||null,

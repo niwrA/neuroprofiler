@@ -8,6 +8,7 @@ const props=defineProps({execute:{type:Function,required:true},revision:{type:Nu
 const emit=defineEmits(['back'])
 const relationId=ref(CANDIDATE_RELATIONS[0].id)
 const contextId=ref('all')
+const inquiry=computed(()=>{props.revision;return props.execute('inquiry.evidence',{relationId:relationId.value,contextId:contextId.value})})
 const evaluation=computed(()=>{props.revision;return props.execute('model.evaluate',{relationId:relationId.value,contextId:contextId.value})})
 const settingLabel=id=>contexts.find(c=>c.id===id)?.label||id
 const timestamp=value=>new Date(value).toLocaleString()
@@ -37,6 +38,12 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
       <p><b>Possible mechanism families:</b> {{ evaluation.relation.mechanisms.join(', ') }}. These are not inferred from your responses.</p>
       <h3>Other explanations to consider</h3>
       <ul><li v-for="alternative in evaluation.relation.alternatives" :key="alternative">{{ alternative }}</li></ul>
+    </section>
+    <section class="research-alternative">
+      <h2>Relevant functional self-reports</h2>
+      <p>These are retrospective reports selected for topic relevance, not evidence that the candidate mechanism or relationship is present. The newest inquiry in each setting is shown separately.</p>
+      <p v-if="!inquiry.groups.length">No completed functional inquiry for this setting yet.</p>
+      <details v-for="group in inquiry.groups" :key="group.id"><summary>{{ settingLabel(group.contextId) }} · {{ timestamp(group.recordedAt) }}</summary><ul><li v-for="item in group.items" :key="item.itemId">{{ item.text }} <b>{{ item.label }}</b> <small>({{ item.facet.replaceAll('_',' ') }})</small></li></ul></details>
     </section>
     <section class="research-alternative">
       <h2>What is observable in your log?</h2>
