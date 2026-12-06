@@ -31,3 +31,6 @@ Independently callable contract + handler + validation and authorization/scope +
 
 ## V15 migration pass
 See [V15 capability migration](../capability-migration-v15.md) for the migrated profile lifecycle, analysis and export contracts, local repository, assessment session and reusable observation experiences. The historical table above is retained for traceability. The remaining work is verification, presentation extraction and new feature development; do not describe the existing legacy heuristics or future interactive tasks as validated.
+
+## V16 presentation pass
+See [V16 presentation refactor](../presentation-refactor-v16.md). Existing profile, context, assessment, comparison, interpretation and evidence views consume semantic descriptors and shared operations. Explicit user interaction settings are stored separately from instruments and profile measurements. Feature-branch CI includes a Chromium smoke suite; a successful production build alone does not establish accessibility or browser behavior. Manual assistive-technology review remains necessary.

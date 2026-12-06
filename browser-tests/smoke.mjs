@@ -9,7 +9,7 @@ try{
  for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}if(i===59)throw Error('Preview did not start');await delay(250)}
  browser=await chromium.launch({headless:true});
  const context=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});
- const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ const page=await context.newPage();page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const visible=async l=>{await l.waitFor({state:'visible',timeout:10000});assert.ok(await l.isVisible())};
  const primary=name=>page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name,exact:true});
  const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('neuroprofile-profiles-v01')));
