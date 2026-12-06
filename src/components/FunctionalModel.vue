@@ -1,5 +1,6 @@
 <script setup>
 import { computed,ref } from 'vue'
+import PersonalModelLearning from './PersonalModelLearning.vue'
 import { contexts } from '../data.js'
 import { CANDIDATE_RELATIONS,MODEL_LAYERS,PAIR_POLICY,evaluateRelation,functionalModelDefinition } from '../domain/functional-model.js'
 const props=defineProps({moments:{type:Array,required:true}})
@@ -72,6 +73,7 @@ function exportDefinition(){
         </article>
       </details>
     </section>
+    <PersonalModelLearning :moments="props.moments" :relation-id="relationId" :context-id="contextId" />
     <section class="research-alternative"><h2>Interpretive boundaries</h2><ul><li v-for="limitation in evaluation.limitations" :key="limitation">{{ limitation }}</li></ul><p>Whether any of this is useful, desirable or problematic is your own evaluation. No intervention is automatically recommended.</p><button class="secondary" @click="exportDefinition">Export model definition (no personal data)</button></section>
   </section>
 </template>
