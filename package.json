@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test",
+    "prebuild": "npm test",
+    "snapshot:instrument": "node tools/snapshot-instrument.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "latest",

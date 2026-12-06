@@ -1,5 +1,11 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { createObservation, migrateLegacyObservations, scoreResponse, getScoreEvidence } from './domain/measurement.js' // MEASUREMENT_FOUNDATION_V1
+import { createContextSession, migrateContextSessions, summarizeObservations } from './domain/context-model.js' // CONTEXT_STATE_V2
+import { inspectQuestion, RESEARCH_QUESTIONS } from './domain/hypotheses.js' // EXPLANATORY_MODEL_V3
+import { createResearchSession, migrateResearchSessions, addResearchSession, researchSummary } from './domain/personal-research.js' // PERSONAL_RESEARCH_V4
+import { auditPersonalData, evidenceOverview, validationReport, CONSTRUCT_REGISTRY } from './domain/validation.js' // SCIENTIFIC_VALIDATION_V5
+import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary, createProtocolDraft } from './domain/research-protocol.js' // RESEARCH_PROTOCOL_V6
 import { contextIntakeFields, contextOffsets, contextQuestionEnds, contextQuestionStats, contextResponseOptions, contextScenes, contexts, defaults, groups, questions, stats } from './data'
 
 const screen = ref('home')
@@ -17,6 +23,82 @@ const assessmentIndex = ref(0)
 const assessmentAnswers = reactive({})
 const contextIntake = reactive({ workType: 'knowledge', workSetting: 'shared', learningType: 'self', living: 'alone', relationship: 'none', friendsPattern: 'small' })
 const contextAnswers = reactive({})
+const observations = ref([])
+const contextSessions = ref([])
+const researchSessions = ref([])
+const conditionFields = [
+  { id: 'sensoryLoad', label: 'Sensory load' },
+  { id: 'socialDemand', label: 'Social demand' },
+  { id: 'timePressure', label: 'Time pressure' },
+  { id: 'fatigue', label: 'Current fatigue' },
+  { id: 'stress', label: 'Current stress' },
+  { id: 'energy', label: 'Current energy' },
+]
+const emptyConditions = () => Object.fromEntries(conditionFields.map(field => [field.id, 'unknown']))
+const contextStateDraft = reactive(emptyConditions())
+const emptyResearchDraft = () => ({ ...emptyConditions(), contextId: 'self', value: '', note: '', consent: false })
+const researchDraft = reactive(emptyResearchDraft())
+const researchError = ref('')
+const researchQuestions = RESEARCH_QUESTIONS
+const researchQuestionId = ref('interruption')
+const researchFactor = computed(() => researchQuestions.find(q => q.id === researchQuestionId.value)?.contextFactor || 'timePressure')
+const researchInspection = computed(() => inspectQuestion(researchQuestionId.value, observations.value, contextSessions.value))
+const researchResults = computed(() => researchSummary(researchSessions.value, { questionId: researchQuestionId.value, factor: researchFactor.value }))
+const recentResearchSessions = computed(() => researchSessions.value.filter(s => s.questionId === researchQuestionId.value).slice().sort((a,b) => b.recordedAt.localeCompare(a.recordedAt)).slice(0, 8))
+const validationDataQuality = computed(() => auditPersonalData({ observations: observations.value, researchSessions: researchSessions.value }))
+const validationEvidence = evidenceOverview()
+const validationConstructs = CONSTRUCT_REGISTRY.length
+const researchProtocolStudies = STUDY_PROTOCOLS
+const researchItemAudit = verifyItemDictionary(ITEM_DICTIONARY)
+const contextHistory = computed(() => stats.map(stat => ({ stat, ...summarizeObservations(observations.value, { constructId: stat.id, contextId: contextAssessmentId.value }) })).filter(item => item.count > 1))
+function resetResearchDrafts() {
+  Object.assign(contextStateDraft, emptyConditions())
+  Object.assign(researchDraft, emptyResearchDraft())
+  researchError.value = ''
+}
+function splitConditions(draft) {
+  return {
+    context: { sensoryLoad: draft.sensoryLoad, socialDemand: draft.socialDemand, timePressure: draft.timePressure },
+    state: { fatigue: draft.fatigue, stress: draft.stress, energy: draft.energy },
+  }
+}
+function recordResearchCheckin() {
+  researchError.value = ''
+  try {
+    if (!activeProfile.value) throw Error('Select a local profile first')
+    if (!availableContexts.value.some(c => c.id === researchDraft.contextId)) throw Error('Choose an available setting')
+    const session = createResearchSession({
+      questionId: researchQuestionId.value, contextId: researchDraft.contextId, value: researchDraft.value,
+      ...splitConditions(researchDraft), note: researchDraft.note, consent: researchDraft.consent,
+    })
+    researchSessions.value = addResearchSession(researchSessions.value, session)
+    Object.assign(researchDraft, emptyResearchDraft())
+    saveLocal('Research check-in saved locally')
+  } catch (error) { researchError.value = error.message }
+}
+function deleteResearchCheckin(id) {
+  if (!confirm('Delete this research check-in from this browser?')) return
+  researchSessions.value = researchSessions.value.filter(s => s.id !== id)
+  saveLocal('Research check-in deleted')
+}
+function downloadResearchJson(payload, filename) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+function exportValidationReport() {
+  downloadResearchJson(validationReport({ observations: observations.value, researchSessions: researchSessions.value }), 'neuroprofiler-validation-methodology-v5.json')
+}
+function exportResearchProtocolDraft() {
+  downloadResearchJson(createProtocolDraft(), 'neuroprofiler-measurement-research-protocol-v6-DRAFT.json')
+}
+function exportResearchRecords() {
+  if (!confirm('Export raw local research records? This file includes exact timestamps, answers, conditions and any notes. Share it only if you choose to.')) return
+  downloadResearchJson({ schemaVersion: 1, profileId: activeProfileId.value, observations: observations.value, contextSessions: contextSessions.value, researchSessions: researchSessions.value }, 'neuroprofiler-private-research-records.json')
+}
 const contextScores = reactive({})
 const contextWeights = reactive({})
 const contextAssessmentId = ref('work')
@@ -54,8 +136,17 @@ function clamp(value) { return Math.max(0, Math.min(100, Math.round(value))) }
 function contextualScore(id, contextId) {
   if (contextId === 'self') return scores[id]
   if (contextScores[contextId]?.[id] !== undefined) return contextScores[contextId][id]
+  // Illustrative fallback retained for visual compatibility; not a measurement.
   return clamp(scores[id] + (contextOffsets[contextId]?.[id] || 0))
 }
+function scoreEvidence(id, contextId = 'self') {
+  const evidence = getScoreEvidence({ constructId: id, contextId, observations: observations.value, defaults, contextOffsets })
+  const displayed = contextualScore(id, contextId)
+  const stored = contextId === 'self' || contextScores[contextId]?.[id] !== undefined
+  if (stored && evidence.measured && evidence.value === displayed) return evidence
+  return { value: displayed, origin: 'illustrative', measured: false }
+}
+const hasGeneralEvidence = computed(() => stats.every(stat => scoreEvidence(stat.id).measured))
 
 const availableContexts = computed(() => contexts.filter(context => {
   if (context.id === 'self' || context.id === 'friends' || context.id === 'home' || context.id === 'holiday') return true
@@ -71,7 +162,7 @@ const activeContextQuestion = computed(() => {
   const scene = contextScenes[context?.id]?.[statId] || contextPrompt(statId, context)
   return { stat: statId, text: `${scene} ${contextQuestionEnds[statId] || ''}`.trim(), options: contextResponseOptions[statId] }
 })
-function isContextComplete(contextId) { return contextQuestionStats.every(statId => contextScores[contextId]?.[statId] !== undefined) }
+function isContextComplete(contextId) { return contextQuestionStats.every(statId => scoreEvidence(statId, contextId).measured) }
 const unfinishedContexts = computed(() => availableContexts.value.filter(context => context.id !== 'self' && !isContextComplete(context.id)))
 const nextContext = computed(() => unfinishedContexts.value[0] || null)
 const completedContextCount = computed(() => availableContexts.value.filter(context => context.id !== 'self' && isContextComplete(context.id)).length)
@@ -106,8 +197,9 @@ const obviousDifferences = computed(() => contextDifferences.value.filter(item =
 const clearSimilarities = computed(() => contextDifferences.value.filter(item => Math.abs(item.delta) <= 5).slice(0, 5))
 const contextMeasured = computed(() => isContextComplete(compareContext.value))
 const contextSpread = computed(() => Math.max(0, ...stats.map(stat => {
-  const values = availableContexts.value.filter(c => c.id !== 'self' && isContextComplete(c.id)).map(c => contextualScore(stat.id, c.id))
-  return values.length ? Math.max(scores[stat.id], ...values) - Math.min(scores[stat.id], ...values) : 0
+  const values = availableContexts.value.filter(c => c.id !== 'self' && isContextComplete(c.id) && scoreEvidence(stat.id, c.id).measured).map(c => contextualScore(stat.id, c.id))
+  if (scoreEvidence(stat.id).measured) values.push(scores[stat.id])
+  return values.length > 1 ? Math.max(...values) - Math.min(...values) : 0
 })))
 
 const followUpIndicators = computed(() => [
@@ -121,13 +213,14 @@ const followUpIndicators = computed(() => [
   { id:'energy', title:'Recovery & sustainable demand', signal:'Recovery speed plus context shifts', active:scores.recovery<=40, detail:'Explore whether cognitive, social or sensory effort predicts delayed fatigue, and which forms of rest actually restore usable capacity.' },
 ])
 
-function resultScore(statId) { return acrossContextScore(statId) ?? scores[statId] }
+function resultScore(statId) { return acrossContextScore(statId) ?? (scoreEvidence(statId).measured ? scores[statId] : null) }
 function measuredContextValues(statId) { return measuredContexts.value.map(context => ({ context, value: contextScores[context.id]?.[statId] })).filter(item => item.value !== undefined) }
 function evidenceFor(statIds) {
-  const values = statIds.flatMap(statId => measuredContextValues(statId).map(item => item.value))
-  if (!values.length) return { label: 'General-self indication', confidence: 'early' }
-  const spread = Math.max(...values) - Math.min(...values)
-  return spread >= 20 ? { label: 'Strongly context-dependent', confidence: 'context' } : measuredContexts.value.length >= 2 ? { label: `Supported across ${measuredContexts.value.length} contexts`, confidence: 'supported' } : { label: 'One context measured', confidence: 'early' }
+  const valuesByStat = statIds.map(statId => measuredContextValues(statId).map(item => item.value))
+  const maxSpread = Math.max(0, ...valuesByStat.map(values => values.length > 1 ? Math.max(...values) - Math.min(...values) : 0))
+  const contextCount = measuredContexts.value.length
+  if (!valuesByStat.some(values => values.length)) return { label: 'Exploratory general self-report', confidence: 'early' }
+  return maxSpread >= 20 ? { label: 'Reported context difference', confidence: 'context' } : contextCount >= 2 ? { label: 'Reports across ' + contextCount + ' contexts (not validated)', confidence: 'early' } : { label: 'One context reported', confidence: 'early' }
 }
 function contextExtremes(statId) {
   const values = measuredContextValues(statId).sort((a,b) => b.value - a.value)
@@ -148,7 +241,7 @@ const interpretationPatterns = computed(() => {
     { id:'predictability', title:'Prepared adaptability', icon:'□', active:score('structure')>=68 || score('change')<=45, stats:['structure','change','planning'], strength:'Clear expectations and advance preparation may free attention for high-quality execution.', challenge:'Late ambiguity or unexpected changes may require rebuilding a mental model before performance returns.', supports:['Make ownership and success criteria explicit','Signal likely changes early','Provide a revised sequence, not only a new destination'], watch:'Needing a transition is different from being unable to adapt.' },
     { id:'social-range', title:'Contextual social range', icon:'◌', active:(contextExtremes('sociability')?.gap||0)>=18 || (contextExtremes('expressing')?.gap||0)>=18, stats:['sociability','expressing','directness'], strength:'Different relationships may unlock substantially different levels of connection, expression and directness.', challenge:'Others may see only one version of you, while adaptation or recovery costs remain private.', supports:['Name the formats in which expression is easiest','Allow preparation or written follow-up','Do not use one social setting as proof of universal capacity'], watch:'Variation may reflect trust, role, group size, sensory load or learned adaptation.' },
   ]
-  return patterns.filter(pattern => pattern.active).map(pattern => ({ ...pattern, evidence:evidenceFor(pattern.stats), extremes:pattern.stats.map(id => ({ id, data:contextExtremes(id) })).find(item => item.data?.gap >= 12) }))
+  return patterns.filter(pattern => pattern.active && pattern.stats.every(id => resultScore(id) !== null)).map(pattern => ({ ...pattern, evidence:evidenceFor(pattern.stats), extremes:pattern.stats.map(id => ({ id, data:contextExtremes(id) })).find(item => item.data?.gap >= 12) }))
 })
 const visibleInterpretationPatterns = computed(() => interpretationPatterns.value.filter(pattern => {
   if (interpretationFilter.value === 'all') return true
@@ -259,6 +352,7 @@ function contextPrompt(statId, context) {
 function startContextAssessment(contextId) {
   if (!contextSetupCompleted.value) { screen.value = 'context-setup'; return }
   contextAssessmentId.value = contextId
+  Object.assign(contextStateDraft, emptyConditions())
   contextAssessmentIndex.value = 0
   screen.value = 'context-assessment'
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -274,7 +368,13 @@ function answerContext(value) {
 
 function finishContextAssessment() {
   const contextId = contextAssessmentId.value
-  contextScores[contextId] = { ...(contextScores[contextId] || {}), ...(contextAnswers[contextId] || {}) }
+  const now = new Date().toISOString()
+  const answers = contextAnswers[contextId] || {}
+  if (!contextQuestionStats.every(id => typeof answers[id] === 'number' && Number.isFinite(answers[id]) && answers[id] >= 0 && answers[id] <= 100)) return
+  const recorded = contextQuestionStats.map(constructId => createObservation({ constructId, contextId, value: answers[constructId], recordedAt: now }))
+  contextScores[contextId] = Object.fromEntries(recorded.map(o => [o.constructId, scoreResponse(o.value)]))
+  observations.value = [...observations.value, ...recorded]
+  contextSessions.value = [...contextSessions.value, createContextSession({ contextId, recordedAt: now, ...splitConditions(contextStateDraft) })]
   if (!contextWeights[contextId]) contextWeights[contextId] = 1
   lastCompletedContextId.value = contextId
   compareContext.value = contextId
@@ -327,6 +427,9 @@ function syncActiveProfile() {
   if (!profile) return
   profile.scores = { ...scores }
   profile.answers = { ...assessmentAnswers }
+  profile.observations = JSON.parse(JSON.stringify(observations.value))
+  profile.contextSessions = JSON.parse(JSON.stringify(contextSessions.value))
+  profile.researchSessions = JSON.parse(JSON.stringify(researchSessions.value))
   profile.contextIntake = { ...contextIntake }
   profile.contextAnswers = JSON.parse(JSON.stringify(contextAnswers))
   profile.contextScores = JSON.parse(JSON.stringify(contextScores))
@@ -345,6 +448,11 @@ function switchProfile(id) {
   Object.assign(scores, Object.fromEntries(stats.map(stat => [stat.id, target.scores?.[stat.id] ?? 50])))
   Object.keys(assessmentAnswers).forEach(key => delete assessmentAnswers[key])
   Object.assign(assessmentAnswers, target.answers || {})
+  observations.value = migrateLegacyObservations(target)
+  contextSessions.value = migrateContextSessions(target)
+  researchSessions.value = migrateResearchSessions(target)
+  resetResearchDrafts()
+  if (['assessment','context-assessment'].includes(screen.value)) screen.value = 'home'
   Object.assign(contextIntake, { workType: 'knowledge', workSetting: 'shared', learningType: 'self', living: 'alone', relationship: 'none', friendsPattern: 'small' }, target.contextIntake || {})
   Object.keys(contextAnswers).forEach(key => delete contextAnswers[key])
   Object.assign(contextAnswers, target.contextAnswers || {})
@@ -355,6 +463,7 @@ function switchProfile(id) {
   contextSetupCompleted.value = Boolean(target.contextSetupCompleted)
   hydratingProfile = false
   profileMenu.value = false
+  syncActiveProfile()
   persistProfiles()
   savedNotice.value = `Switched to ${target.name}`
 }
@@ -374,7 +483,7 @@ function createProfile() {
   const profile = {
     id: makeId(), name,
     scores: Object.fromEntries(stats.map(stat => [stat.id, 50])),
-    answers: {}, contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
+    answers: {}, observations: [], contextSessions: [], researchSessions: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
   }
   syncActiveProfile()
@@ -440,7 +549,11 @@ function answer(value) {
 }
 
 function finishAssessment() {
-  Object.entries(assessmentAnswers).forEach(([key, val]) => { scores[key] = clamp(val) })
+  const now = new Date().toISOString()
+  if (!questions.every(q => typeof assessmentAnswers[q.stat] === 'number' && Number.isFinite(assessmentAnswers[q.stat]) && assessmentAnswers[q.stat] >= 0 && assessmentAnswers[q.stat] <= 100)) return
+  const recorded = questions.map(q => createObservation({ constructId: q.stat, value: assessmentAnswers[q.stat], recordedAt: now }))
+  for (const o of recorded) scores[o.constructId] = scoreResponse(o.value)
+  observations.value = [...observations.value, ...recorded]
   if (activeProfile.value) activeProfile.value.completed = true
   const upcoming = contextSetupCompleted.value ? nextContext.value : null
   saveLocal(upcoming ? `General map complete · ${upcoming.label} is next` : 'Your map has been updated')
@@ -457,14 +570,28 @@ function saveLocal(message = 'Saved on this device') {
 
 function resetLocal() {
   if (!confirm('Erase every local profile from this browser and restore one anonymous example?')) return
+  hydratingProfile = true
   localStorage.removeItem('neuroprofile-v01')
   localStorage.removeItem('neuroprofile-profiles-v01')
-  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, observations: [], contextSessions: [], researchSessions: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
   profiles.value = [replacement]
   activeProfileId.value = replacement.id
   compareProfileIds.value = [replacement.id]
   Object.assign(scores, defaults)
   Object.keys(assessmentAnswers).forEach(k => delete assessmentAnswers[k])
+  for (const obj of [contextAnswers, contextScores, contextWeights]) Object.keys(obj).forEach(k => delete obj[k])
+  Object.assign(contextIntake, { workType:'knowledge', workSetting:'shared', learningType:'self', living:'alone', relationship:'none', friendsPattern:'small' })
+  contextSetupCompleted.value = false
+  observations.value = []
+  contextSessions.value = []
+  researchSessions.value = []
+  resetResearchDrafts()
+  selectedContext.value = 'self'
+  compareContext.value = 'work'
+  visualContext.value = 'self'
+  screen.value = 'home'
+  hydratingProfile = false
+  syncActiveProfile()
   persistProfiles()
   savedNotice.value = 'Local profile erased'
 }
@@ -481,14 +608,14 @@ function exportProfile() {
         construct: stat.id,
         category: stat.group === 'fit' ? 'preference' : 'trait_self_report',
         value: scores[stat.id], scale: { min: 0, max: 100 },
-        evidence: 'self_report', percentile: null,
+        evidence: scoreEvidence(stat.id).origin, percentile: null,
       })),
       contexts: contexts.filter(c => c.id !== 'self').map(context => ({
         id: `context.${context.id}`,
-        measured: Boolean(contextScores[context.id]),
+        measured: isContextComplete(context.id),
         scores: stats.filter(stat => contextScores[context.id]?.[stat.id] !== undefined).map(stat => ({
           construct: stat.id, category: 'context_expression',
-          value: contextualScore(stat.id, context.id), evidence: 'retrospective_self_report',
+          value: contextualScore(stat.id, context.id), evidence: scoreEvidence(stat.id, context.id).origin,
         })),
       })),
       contextIntake: { ...contextIntake },
@@ -561,6 +688,9 @@ onMounted(() => {
     Object.assign(scores, selected.scores || defaults)
     Object.keys(assessmentAnswers).forEach(key => delete assessmentAnswers[key])
     Object.assign(assessmentAnswers, selected.answers || {})
+    observations.value = migrateLegacyObservations(selected)
+    contextSessions.value = migrateContextSessions(selected)
+    researchSessions.value = migrateResearchSessions(selected)
     Object.assign(contextIntake, selected.contextIntake || {})
     Object.assign(contextAnswers, selected.contextAnswers || {})
     Object.assign(contextScores, selected.contextScores || {})
@@ -568,6 +698,7 @@ onMounted(() => {
     contextSetupCompleted.value = Boolean(selected.contextSetupCompleted)
   }
   hydratingProfile = false
+  syncActiveProfile()
   persistProfiles()
 })
 
@@ -577,6 +708,10 @@ watch(contextIntake, () => { if (!hydratingProfile) saveLocal('') }, { deep: tru
 watch(contextAnswers, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
 watch(contextScores, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
 watch(contextWeights, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
+watch(observations, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
+watch(contextSessions, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
+watch(researchSessions, () => { if (!hydratingProfile) saveLocal('') }, { deep: true, flush: 'sync' })
+watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraft()); researchError.value = '' })
 </script>
 
 <template>
@@ -685,10 +820,20 @@ watch(contextWeights, () => { if (!hydratingProfile) saveLocal('') }, { deep: tr
         <div class="question-panel">
           <div class="question-meta">{{ stats.find(s => s.id === activeContextQuestion.stat)?.label }} · {{ contexts.find(c=>c.id===contextAssessmentId)?.label }}</div>
           <h2>{{ activeContextQuestion.text }}</h2>
+          <div v-if="contextAssessmentIndex === 0" class="assessment-note research-fields">
+            <b>Optional current conditions</b>
+            <p>These describe conditions when answering, not necessarily throughout the six-month recall period. Unknown is fine.</p>
+            <label v-for="field in conditionFields" :key="field.id">{{ field.label }}
+              <select v-model="contextStateDraft[field.id]">
+                <option value="unknown">Not specified</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+              </select>
+            </label>
+          </div>
           <p><b>Picture this in your setting: {{ contextSubject(contextAssessmentId) }}.</b> Choose what is most typical during the last six months—not what you can do on your best day.</p>
           <div class="answer-scale"><button v-for="(option, optionIndex) in activeContextQuestion.options" :key="option.value" @click="answerContext(option.value)"><span>{{ String.fromCharCode(65 + optionIndex) }}</span><b>{{ option.label }}</b><small>{{ option.detail }}</small></button></div>
           <button v-if="contextAssessmentIndex > 0" class="text-button previous" @click="contextAssessmentIndex--">← Previous question</button>
         </div>
+        <p v-if="contextHistory.length" class="assessment-note">Repeated recorded answers in this context: {{ contextHistory.length }} constructs. These are descriptive reports, not evidence of a cause.</p>
         <p class="assessment-note">The scenario is tailored from broad context information. It still measures retrospective self-perception; repeated in-the-moment check-ins can provide a stronger estimate later.</p>
       </section>
 
@@ -700,8 +845,8 @@ watch(contextWeights, () => { if (!hydratingProfile) saveLocal('') }, { deep: tr
         <div class="summary-card">
           <div class="summary-copy">
             <span class="summary-label">Your signature pattern</span>
-            <h2>Curious systems builder</h2>
-            <p>You combine strong curiosity, detail and big-picture thinking. You tend to work best with meaningful autonomy and enough uninterrupted time to build a coherent model.</p>
+            <h2>{{ hasGeneralEvidence ? 'Your reported tendencies' : 'Illustrative profile' }}</h2>
+            <p>{{ hasGeneralEvidence ? 'These are your highest current general self-report scores, not measured neurological abilities or a ranking of your strengths.' : 'Unanswered dimensions use illustrative values. Complete the guided map before treating the profile as personal evidence.' }}</p>
             <div class="evidence-line"><span>Based on</span><b v-for="stat in standoutStats" :key="stat.id">{{ stat.label }} {{ scores[stat.id] }}</b></div>
           </div>
           <div class="summary-rings">
@@ -762,17 +907,17 @@ watch(contextWeights, () => { if (!hydratingProfile) saveLocal('') }, { deep: tr
         </div>
 
         <div class="insight-row">
-          <article class="insight-card dark"><span>Context insight</span><h3>Your focus is deep, but interruptions may have a {{ reloadCost }}% reload cost.</h3><button @click="go('worlds')">Explore different worlds →</button></article>
-          <article class="insight-card paper"><span>Energy economy</span><h3>Purpose and independence look energising. Rapid recovery may need more support.</h3><button @click="go('rhythms')">Open observed rhythms →</button></article>
+          <article class="insight-card dark"><span>Context insight</span><h3>Explore whether interruptions affect the way you regain your focus.</h3><button @click="go('worlds')">Explore different worlds →</button></article>
+          <article class="insight-card paper"><span>Energy economy</span><h3>Explore how your experiences vary with purpose, autonomy and recovery.</h3><button @click="go('rhythms')">Open observed rhythms →</button></article>
         </div>
       </section>
 
       <section v-else-if="screen === 'patterns'" class="patterns-view">
-        <div class="patterns-hero"><div><p class="eyebrow">Interpretation layer</p><h1>Potential strengths.<br><em>Possible friction.</em></h1><p>Each pattern combines several results and shows both sides of the same tendency. These are hypotheses to test against experience—not verdicts, diagnoses or predictions of success.</p></div><div class="interpretation-status"><span>Evidence currently available</span><b>{{ activeProfile?.completed ? 'General self' : 'No completed general map' }}</b><b>{{ measuredContexts.length }} measured context{{ measuredContexts.length===1?'':'s' }}</b><small>{{ measuredContexts.length >= 2 ? 'Context-supported interpretation is available.' : 'Complete two or more contexts to distinguish stable and situation-dependent patterns.' }}</small></div></div>
+        <div class="patterns-hero"><div><p class="eyebrow">Interpretation layer</p><h1>Potential strengths.<br><em>Possible friction.</em></h1><p>Each pattern combines several results and shows both sides of the same tendency. These are hypotheses to test against experience—not verdicts, diagnoses or predictions of success.</p></div><div class="interpretation-status"><span>Evidence currently available</span><b>{{ activeProfile?.completed ? 'General self' : 'No completed general map' }}</b><b>{{ measuredContexts.length }} measured context{{ measuredContexts.length===1?'':'s' }}</b><small>{{ measuredContexts.length >= 2 ? 'Multiple reported contexts are available; interpretation remains exploratory.' : 'Complete two or more contexts to explore reported differences.' }}</small></div></div>
 
         <div v-if="!activeProfile?.completed && !measuredContexts.length" class="patterns-empty"><span>Start with evidence</span><h2>Complete the guided mapping before interpreting results.</h2><p>Strengths and challenges should not be inferred from the example scores shown in an unfinished profile.</p><button class="primary" @click="startJourney">Start guided mapping →</button></div>
         <template v-else>
-          <div class="interpretation-controls"><div><button v-for="filter in [{id:'all',label:'Balanced view'},{id:'strength',label:'Strengths'},{id:'challenge',label:'Challenges'},{id:'context',label:'Context shifts'}]" :key="filter.id" :class="{active:interpretationFilter===filter.id}" @click="interpretationFilter=filter.id">{{ filter.label }}</button></div><span>{{ visibleInterpretationPatterns.length }} patterns currently supported</span></div>
+          <div class="interpretation-controls"><div><button v-for="filter in [{id:'all',label:'Balanced view'},{id:'strength',label:'Strengths'},{id:'challenge',label:'Challenges'},{id:'context',label:'Context shifts'}]" :key="filter.id" :class="{active:interpretationFilter===filter.id}" @click="interpretationFilter=filter.id">{{ filter.label }}</button></div><span>{{ visibleInterpretationPatterns.length }} exploratory patterns suggested</span></div>
 
           <div class="pattern-cards">
             <article v-for="pattern in visibleInterpretationPatterns" :key="pattern.id" class="pattern-card" :class="[`confidence-${pattern.evidence.confidence}`, `view-${interpretationFilter}`]">
@@ -792,6 +937,69 @@ watch(contextWeights, () => { if (!hydratingProfile) saveLocal('') }, { deep: tr
 
           <div class="interpretation-method"><div><span class="section-kicker">How these statements are made</span><h2>No score is inherently a strength or a problem.</h2></div><div><p>Cards appear only when a combination crosses a provisional rule. General self provides an early indication; measured contexts show whether it repeats or varies. A challenge describes likely friction under certain demands—not a defect in the person.</p><p>The interpretation follows a person–environment-fit and strengths-based direction. Public use still requires validation of thresholds, false-positive testing, lived-experience review and clear governance for consequential use.</p><div><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9978378/" target="_blank" rel="noreferrer">Strengths-based environments ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8584340/" target="_blank" rel="noreferrer">Sensitivity in supportive and difficult settings ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10430771/" target="_blank" rel="noreferrer">Neurodiversity-affirming framework ↗</a></div></div></div>
         </template>
+
+        <section class="interpretation-method research-workspace" aria-label="Research hypotheses">
+          <div><span class="section-kicker">Research workspace · candidate explanations</span><h2>Questions to test, not conclusions</h2><p>Choose a question to inspect competing explanations. None is inferred, ranked or validated by these self-reports.</p></div>
+          <div>
+            <label for="research-question">Research question</label>
+            <select id="research-question" v-model="researchQuestionId"><option v-for="question in researchQuestions" :key="question.id" :value="question.id">{{ question.title }}</option></select>
+            <p><b>Candidate family:</b> {{ researchInspection.mechanismFamily.label }} (conceptual, not measured)</p>
+            <p><b>Available retrospective observations:</b> {{ researchInspection.evidence.observationCount }} across {{ researchInspection.evidence.distinctContexts }} context(s). {{ researchInspection.evidence.contextSessionsWithFactor }} context sessions record the relevant factor. Historical records are not linked by timestamps.</p>
+            <article v-for="alternative in researchInspection.alternatives" :key="alternative.id" class="research-alternative">
+              <b>{{ alternative.label }} · untested</b>
+              <p>{{ alternative.explanation }}</p><p><b>Testable prediction:</b> {{ alternative.prediction }}</p>
+            </article>
+            <p><small>These are conceptual possibilities, not personalized causal explanations. Retrospective self-report cannot identify neural mechanisms.</small></p>
+          </div>
+        </section>
+
+        <section class="interpretation-method research-workspace" aria-label="Personal research log">
+          <div><span class="section-kicker">Personal research · opt-in check-ins</span><h2>Explore your own question</h2><p>Each new entry explicitly links one current rating to the conditions you report at the same time. Older assessments are not linked or rewritten. Entries remain in this browser.</p></div>
+          <div>
+            <p><b>Question:</b> {{ researchQuestions.find(q => q.id === researchQuestionId)?.title }}</p>
+            <div class="research-fields">
+              <label>Setting <select v-model="researchDraft.contextId"><option v-for="context in availableContexts" :key="context.id" :value="context.id">{{ context.label }}</option></select></label>
+              <label>Current {{ researchInspection.constructId }} rating (0–100; higher means more of this tendency) <input v-model.number="researchDraft.value" type="number" min="0" max="100" step="1" placeholder="Enter rating" /></label>
+              <label v-for="field in conditionFields" :key="field.id">{{ field.label }}<select v-model="researchDraft[field.id]"><option value="unknown">Not recorded</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+            </div>
+            <label>Optional note (up to 1000 characters)<textarea v-model="researchDraft.note" maxlength="1000" rows="2"></textarea></label>
+            <label class="research-consent"><input v-model="researchDraft.consent" type="checkbox" /><span>I choose to save this check-in in my local personal research log.</span></label>
+            <button class="primary" :disabled="!researchDraft.consent || !Number.isInteger(researchDraft.value) || researchDraft.value < 0 || researchDraft.value > 100" @click="recordResearchCheckin">Save linked check-in</button>
+            <p v-if="researchError" role="alert">{{ researchError }}</p>
+            <p><b>{{ researchResults.count }} linked check-ins</b> for this question · {{ researchResults.distinctContexts }} setting(s).</p>
+            <p>Exploratory view by {{ researchFactor }}: <span v-for="level in ['low','medium','high','unknown']" :key="level">{{ level }}: {{ researchResults.byLevel[level].count }} (mean {{ researchResults.byLevel[level].mean ?? '—' }}) · </span></p>
+            <p v-if="researchResults.comparison"><b>Descriptive high–low difference:</b> {{ researchResults.comparison.difference }} points. Not an estimated causal effect, validated test or significance result.</p>
+            <p v-else>At least two low and two high reports are required before showing a descriptive comparison. Missing data are not inferred.</p>
+            <div v-if="recentResearchSessions.length"><b>Recent check-ins for this question</b>
+              <div v-for="entry in recentResearchSessions" :key="entry.id" class="research-entry"><span>{{ entry.recordedAt.slice(0,16).replace('T',' ') }} · {{ entry.contextId }} · {{ entry.observation.value }}/100</span><button class="secondary" @click="deleteResearchCheckin(entry.id)">Delete</button></div>
+            </div>
+            <button class="secondary" @click="exportResearchRecords">Export private raw records (JSON)</button>
+            <p><small>Raw export includes timestamps, responses, conditions and notes; the existing profile summary export does not.</small></p>
+          </div>
+        </section>
+
+        <section class="interpretation-method research-workspace" aria-label="Scientific validation status">
+          <div><span class="section-kicker">Scientific foundation · evidence status</span><h2>What has—and has not—been validated?</h2><p>The 0–100 values are exploratory self-reports, not clinical or neural measurements, normative percentiles or diagnostic scores.</p></div>
+          <div>
+            <p><b>{{ validationConstructs }} exploratory constructs</b> · <b>{{ validationEvidence.counts.not_evaluated }} of {{ validationEvidence.totalDomains }} validation domains not yet evaluated.</b></p>
+            <p>Content validity, response processes, internal structure, reliability, measurement invariance, external relations and consequences of use.</p>
+            <p><b>Local data-quality check:</b> {{ validationDataQuality.observations.usable }} usable of {{ validationDataQuality.observations.recorded }} raw self-reports; {{ validationDataQuality.observations.excluded }} excluded; {{ validationDataQuality.observations.legacy }} migrated legacy reports.</p>
+            <p><b>Explicitly linked research sessions:</b> {{ validationDataQuality.linkedResearch.structurallyLinked }} of {{ validationDataQuality.linkedResearch.recorded }}.</p>
+            <p><small>These counts describe provenance and structure, not accuracy, reliability or validity. More entries do not validate the instrument.</small></p>
+            <button class="secondary" @click="exportValidationReport">Export methodology and quality summary (JSON)</button>
+          </div>
+        </section>
+
+        <section class="interpretation-method research-workspace" aria-label="Research protocol planning">
+          <div><span class="section-kicker">Measurement research · planning only</span><h2>How could these items be tested?</h2><p>Five proposed studies. None is preregistered, approved, executed or used to upgrade validity.</p></div>
+          <div>
+            <p><b>{{ researchProtocolStudies.length }} draft studies</b> · <b>{{ researchItemAudit.recorded }} item definitions</b> · {{ researchItemAudit.incompleteWording.length }} missing general item wordings or options.</p>
+            <p>General item wording and context templates are taken from the live instrument. A reviewed, frozen version is still required before research.</p>
+            <ul><li v-for="study in researchProtocolStudies" :key="study.id"><b>{{ study.id }} · {{ study.title }}</b> — {{ study.objective }}</li></ul>
+            <p><small>Draft protocols are planning aids, not ethics approval, preregistration or proof of reliability or validity.</small></p>
+            <button class="secondary" @click="exportResearchProtocolDraft">Export draft research protocol (JSON)</button>
+          </div>
+        </section>
       </section>
 
       <section v-else-if="screen === 'compare'" class="compare-profiles-view">
@@ -884,7 +1092,7 @@ watch(contextWeights, () => { if (!hydratingProfile) saveLocal('') }, { deep: tr
         </div>
         <div class="context-actions"><button class="primary" @click="checkinOpen=true">Add a one-minute check-in</button><p>Repeated check-ins can later estimate within-person variability with less reliance on broad retrospective memory.</p></div>
 
-        <div class="followup-section"><div class="followup-heading"><span class="section-kicker">Future optional modules</span><h2>Areas worth exploring—not conclusions.</h2><p>These indicators only decide which follow-up questionnaires might be relevant. They must never be presented as diagnoses, intelligence estimates or clinical probabilities.</p></div><div class="indicator-grid"><article v-for="indicator in followUpIndicators" :key="indicator.id" :class="{active:indicator.active}"><span>{{ indicator.active ? 'Pattern present' : 'Available later' }}</span><h3>{{ indicator.title }}</h3><b>{{ indicator.signal }}</b><p>{{ indicator.detail }}</p><button disabled>Follow-up questionnaire · planned</button></article></div></div>
+        <div class="followup-section"><div class="followup-heading"><span class="section-kicker">Future optional modules</span><h2>Areas worth exploring—not conclusions.</h2><p>These indicators only decide which follow-up questionnaires might be relevant. They must never be presented as diagnoses, intelligence estimates or clinical probabilities.</p></div><div class="indicator-grid"><article v-for="indicator in followUpIndicators" :key="indicator.id" :class="{active:hasGeneralEvidence && indicator.active}"><span>{{ hasGeneralEvidence && indicator.active ? 'Exploratory prompt' : 'Available later' }}</span><h3>{{ indicator.title }}</h3><b>{{ indicator.signal }}</b><p>{{ indicator.detail }}</p><button disabled>Follow-up questionnaire · planned</button></article></div></div>
       </section>
 
       <section v-else-if="screen === 'rhythms'" class="rhythms-view">
