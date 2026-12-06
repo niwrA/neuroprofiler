@@ -337,6 +337,25 @@ try{
   const saved=await current();assert.equal(saved.inquiryRecords.length,(before.inquiryRecords?.length||0)+1);assert.equal(saved.inquiryRecords.at(-1).responses.length,24);assert.deepEqual(saved.scores,before.scores);
   await region.getByRole('button',{name:'Explore functional model'}).click();await visible(page.getByRole('heading',{name:'Relevant functional self-reports'}));
  });
+ await check('personal exploration preserves appraisal, intentions and condition reports independently',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Personal exploration',exact:true}).click();
+  const region=page.getByRole('region',{name:'Personal exploration'});
+  const before=await current();
+  await region.getByLabel('Topic',{exact:true}).selectOption('starting');
+  await region.getByRole('radio',{name:'Both valuable and unwanted'}).check();
+  await region.getByRole('radio',{name:'Understand it better'}).check();
+  await region.getByLabel('Condition comparison',{exact:true}).selectOption('starting-interest.v1');
+  await region.getByLabel('When the activity was personally interesting',{exact:true}).selectOption('often');
+  await region.getByLabel('When the activity was of little personal interest',{exact:true}).selectOption('sometimes');
+  await region.getByRole('button',{name:'Save personal exploration'}).click();
+  await visible(region.getByText('Personal exploration saved locally.',{exact:true}));
+  const saved=await current();assert.deepEqual(saved.scores,before.scores);assert.deepEqual(saved.inquiryRecords,before.inquiryRecords);
+  assert.equal(saved.explorationRecords.at(-1).appraisal,'mixed');assert.equal(saved.explorationRecords.at(-1).goal,'understand');
+  await region.getByRole('button',{name:'Motivation and subsequent mental effort',exact:true}).click();
+  await visible(page.getByRole('heading',{name:'Personal evaluation and reported condition contrasts'}));
+  await visible(page.getByText('Both valuable and unwanted',{exact:true}));
+  assert.equal(await page.locator('#functional-relation').inputValue(),'motivation-effort');
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

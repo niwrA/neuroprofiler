@@ -56,3 +56,6 @@ A short 350 ms response guard prevents accidental carry-over of an answer gestur
 
 ## V22 functional inquiry
 A separate versioned questionnaire replaces score-centric onboarding as the preferred exploration path. 22 common frequency reports, 44 optional follow-up items, up to four selected topics per session. The controller prioritizes reported variation/uncertainty for optional topic selection; it does not infer a deficit or silently skip common items. Raw inquiry responses have separate provenance, are not mapped to legacy scores, and can be retrieved through `inquiry.evidence` as topic-relevant reports. See [V22 protocol](../functional-inquiry-v22.md).
+
+## V23 personal context exploration
+Independent optional appraisal/next-step reports and versioned same-outcome condition contrasts are administered through five exploration capabilities. The original inquiry remains unchanged. No causal effect or difference score is computed from unmatched retrospective conditions. Related existing research questions are navigable only as optional topic-relevant questions, not inferred mechanisms. See [V23 protocol](../personal-context-exploration-v23.md).
