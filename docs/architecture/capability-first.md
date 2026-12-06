@@ -46,3 +46,6 @@ Reverse recall is a separate instrument, using the same controller with a protoc
 
 ## V20 dashboard editing
 Dashboard customization is a temporary presentation draft, never a sequence of persistent changes. The same editor and draft are used in a desktop side panel and a mobile native dialog; preview uses the normal dashboard composition. Apply invokes one existing profile.save-presentation command; Cancel, Escape, profile switch and navigation discard uncommitted changes. Storage errors retain the draft. No measurement data or protocol changes.
+
+## V21 focused assessment presentation
+The existing questionnaire session and instrument remain unchanged. Compact sticky progress, concise automatic-advance instructions, responsive answer cards, optional expandable current conditions and a short item transition form an alternative presentation of the same capabilities. Never clip answer text or shrink enlarged accessibility settings to force viewport fit; allow ordinary scrolling when needed. Reduced motion is respected. Browser regression verifies standard-size first-question visibility at desktop and mobile viewport sizes, progression, focus, back navigation and unsaved cancellation.

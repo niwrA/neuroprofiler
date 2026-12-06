@@ -90,6 +90,28 @@ try{
   assert.ok(dimensions.scroll<=dimensions.width+5,JSON.stringify(dimensions));
   await page.setViewportSize({width:1440,height:1000});
  });
+ await check('focused assessment keeps progress and every first-question answer visible at standard text size',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Retake map'}).click();
+  const answers=page.locator('.answer-scale button'),progress=page.getByRole('progressbar',{name:'Question position'});
+  const fit=async(width,height)=>{
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>document.querySelectorAll('.answer-scale button').length===4);
+   const rects=await page.evaluate(()=>[document.querySelector('.assessment-toolbar'),...document.querySelectorAll('.answer-scale button')].map(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}}));
+   assert.ok(rects.every(r=>r.top>=0&&r.bottom<=height+1&&r.left>=0&&r.right<=width+1),JSON.stringify({width,height,rects}));
+  };
+  await fit(1280,720);await fit(390,844);
+  await answers.first().click();
+  await visible(page.getByText('General self · 2 of 22',{exact:true}));
+  assert.equal(await progress.getAttribute('aria-valuenow'),'2');
+  await visible(page.getByText('1 answered',{exact:true}));
+  assert.ok(await page.locator('.question-panel h2').evaluate(e=>e===document.activeElement));
+  await fit(390,844);
+  await page.getByRole('button',{name:'Previous question'}).click();
+  assert.equal(await answers.first().getAttribute('aria-pressed'),'true');
+  await page.getByRole('button',{name:'Leave without saving'}).click();await visible(page.locator('.personal-dashboard'));
+  assert.equal((await current()).observations.length,0);
+  await page.setViewportSize({width:1440,height:1000});
+ });
  await check('native modal focus, escape and explicit accessibility settings',async()=>{
   const trigger=page.getByRole('button',{name:'Interaction and accessibility settings'});await trigger.click();
   const dialog=page.getByRole('dialog',{name:'Interaction and accessibility settings'});await visible(dialog);

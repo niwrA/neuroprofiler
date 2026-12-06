@@ -1,0 +1,78 @@
+/* Focused questionnaire presentation. Never truncate a prompt or response. */
+.assessment-view {
+ --assessment-top-offset:78px;
+ width:min(100%,1080px);min-height:0;margin:0 auto;
+ padding:clamp(12px,2.4vh,24px) clamp(14px,3vw,34px) 24px;
+ scroll-margin-top:var(--assessment-top-offset);
+}
+.assessment-view .assessment-toolbar {
+ position:sticky;top:var(--assessment-top-offset);z-index:5;
+ padding:6px 0 10px;background:var(--paper);
+}
+.assessment-view .assessment-top {
+ display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;
+ gap:8px;align-items:center;font-size:.84rem;text-align:center;
+}
+.assessment-view .assessment-position {display:grid;gap:2px;line-height:1.25;color:var(--ink);font-weight:650}
+.assessment-view .assessment-position small {color:var(--muted);font-size:.76rem;font-weight:400}
+.assessment-view .assessment-leave,.assessment-view .assessment-previous {min-height:44px;font-size:.85rem;padding:6px 0;line-height:1.25}
+.assessment-view .assessment-leave {justify-self:start;text-align:left}
+.assessment-view .assessment-previous {justify-self:end;text-align:right}
+.assessment-view .progress {height:7px;margin:6px 0 0;background:var(--line);border-radius:8px;overflow:hidden}
+.assessment-view .progress i {background:var(--green);border-radius:8px;transition:width 180ms ease-out}
+.assessment-view .question-panel {max-width:none;margin:12px auto 10px;text-align:left}
+.assessment-view .question-meta {font-size:.75rem;letter-spacing:.08em;color:var(--dark);margin:0 0 7px}
+.assessment-view .question-panel h2 {
+ font-family:inherit;font-size:clamp(22px,2.5vw,32px);font-weight:650;
+ line-height:1.23;letter-spacing:-.025em;margin:0 0 9px;max-width:none;scroll-margin-top:150px;
+}
+.assessment-view .question-instruction {font-size:.88rem;line-height:1.45;color:var(--muted);margin:0 0 9px;max-width:90ch}
+.assessment-view .question-action-hint {font-size:.82rem;font-weight:600;line-height:1.35;color:var(--dark);margin:0 0 8px}
+.assessment-view .answer-scale {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.assessment-view .answer-scale button {
+ display:grid;grid-template-columns:32px minmax(0,1fr);align-content:start;align-items:start;gap:10px;
+ min-width:0;min-height:72px;padding:12px 14px;text-align:left;overflow-wrap:anywhere;line-height:1.35;
+}
+.assessment-view .answer-scale button .answer-letter {
+ position:static;display:grid;place-items:center;width:30px;height:30px;margin:0;border-radius:9px;font:650 .83rem/1 inherit;
+}
+.assessment-view .answer-scale .answer-copy {min-width:0}
+.assessment-view .answer-scale button b {font-family:inherit;font-size:.98rem;line-height:1.3;margin:0 0 4px;color:var(--ink)}
+.assessment-view .answer-scale button small {font-size:.87rem;line-height:1.38;color:var(--muted)}
+.assessment-view .answer-scale button:hover {transform:none}
+.assessment-view .answer-scale button[aria-pressed=true] .answer-letter {background:var(--green);border-color:var(--green);color:white}
+.assessment-view .assessment-conditions {margin:0 0 10px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:.85rem}
+.assessment-view .assessment-conditions summary {cursor:pointer;min-height:32px;padding:6px 0;font-weight:600}
+.assessment-view .assessment-conditions summary span {color:var(--muted);font-weight:400}
+.assessment-view .assessment-conditions .research-fields {margin:4px 0 6px}
+.assessment-view .assessment-note {font-size:.78rem;line-height:1.4;margin:8px 0;text-align:left;max-width:90ch}
+.assessment-view .question-panel>button.primary {margin-top:10px}
+.app-shell[data-contrast=strong] .assessment-view .progress i {background:#153b32}
+.app-shell[data-contrast=strong] .assessment-view .answer-scale button[aria-pressed=true] {outline:3px solid #111;outline-offset:-3px}
+.app-shell:is([data-text-size=large],[data-text-size=larger]) .assessment-view .answer-scale {grid-template-columns:1fr}
+.app-shell[data-text-size=larger] .assessment-view .question-panel h2 {font-size:max(26px,1.65rem)}
+.app-shell[data-text-size=larger] .assessment-view .answer-scale button b,
+.app-shell[data-text-size=larger] .assessment-view .answer-scale button small {font-size:1.25rem;line-height:1.5}
+@media (max-width:720px) {
+ .assessment-view {--assessment-top-offset:66px;padding:8px 14px 18px}
+ .assessment-view .assessment-toolbar {padding:2px 0 8px}
+ .assessment-view .assessment-top {grid-template-columns:1fr 1fr;gap:0 8px}
+ .assessment-view .assessment-position {grid-column:1/-1;grid-row:1;display:flex;justify-content:space-between;align-items:center;font-size:.83rem;padding:3px 0}
+ .assessment-view .assessment-leave,.assessment-view .assessment-previous {font-size:.77rem;min-height:44px}
+ .assessment-view .progress {margin-top:1px;height:6px}
+ .assessment-view .question-panel {margin:8px 0}
+ .assessment-view .question-meta {margin-bottom:5px;font-size:.72rem}
+ .assessment-view .question-panel h2 {font-size:clamp(20px,5.4vw,25px);line-height:1.22;margin-bottom:7px;letter-spacing:-.02em}
+ .assessment-view .question-instruction {font-size:.83rem;line-height:1.38;margin-bottom:7px}
+ .assessment-view .question-action-hint {font-size:.78rem;margin-bottom:6px}
+ .assessment-view .answer-scale {grid-template-columns:1fr;gap:7px}
+ .assessment-view .answer-scale button {min-height:56px;padding:9px 10px;grid-template-columns:28px minmax(0,1fr);gap:8px}
+ .assessment-view .answer-scale button .answer-letter {width:27px;height:27px}
+ .assessment-view .answer-scale button b {font-size:.93rem;margin-bottom:3px}
+ .assessment-view .answer-scale button small {font-size:.83rem;line-height:1.35}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .app-shell:not([data-motion=reduced]) .assessment-view .question-step-heading,
+ .app-shell:not([data-motion=reduced]) .assessment-view .question-step-answers {animation:assessment-step-in 155ms ease-out both}
+}
+@keyframes assessment-step-in {from {opacity:.55;transform:translateY(3px)}to {opacity:1;transform:translateY(0)}}
