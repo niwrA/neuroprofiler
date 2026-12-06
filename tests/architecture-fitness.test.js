@@ -37,3 +37,11 @@ test('no UI-side storage calls, deep autosave watchers or domain analysis execut
 test('application and domain do not depend on experience renderers or adapters',()=>{
  for(const dir of ['src/application','src/domain'])for(const name of readdirSync(new URL('../'+dir+'/',import.meta.url)).filter(n=>n.endsWith('.js')))assert.doesNotMatch(source(dir+'/'+name),/from\s+['"][^'"]*\/(?:experience|components|adapters)\//,dir+'/'+name);
 });
+
+test('Vue shell does not own persistent record collections or storage transaction code',()=>{
+ const app=source('src/App.vue');
+ assert.doesNotMatch(app,/\b(?:persistProfilePatch|commitProfileCollection|hydrateProfileView|initializeProfiles|createWorkspaceCapabilities)\b/);
+ assert.doesNotMatch(app,/const\s+(?:profiles|observations|contextSessions|researchSessions|facetSessions|dynamicMoments|observationPlans|scores|contextScores|contextWeights)\s*=\s*(?:ref|reactive)\(/);
+ const runtime=source('src/adapters/local-workspace.js');
+ assert.doesNotMatch(runtime,/from\s+['"]vue['"]|\b(?:window|document|localStorage)\s*\./);
+});

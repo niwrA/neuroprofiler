@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
-import { ACTIVITY_OPTIONS } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
@@ -26,7 +25,6 @@ import InteractionSettings from './components/InteractionSettings.vue'
 import ModalDialog from './components/ModalDialog.vue'
 import {createLocalProfileRepository} from './adapters/local-profile-repository.js'
 import {downloadJson} from './adapters/browser-export.js'
-import {DEFAULT_CONTEXT_INTAKE,availableContextsFor} from './application/profile-lifecycle.js'
 import {createLocalWorkspace} from './adapters/local-workspace.js'
 
 
@@ -45,7 +43,6 @@ const workspaceRevision=computed(()=>workspaceSnapshot.value?.revision??0)
 const activeProfile=computed(()=>workspaceSnapshot.value?.activeProfile??null)
 const activeProfileId=computed(()=>activeProfile.value?.id??'')
 const compareProfileIds=computed(()=>workspaceSnapshot.value?.compareProfileIds??[])
-const contextIntake=computed(()=>workspaceSnapshot.value?.contextIntake??DEFAULT_CONTEXT_INTAKE)
 const contextWeights=computed(()=>workspaceSnapshot.value?.contextWeights??{})
 const contextScores=computed(()=>workspaceSnapshot.value?.contextScores??{})
 const contextSetupCompleted=computed(()=>Boolean(workspaceSnapshot.value?.contextSetupCompleted))
@@ -78,7 +75,8 @@ function executeCapability(id,input={}){
  if(workspace.revision()!==revision)publishWorkspace()
  return result
 }
-const dashboardInstrument=computed(()=>workspaceSnapshot.value?workspace.momentInstrument():[])
+const momentDefinition=computed(()=>workspaceSnapshot.value?executeCapability('observation.instrument'):null)
+const dashboardInstrument=computed(()=>momentDefinition.value?.fields??[])
 const dashboardData=computed(()=>{
  dashboardRefresh.value
  return activeProfile.value?readDashboard({execute:executeCapability}):null
@@ -143,7 +141,7 @@ function openResearch(mode='plans'){
   researchMode.value=mode
   go('research')
 }
-const dynamicActivities=ACTIVITY_OPTIONS
+const dynamicActivities=computed(()=>momentDefinition.value?.activities??[])
 const contextStateDraft = reactive(emptyConditions())
 const researchQuestions=computed(()=>executeCapability('research.catalog').questions)
 const researchQuestionId=ref('interruption')
@@ -318,7 +316,7 @@ function resetWorkspacePresentation(){
  resetResearchDrafts()
  selectedContext.value='self'
  visualContext.value='self'
- compareContext.value=availableContextsFor(contextIntake.value).find(c=>c.id!=='self')?.id||'self'
+ compareContext.value=momentDefinition.value?.contexts.find(c=>c.id!=='self')?.id||'self'
  lastCompletedContextId.value=''
  if(['assessment','context-assessment','context-setup'].includes(screen.value))screen.value='home'
 }
@@ -455,7 +453,7 @@ onMounted(()=>{
       </section>
 
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="go(screen==='assessment'?'home':'worlds')" @conditions="updateAssessmentConditions" />
-      <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :intake="contextIntake" @save="saveContextSetup" />
+      <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" />
 
       <ProfileMapView v-else-if="screen==='map'" :key="activeProfileId" :projection="legacyProjection" v-model:visual-context="visualContext" @navigate="go" @assess="beginAssessment" @export="exportProfile" @detail="openStat" />
 

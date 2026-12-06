@@ -34,3 +34,6 @@ See [V15 capability migration](../capability-migration-v15.md) for the migrated 
 
 ## V16 presentation pass
 See [V16 presentation refactor](../presentation-refactor-v16.md). Existing profile, context, assessment, comparison, interpretation and evidence views consume semantic descriptors and shared operations. Explicit user interaction settings are stored separately from instruments and profile measurements. Feature-branch CI includes a Chromium smoke suite; a successful production build alone does not establish accessibility or browser behavior. Manual assistive-technology review remains necessary.
+
+## V17 headless workspace runtime
+The browser shell delegates all durable record/collection state to `src/adapters/local-workspace.js`. Its injected repository and clock make it independently executable. Queries and mutations use the same capability registry; snapshots are detached, contain no raw observation collections, and advance only after a successful durable write. The shell maintains navigation and transient presentation state, not profile record copies. See [V17 migration notes](../headless-workspace-v17.md). New features must extend domain/application contracts and their tests before adding renderers.

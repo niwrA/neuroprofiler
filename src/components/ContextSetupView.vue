@@ -1,11 +1,11 @@
 <script setup>
 import {computed,reactive} from 'vue'
-import {contextIntakeFields} from '../data.js'
-import {availableContextsFor} from '../application/profile-lifecycle.js'
-const props=defineProps({intake:{type:Object,required:true}})
+const props=defineProps({execute:{type:Function,required:true}})
+const definition=props.execute('profile.context-setup')
+const contextIntakeFields=definition.fields
 const emit=defineEmits(['save'])
-const draft=reactive({...props.intake})
-const count=computed(()=>availableContextsFor(draft).filter(c=>c.id!=='self').length)
+const draft=reactive({...definition.intake})
+const count=computed(()=>props.execute('profile.preview-contexts',{intake:{...draft}}).count)
 </script>
 <template>
  <section class="context-setup-view">

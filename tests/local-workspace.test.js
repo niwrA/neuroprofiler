@@ -58,3 +58,12 @@ test('profile-specific settings are independent of questionnaire data',()=>{
  assert.equal(w.snapshot().interactionPreferences.textSize,'standard');w.execute('profiles.switch',{id:first});
  assert.equal(w.snapshot().interactionPreferences.textSize,'larger');
 });
+
+test('discoverable instrument and context preview queries are independent of presentation and do not save',()=>{
+ const {workspace:w}=fixture();const definition=w.execute('profile.context-setup'),moment=w.execute('observation.instrument');
+ assert.ok(moment.fields.some(f=>f.id==='energy'));assert.ok(moment.activities.includes('thinking'));
+ const preview=w.execute('profile.preview-contexts',{intake:{...definition.intake,workType:'none'}});
+ assert.ok(!preview.contexts.some(c=>c.id==='work'));assert.equal(w.revision(),0);
+ assert.ok(w.execute('observation.instrument').contexts.some(c=>c.id==='work'));
+ assert.throws(()=>w.execute('profile.preview-contexts',{intake:{...definition.intake,workType:'invalid'}}));
+});

@@ -76,6 +76,22 @@ try{
   await page.getByRole('button',{name:'Instrument & evidence'}).click();await visible(page.getByRole('region',{name:'Scientific validation status'}));
   await primary('Profile').click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export JSON'}).click();const file=await download;assert.match(file.suggestedFilename(),/^neuroprofile-/);
  });
+ await check('failed storage write preserves the saved profile and form is retryable',async()=>{
+  await primary('Overview').click();
+  const before=await current();
+  await page.evaluate(()=>{window.__originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('Test quota exceeded','QuotaExceededError')}});
+  try{
+   await page.getByRole('button',{name:'Record a moment',exact:true}).click();
+   await page.locator('.quick-capture fieldset select').first().selectOption('level_3');
+   await page.locator('.quick-capture input[type=checkbox]').check();
+   await page.getByRole('button',{name:'Save moment',exact:true}).click();
+   await visible(page.getByRole('alert').filter({hasText:'Test quota exceeded'}));
+   assert.deepEqual(await current(),before);
+  }finally{await page.evaluate(()=>{Storage.prototype.setItem=window.__originalSetItem;delete window.__originalSetItem})}
+  await page.getByRole('button',{name:'Save moment',exact:true}).click();
+  await visible(page.getByText('Moment saved locally.',{exact:true}));
+  assert.equal((await current()).dynamicMoments.length,before.dynamicMoments.length+1);
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

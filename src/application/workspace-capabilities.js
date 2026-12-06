@@ -4,15 +4,20 @@ import { recordedResponseLabel } from '../domain/pilot-response.js';
 import { FACET_TOPICS, loadFacetSessions } from '../domain/facet-measurement.js';
 import { loadObservationPlans } from '../domain/personal-research-design.js';
 import { CANDIDATE_RELATIONS } from '../domain/functional-model.js';
-import { RECORD_COMMANDS, ASSESSMENT_QUERY, executeRecordCommand, describeAssessment } from './record-commands.js';
+import { RECORD_COMMANDS, ASSESSMENT_QUERY, executeRecordCommand, describeAssessment, validateContractInput } from './record-commands.js';
 import {ANALYSIS_QUERIES,executeAnalysisQuery} from './analysis-queries.js';
 import {legacyProfileProjection} from '../domain/legacy-profile-projection.js';
 import {PROFILE_OPERATIONS,executeProfileOperation} from './profile-operations.js';
 import {SESSION_OPERATIONS,createAssessmentSessionController} from './assessment-session.js';
+import {contextIntakeFields} from '../data.js';
+import {availableContextsFor,validateContextIntake} from './profile-lifecycle.js';
 export const CAPABILITY_VERSION='1.0.0';
 const query=(id,label,description,output)=>({id,version:CAPABILITY_VERSION,label,description,kind:'query',input:{type:'object',additionalProperties:false},output,interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true}});
 const objectOutput=description=>({type:'object',description});
 export const CAPABILITIES=Object.freeze([
+ query('observation.instrument','Momentary instrument definition','Describe available contexts, activity options and exact response fields.',objectOutput('Momentary instrument definition and available settings.')),
+ query('profile.context-setup','Context setup definition','Describe broad context inputs and the currently saved choices.',objectOutput('Context field definitions and current choices.')),
+ {...query('profile.preview-contexts','Preview context applicability','Determine applicable settings from unsaved context choices without persisting them.',objectOutput('Available settings and count.')),input:{type:'object',additionalProperties:false,properties:{intake:{type:'object'}},required:['intake']}},
  query('workspace.summary','Observation coverage','Retrieve counts of available observations, not validity or personal performance.',objectOutput('General response coverage and counts by instrument.')),
  query('observation.latest','Latest recorded moment','Retrieve the latest valid momentary self-report, not an inferred current state.',objectOutput('Latest reported moment or null; no notes.')),
  query('observation.timeline','Recent energy reports','Retrieve recent actual energy observations including missing responses.',objectOutput('Up to 12 recorded points, ordered by time; no interpolation.')),
@@ -56,8 +61,14 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   if(SESSION_OPERATIONS.some(c=>c.id===capabilityId))return sessions.execute({state,capabilityId,input,commit:commitProfilePatch,clock});
   if(capabilityId==='assessment.complete'&&sessions.hasSession(state.profileId))throw Error('Use assessment.finish for the active session');
   if(ANALYSIS_QUERIES.some(c=>c.id===capabilityId))return executeAnalysisQuery({state,capabilityId,input,clock});
+  if(capabilityId==='profile.preview-contexts'){
+   validateContractInput(contract,input);
+   const contexts=availableContextsFor(validateContextIntake(input.intake));return {contexts,count:contexts.filter(c=>c.id!=='self').length};
+  }
   if(contract.kind==='query'&&Object.keys(input).length)throw TypeError('Query takes no input');
   switch(capabilityId){
+   case 'observation.instrument':return {fields:fields(),activities:[...ACTIVITY_OPTIONS],contexts:asList(state.availableContexts)};
+   case 'profile.context-setup':return {fields:contextIntakeFields,intake:state.assessmentProfile?.contextIntake||{},completed:Boolean(state.assessmentProfile?.contextSetupCompleted)};
    case 'workspace.summary':{const projection=state.assessmentProfile?legacyProfileProjection(state.assessmentProfile):null;return {generalReported:projection?projection.hasGeneralEvidence:Boolean(state.generalReported),contextCount:projection?projection.measuredContexts.length:asList(state.measuredContexts).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};}
    case 'observation.latest':{const m=sortRecent(moments)[0];return {moment:m?responseView(m):null,evidence:'momentary_self_report'};}
    case 'observation.timeline':return {fieldId:'energy',points:observedTimeline(moments,{fieldId:'energy'}).slice(-12).map(({recordedAt,contextId,activity,kind,label,responseId})=>({recordedAt,contextId,activity,kind,label,responseId})),evidence:'momentary_self_report',interpolated:false};
