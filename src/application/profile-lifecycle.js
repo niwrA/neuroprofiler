@@ -1,6 +1,12 @@
+import {migrateLegacyObservations} from '../domain/measurement.js';
+import {migrateContextSessions} from '../domain/context-model.js';
+import {migrateResearchSessions} from '../domain/personal-research.js';
+import {loadFacetSessions} from '../domain/facet-measurement.js';
+import {loadMoments} from '../domain/individual-dynamics.js';
+import {loadObservationPlans} from '../domain/personal-research-design.js';
 /** Pure profile collection transitions. Storage-first adapter publishes only after write. */
 import {defaults,stats,contexts,contextIntakeFields} from '../data.js';
-import {defaultDashboardPreferences} from '../experience/dashboard-composition.js';
+import {defaultDashboardPreferences,normalizeDashboardPreferences} from '../experience/dashboard-composition.js';
 export const DEFAULT_CONTEXT_INTAKE=Object.freeze({workType:'knowledge',workSetting:'shared',learningType:'self',living:'alone',relationship:'none',friendsPattern:'small'});
 const copy=x=>JSON.parse(JSON.stringify(x));
 export function newLocalProfile({id,name,now,reset=false}){
@@ -55,4 +61,9 @@ export function initializeProfiles(repository,{now,newId,name}){
  const next=normalizeCollection({profiles:[first],activeProfileId:first.id,compareProfileIds:[first.id]});
  repository.write(next);
  return next;
+}
+
+export function hydrateProfileView(target){
+ const saved=copy(target);
+ return {scores:Object.fromEntries(stats.map(s=>[s.id,saved.scores?.[s.id]??50])),answers:saved.answers||{},contextIntake:{...DEFAULT_CONTEXT_INTAKE,...saved.contextIntake},contextAnswers:saved.contextAnswers||{},contextScores:saved.contextScores||{},contextWeights:saved.contextWeights||{},contextSetupCompleted:Boolean(saved.contextSetupCompleted),observations:migrateLegacyObservations(saved),contextSessions:migrateContextSessions(saved),researchSessions:migrateResearchSessions(saved),facetSessions:loadFacetSessions(saved),dynamicMoments:loadMoments(saved),observationPlans:loadObservationPlans(saved),dashboardPreferences:normalizeDashboardPreferences(saved.dashboardPreferences)};
 }

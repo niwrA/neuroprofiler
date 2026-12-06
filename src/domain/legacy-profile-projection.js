@@ -131,3 +131,21 @@ export function legacyReadModel(profile,compareContext='work',visualContext='sel
   groupScores:groups.map(g=>({...g,value:Math.round(stats.filter(s=>s.group===g.id).reduce((sum,s)=>sum+p.contextualScore(s.id,visualContext),0)/stats.filter(s=>s.group===g.id).length)})),
  };
 }
+
+export function differenceMeaning(item) {
+  const direction = item.delta > 0 ? 'more available' : 'less available'
+  const meanings = {
+    focus:'attention may be supported by interest, clarity, interruption level or role demands',
+    switching:'task boundaries and interruptions may create a different reload cost',
+    starting:'urgency, accountability, clarity or personal interest may change activation',
+    planning:'the setting may invite advance mapping or make improvisation more useful',
+    sociability:'familiarity, role expectations and group format may change social energy',
+    expressing:'felt safety, time to formulate and communication norms may affect expression',
+    directness:'the relationship or role may change how safe explicit communication feels',
+    sensitivity:'environmental intensity or available control may change how much input stays foregrounded',
+    change:'predictability, ownership and preparation time may affect adaptation',
+    recovery:'the mix of cognitive, social and sensory demand may alter recovery time',
+  }
+  return `${item.stat.label} is ${direction} here (${item.delta > 0 ? '+' : ''}${item.delta}). This suggests ${meanings[item.stat.id] || 'the context changes how this tendency is expressed'}. It does not establish why.`
+}
+
