@@ -19,3 +19,5 @@ No numerical mean, composite score, latent-factor estimate, ranking, normative i
 ## Next steps
 
 Conduct concept elicitation and cognitive interviews to determine whether the categories, wording and recall window are usable. The behavior categories use the respondent's intended behavior as reference, not a standardized performance criterion. Do not equate reports across topics or across differing context/state conditions. The three topics are an initial pilot, not an expansion of all 22 constructs. Add more only after reviewing scope and response processes. Retain instrument versions and do not recode historical data into new facets.
+
+Omitted item responses are stored as `unanswered`, distinct from an explicit `declined` choice, uncertainty, or not being applicable. Older draft records with `skipped` keep their original code, displayed as “Missing (reason unavailable)”. None of these codes is ordinal.

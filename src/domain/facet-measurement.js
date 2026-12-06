@@ -1,3 +1,4 @@
+import { STORED_MISSING_RESPONSES, recordedResponseOptions, recordedResponseLabel } from './pilot-response.js';
 /** V8: independent, occasion-specific self-report facets. No composite score or causal inference. */
 export const FACET_MODEL_VERSION = 'multidimensional-v8';
 export const FACET_INSTRUMENT_VERSION = '0.1.0-pilot.1';
@@ -44,7 +45,7 @@ const prompts = {
     consequence:'Shortly after making the adjustment, how was your usable energy compared with just before it?',
   },
 };
-const missing = [{id:'uncertain',label:'Not sure / cannot recall'},{id:'not_applicable',label:'Not applicable / no opportunity'},{id:'skipped',label:'Prefer not to answer'}];
+const missing = [{id:'uncertain',label:'Not sure / cannot recall'},{id:'not_applicable',label:'Not applicable / no opportunity'},{id:'declined',label:'Prefer not to answer'}];
 const responseFacets=FACETS.filter(f=>f.id!=='conditions');
 export const FACET_TOPICS = Object.freeze(Object.entries(prompts).map(([id,p])=>Object.freeze({
   id,label:p.label,constructId:p.constructId,activity:p.activity,referencePeriod:'one recalled occasion in the last seven days',
@@ -82,8 +83,8 @@ export function createFacetSession({topicId,contextId,occasionDate,recordedAt=ne
   if(!answers||typeof answers!=='object'||Array.isArray(answers)||!conditions||typeof conditions!=='object'||Array.isArray(conditions))throw new TypeError('Invalid answers or conditions');
   for(const key of Object.keys(answers))if(!topic.items.some(i=>i.facetId===key))throw new RangeError('Unknown facet: '+key);
   const responses=topic.items.map(item=>{
-    const value=answers[item.facetId]??'skipped';
-    if(!item.options.some(o=>o.id===value))throw new RangeError('Invalid response for '+item.facetId);
+    const value=answers[item.facetId]??'unanswered';
+    if(!recordedResponseLabel(item.options,value))throw new RangeError('Invalid response for '+item.facetId);
     return {sessionId:id,itemId:item.id,facetId:item.facetId,responseId:value,responseKind:value.startsWith('level_')?'ordinal':'missing'};
   });
   const resultConditions={};
@@ -125,15 +126,15 @@ export function summarizeFacets(sessions,{topicId,contextId='all'}={}) {
   const facets=topic.items.map(item=>{
     const answers=selected.flatMap(s=>s.responses.filter(r=>r.itemId===item.id));
     const valid=answers.filter(r=>r.responseKind==='ordinal');
-    const counts=item.options.map(o=>({id:o.id,label:o.label,count:answers.filter(r=>r.responseId===o.id).length}));
+    const counts=recordedResponseOptions(item.options).map(o=>({id:o.id,label:o.label,count:answers.filter(r=>r.responseId===o.id).length}));
     const latest=answers.at(-1);
-    return {facetId:item.facetId,label:item.label,answered:valid.length,missing:answers.length-valid.length,counts,latest:latest?item.options.find(o=>o.id===latest.responseId)?.label??null:null};
+    return {facetId:item.facetId,label:item.label,answered:valid.length,missing:answers.length-valid.length,counts,latest:latest?recordedResponseLabel(item.options,latest.responseId):null};
   });
   return {topicId,contextId,sessionCount:selected.length,distinctOccasionDates:new Set(selected.map(s=>s.occasionDate)).size,facets,
     interpretation:'Ordered-category counts only. No averages, composite, cross-facet scale or normative interpretation. Reports on the same day may refer to the same event; independent observations are not established.'};
 }
 export function facetInstrumentDraft() {
-  return {modelVersion:FACET_MODEL_VERSION,instrumentVersion:FACET_INSTRUMENT_VERSION,status:'unvalidated_pilot',facets:FACETS,topics:FACET_TOPICS,conditionFields:CONDITION_FIELDS,contextIds:CONTEXT_IDS,
+  return {modelVersion:FACET_MODEL_VERSION,instrumentVersion:FACET_INSTRUMENT_VERSION,status:'unvalidated_pilot',facets:FACETS,topics:FACET_TOPICS,conditionFields:CONDITION_FIELDS,contextIds:CONTEXT_IDS,storedMissingResponses:STORED_MISSING_RESPONSES,
     referencePeriod:'One recalled occasion in the last seven UTC calendar days, including today.',
     restrictions:['No objective capacity measurement.','No migration from legacy ratings.','No diagnosis, causal inference or composite score.','Independent empirical review and validation are required.']};
 }
