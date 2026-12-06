@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMoment} from '../src/domain/individual-dynamics.js';
+import {appendMoment,createMoment,loadMoments} from '../src/domain/individual-dynamics.js';
 import {MODEL_LAYERS,CANDIDATE_RELATIONS,PAIR_POLICY,constructEpisodes,evaluateRelation,functionalModelDefinition} from '../src/domain/functional-model.js';
 const timestamp=(minutes)=>new Date(Date.UTC(2026,11,6,0,minutes)).toISOString();
 const m=(id,minutes,answers={energy:'level_3',effort:'level_2'},extra={})=>createMoment({sessionId:id,recordedAt:timestamp(minutes),contextId:'work',activity:'thinking',answers,consent:true,...extra});
@@ -72,4 +72,17 @@ test('definition export contains no personal results and remains unfitted',()=>{
  const d=functionalModelDefinition();assert.equal(d.status,'candidate_model_not_fitted');assert.equal(d.pairPolicy.minimumPerExposureForDisplay,3);
  assert.ok(!JSON.stringify(d).includes('startId'));assert.ok(!JSON.stringify(d).includes('recordedAt'));
  assert.throws(()=>evaluateRelation([],{relationId:'unknown'}),RangeError);assert.throws(()=>constructEpisodes(null),TypeError);
+});
+
+test('adding a valid check-in retains the raw conflict evidence used by v10',()=>{
+ const records=[m('s',0),m('x',20),null,m('x',25)];
+ const added=m('e',60);
+ const saved=appendMoment(records,added);
+ assert.deepEqual(saved,[...records,added]);
+ assert.equal(loadMoments({dynamicMoments:saved}).length,3);
+ const result=constructEpisodes(saved);
+ assert.equal(result.quality.invalidRecords,1);
+ assert.equal(result.quality.conflictingIds,1);
+ assert.equal(result.excluded.conflictingRecordBetween,1);
+ assert.equal(result.episodes.length,0);
 });

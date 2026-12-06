@@ -59,14 +59,14 @@ function persistDynamicMoments(next){
   persistProfiles(profiles.value.map(item=>item.id===profile.id?{...item,dynamicMoments:next,updatedAt}:item))
   profile.dynamicMoments=next
   profile.updatedAt=updatedAt
-  dynamicMoments.value=next
+  dynamicMoments.value=loadMoments({dynamicMoments:next})
 }
 function recordDynamicMoment(){
   dynamicError.value=''
   try{
     if(!availableContexts.value.some(context=>context.id===dynamicDraft.contextId))throw Error('Choose an available setting')
     const moment=createMoment({...dynamicDraft})
-    persistDynamicMoments(appendMoment(dynamicMoments.value,moment))
+    persistDynamicMoments(appendMoment(storedDynamicMoments.value,moment))
     resetDynamicDraft()
     savedNotice.value='Momentary check-in saved locally'
   }catch(error){dynamicError.value=error.message}
@@ -75,7 +75,7 @@ function deleteDynamicMoment(id){
   if(!confirm('Delete this momentary check-in from this browser?'))return
   dynamicError.value=''
   try{
-    persistDynamicMoments(dynamicMoments.value.filter(moment=>moment.id!==id))
+    persistDynamicMoments(storedDynamicMoments.value.filter(moment=>moment?.id!==id))
     savedNotice.value='Momentary check-in deleted'
   }catch(error){dynamicError.value=error.message}
 }
@@ -276,6 +276,8 @@ const navItems = [
 const currentContext = computed(() => contexts.find(c => c.id === selectedContext.value))
 const compared = computed(() => contexts.find(c => c.id === compareContext.value))
 const activeProfile = computed(() => profiles.value.find(profile => profile.id === activeProfileId.value))
+// The v9 display is validated and deduplicated; v10 needs the original records to audit conflicts.
+const storedDynamicMoments = computed(() => Array.isArray(activeProfile.value?.dynamicMoments) ? activeProfile.value.dynamicMoments : [])
 const comparisonProfiles = computed(() => profiles.value.filter(profile => compareProfileIds.value.includes(profile.id)).slice(0, 5))
 const profileColors = ['#ef6a4c', '#2e8b72', '#687cc7', '#dda338', '#9567a4']
 
@@ -578,7 +580,6 @@ function syncActiveProfile() {
   profile.contextSessions = JSON.parse(JSON.stringify(contextSessions.value))
   profile.researchSessions = JSON.parse(JSON.stringify(researchSessions.value))
   profile.facetSessions = JSON.parse(JSON.stringify(facetSessions.value))
-  profile.dynamicMoments = JSON.parse(JSON.stringify(dynamicMoments.value))
   profile.contextIntake = { ...contextIntake }
   profile.contextAnswers = JSON.parse(JSON.stringify(contextAnswers))
   profile.contextScores = JSON.parse(JSON.stringify(contextScores))
@@ -1341,7 +1342,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         </section>
       </section>
 
-      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :moments="dynamicMoments" @back="go('patterns')" />
+      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :moments="storedDynamicMoments" @back="go('patterns')" />
       <section v-else-if="screen === 'compare'" class="compare-profiles-view">
         <div class="page-intro compare-intro"><p class="eyebrow">Profiles on this device</p><h1>Different maps.<br><em>One clear view.</em></h1><p>Compare patterns without ranking people. Select up to five locally stored profiles; names can be real, nicknames or anonymous suggestions.</p></div>
         <div class="compare-controls">

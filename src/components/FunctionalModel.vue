@@ -52,7 +52,7 @@ function exportDefinition(){
       <p v-else>{{ evaluation.displayableStrata }} groups have enough observations for a descriptive contrast. The hypothesis remains untested.</p>
       <details><summary>How pairs are selected and excluded</summary>
         <p>Non-overlapping adjacent moments in the complete validated log, same setting, {{ PAIR_POLICY.minimumMinutes }}–{{ PAIR_POLICY.maximumMinutes }} minutes apart. Filtering happens after pairing. Starting activity is a snapshot, not an exposure over the entire interval.</p>
-        <p>{{ evaluation.quality.invalidRecords }} invalid records; {{ evaluation.quality.duplicateIds }} duplicate IDs; {{ evaluation.quality.conflictingIds }} conflicting IDs; {{ evaluation.quality.ambiguousTimestamps }} ambiguous timestamps.</p>
+        <p>{{ evaluation.quality.invalidRecords }} invalid records; {{ evaluation.quality.duplicateIds }} duplicate-ID records; {{ evaluation.quality.conflictingIds }} conflicting IDs; {{ evaluation.quality.ambiguousTimestamps }} ambiguous timestamps.</p>
         <ul><li v-for="(count,reason) in evaluation.episodeExcluded" :key="reason">{{ reason }}: {{ count }}</li></ul>
         <p>Additional relation-specific exclusions:</p>
         <ul><li v-for="(count,reason) in evaluation.excluded" :key="reason">{{ reason }}: {{ count }}</li></ul>
@@ -60,7 +60,7 @@ function exportDefinition(){
       <article v-for="group in evaluation.comparisons" :key="group.id" class="research-alternative">
         <h3>{{ settingLabel(group.contextId) }} · {{ group.initialActivity }}</h3>
         <p>Starting outcome: {{ group.baselineLabel }} · interval: {{ group.intervalBand }}</p>
-        <table class="functional-table"><caption>Observed subsequent outcome direction</caption><thead><tr><th scope="col">Starting exposure</th><th scope="col">Lower</th><th scope="col">Same</th><th scope="col">Higher</th><th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">Low</th><td>{{ group.low.lower }}</td><td>{{ group.low.same }}</td><td>{{ group.low.higher }}</td><td>{{ group.low.total }}</td></tr><tr><th scope="row">High</th><td>{{ group.high.lower }}</td><td>{{ group.high.same }}</td><td>{{ group.high.higher }}</td><td>{{ group.high.total }}</td></tr></tbody></table>
+        <div class="functional-table-scroll" tabindex="0" role="region" aria-label="Outcome direction counts"><table class="functional-table"><caption>Observed subsequent outcome direction</caption><thead><tr><th scope="col">Starting exposure</th><th scope="col">Lower</th><th scope="col">Same</th><th scope="col">Higher</th><th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">Low</th><td>{{ group.low.lower }}</td><td>{{ group.low.same }}</td><td>{{ group.low.higher }}</td><td>{{ group.low.total }}</td></tr><tr><th scope="row">High</th><td>{{ group.high.lower }}</td><td>{{ group.high.same }}</td><td>{{ group.high.higher }}</td><td>{{ group.high.total }}</td></tr></tbody></table></div>
         <p v-if="group.displayable">Predicted direction ({{ evaluation.relation.expected }}): {{ group.comparison.lowExpectedCount }}/{{ group.comparison.lowTotal }} low-exposure pairs; {{ group.comparison.highExpectedCount }}/{{ group.comparison.highTotal }} high-exposure pairs. Descriptive only.</p>
         <p v-else><small>At least {{ PAIR_POLICY.minimumPerExposureForDisplay }} pairs in each group are needed to display the contrast. This is a pilot display rule, not statistical adequacy.</small></p>
       </article>
@@ -82,6 +82,7 @@ function exportDefinition(){
 .functional-controls select{display:block;width:100%;margin:.3rem 0 1rem;padding:.65rem;color:inherit;background:transparent;border:1px solid currentColor;border-radius:.5rem;font:inherit}
 .functional-controls select option{color:CanvasText;background:Canvas}
 .functional-equation,.functional-id{overflow-wrap:anywhere}
+.functional-table-scroll{max-width:100%;overflow-x:auto}
 .functional-table{width:100%;border-collapse:collapse;font-size:.85em}
 .functional-table caption{text-align:left;margin-bottom:.5rem}
 .functional-table th,.functional-table td{border:1px solid currentColor;padding:.35rem;text-align:center}
