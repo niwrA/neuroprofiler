@@ -37,3 +37,6 @@ See [V16 presentation refactor](../presentation-refactor-v16.md). Existing profi
 
 ## V17 headless workspace runtime
 The browser shell delegates all durable record/collection state to `src/adapters/local-workspace.js`. Its injected repository and clock make it independently executable. Queries and mutations use the same capability registry; snapshots are detached, contain no raw observation collections, and advance only after a successful durable write. The shell maintains navigation and transient presentation state, not profile record copies. See [V17 migration notes](../headless-workspace-v17.md). New features must extend domain/application contracts and their tests before adding renderers.
+
+## V18 interactive measurement pilot
+The forward serial digit recall pilot uses versioned visual and spoken administration variants with a shared headless session controller. Self-paced presentation and untimed recall are deliberately exploratory; do not infer memory capacity or pool modality-specific results. See [protocol notes](../sequence-recall-v18.md). New tasks must follow the same domain/application separation.

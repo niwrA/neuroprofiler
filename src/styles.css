@@ -175,3 +175,6 @@ main>.workspace-subnav{max-width:1440px;margin:1.2rem auto 0;padding:0 clamp(1.2
 .profile-value-table td{overflow-wrap:anywhere}
 .profile-value-table-wrap{overflow-x:auto}
 @media(max-width:720px){.topbar .brand{font-size:14px;gap:6px}.top-actions{gap:6px}.interaction-trigger{min-width:36px;padding:6px}.native-modal{padding:24px}}
+
+/* Interactive pilot: accessible targets, no timing-dependent response or animation. */
+.recall-pilot{max-width:900px;margin:auto}.recall-pilot .dashboard-widget{margin-bottom:1rem}.recall-choice{display:block;padding:.75rem 0}.recall-choice span{display:block;margin-left:1.75rem}.recall-pilot select{display:block;max-width:100%;margin:.5rem 0 1rem;padding:.65rem}.recall-digit{font-size:clamp(4rem,16vw,8rem);text-align:center;line-height:1.25;font-weight:700;margin:1rem 0}.recall-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;max-width:400px;margin:1rem 0}.recall-keypad button{min-height:54px;font-size:1.5rem}.recall-response{font-size:1.5rem;min-height:2em;overflow-wrap:anywhere}.recall-task>.text-button{display:block;margin-top:1rem}

@@ -15,6 +15,7 @@ import WearablePreviewView from './components/WearablePreviewView.vue'
 import AboutView from './components/AboutView.vue'
 import MethodView from './components/MethodView.vue'
 import ProfileMapView from './components/ProfileMapView.vue'
+import RecallPilotView from './components/RecallPilotView.vue'
 import ProfileComparisonView from './components/ProfileComparisonView.vue'
 import ContextMapView from './components/ContextMapView.vue'
 import AssessmentView from './components/AssessmentView.vue'
@@ -183,12 +184,12 @@ const savedNotice = ref('')
 
 const navItems = [
   { id:'home', label:'Overview', screens:['home'] },
-  { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment'] },
+  { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment','interactive'] },
   { id:'observe', label:'Observe', screens:['observe','rhythms'] },
   { id:'patterns', label:'Understand', screens:['patterns','functional-model'] },
   { id:'research', label:'Research', screens:['research','method','about'] },
 ]
-const profilePages=[{id:'map',label:'General map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'}]
+const profilePages=[{id:'map',label:'General map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'}]
 const observePages=[{id:'moment',label:'Current moment'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
 const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
 
@@ -446,7 +447,7 @@ onMounted(()=>{
 
     <main>
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
-      <nav v-if="['map','worlds','compare'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
+      <nav v-if="['map','worlds','compare','interactive'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
       <section v-if="screen === 'home'" class="home-view workspace-home">
         <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :storage-error="dashboardError" @preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
         <p v-else>Loading local profile…</p>
@@ -455,6 +456,7 @@ onMounted(()=>{
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="go(screen==='assessment'?'home':'worlds')" @conditions="updateAssessmentConditions" />
       <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" />
 
+      <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       <ProfileMapView v-else-if="screen==='map'" :key="activeProfileId" :projection="legacyProjection" v-model:visual-context="visualContext" @navigate="go" @assess="beginAssessment" @export="exportProfile" @detail="openStat" />
 
       <PatternView v-else-if="screen==='patterns'" :key="activeProfileId" :projection="legacyProjection" :completed="activeProfile.completed" :questions="researchQuestions" :inspection="researchInspection" v-model:question-id="researchQuestionId" @navigate="go" @assess="startJourney" @assess-context="startContextAssessment" @research="openResearch" />

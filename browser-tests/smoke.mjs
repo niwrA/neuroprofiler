@@ -92,6 +92,24 @@ try{
   await visible(page.getByText('Moment saved locally.',{exact:true}));
   assert.equal((await current()).dynamicMoments.length,before.dynamicMoments.length+1);
  });
+ await check('interactive visual recall: practice, all trials, saved result and reload',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await page.getByRole('button',{name:'Start practice'}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];
+   for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await page.getByRole('button',{name:'Next digit',exact:true}).click()}
+   for(const digit of digits)await page.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await page.getByRole('button',{name:'Submit sequence'}).click();
+   if(await page.getByRole('button',{name:'Continue',exact:true}).isVisible())await page.getByRole('button',{name:'Continue',exact:true}).click()
+  }
+  await visible(page.getByText('6 of 6 sequences reproduced exactly; 24 of 24 positions matched.',{exact:true}));
+  await page.getByRole('button',{name:'Save local result'}).click();await visible(page.getByText('Recall pilot saved locally.',{exact:true}));
+  assert.equal((await current()).recallRecords.length,1);assert.equal((await current()).observations.length,22);
+  await page.reload();await primary('Profile').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await visible(page.getByText('6 / 6 exact sequences · 24 / 24 matching positions',{exact:false}));
+  await page.getByRole('button',{name:'Start practice'}).click();await page.getByRole('button',{name:'Discard attempt'}).click();
+  assert.equal((await current()).recallRecords.length,1);
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
