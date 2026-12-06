@@ -10,7 +10,12 @@ import FocusedObservation from './components/FocusedObservation.vue'
 import { createWorkspaceCapabilities, readDashboard } from './application/workspace-capabilities.js'
 import { defaultDashboardPreferences } from './experience/dashboard-composition.js'
 import { contextIntakeFields, contextQuestionStats, contexts, defaults, groups, questions, stats } from './data'
-import QuestionInteraction from './components/QuestionInteraction.vue'
+import ProfileMapView from './components/ProfileMapView.vue'
+import ProfileComparisonView from './components/ProfileComparisonView.vue'
+import ContextMapView from './components/ContextMapView.vue'
+import AssessmentView from './components/AssessmentView.vue'
+import ContextSetupView from './components/ContextSetupView.vue'
+import {emptyConditions} from './experience/assessment-presentation.js'
 import {createLocalProfileRepository} from './adapters/local-profile-repository.js'
 import {downloadJson,describeSelectedFile} from './adapters/browser-export.js'
 import {DEFAULT_CONTEXT_INTAKE,availableContextsFor,initializeProfiles,hydrateProfileView} from './application/profile-lifecycle.js'
@@ -31,11 +36,9 @@ const profileError=ref('')
 const workspaceRevision=ref(0)
 let profileRepository=null
 const assessmentSession=ref(null)
-const assessmentIndex=computed(()=>assessmentSession.value?.index??0)
 const assessmentAnswers=reactive({})
 const assessmentError=ref('')
 const contextIntake=reactive({...DEFAULT_CONTEXT_INTAKE})
-const contextIntakeDraft=reactive({...DEFAULT_CONTEXT_INTAKE})
 const contextAnswers = reactive({})
 const observations = ref([])
 const contextSessions = ref([])
@@ -156,15 +159,6 @@ function openResearch(mode='plans'){
   go('research')
 }
 const dynamicActivities=ACTIVITY_OPTIONS
-const conditionFields = [
-  { id: 'sensoryLoad', label: 'Sensory load' },
-  { id: 'socialDemand', label: 'Social demand' },
-  { id: 'timePressure', label: 'Time pressure' },
-  { id: 'fatigue', label: 'Current fatigue' },
-  { id: 'stress', label: 'Current stress' },
-  { id: 'energy', label: 'Current energy' },
-]
-const emptyConditions = () => Object.fromEntries(conditionFields.map(field => [field.id, 'unknown']))
 const contextStateDraft = reactive(emptyConditions())
 const researchQuestions=computed(()=>executeCapability('research.catalog').questions)
 const researchQuestionId=ref('interruption')
@@ -201,8 +195,8 @@ function splitConditions(draft) {
     state: { fatigue: draft.fatigue, stress: draft.stress, energy: draft.energy },
   }
 }
-function openResearchCheckin(){
- focusedInitialContext.value=availableContexts.value.some(c=>c.id===selectedContext.value)?selectedContext.value:'self'
+function openResearchCheckin(contextId=selectedContext.value){
+ focusedInitialContext.value=availableContexts.value.some(c=>c.id===contextId)?contextId:'self'
  openObservation('linked')
 }
 
@@ -220,14 +214,12 @@ function exportResearchRecords() {
 const contextScores = reactive({})
 const contextWeights = reactive({})
 const contextAssessmentId = ref('work')
-const contextAssessmentIndex=computed(()=>assessmentSession.value?.index??0)
 const contextSetupCompleted = ref(false)
 const lastCompletedContextId = ref('')
 const scores = reactive({ ...defaults })
 const selectedContext = ref('self')
 const compareContext = ref('work')
 const visualContext = ref('self')
-const activeGroup = ref('all')
 const detailStat = ref(null)
 const savedNotice = ref('')
 const interpretationFilter = ref('all')
@@ -244,12 +236,9 @@ const profilePages=[{id:'map',label:'General map'},{id:'worlds',label:'Contexts'
 const observePages=[{id:'moment',label:'Current moment'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
 const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
 
-const currentContext = computed(() => contexts.find(c => c.id === selectedContext.value))
-const compared = computed(() => contexts.find(c => c.id === compareContext.value))
 const activeProfile = computed(() => profiles.value.find(profile => profile.id === activeProfileId.value))
 const profileList=computed(()=>activeProfile.value?executeCapability('profiles.list').profiles:[])
 const comparisonProfiles=computed(()=>activeProfile.value?executeCapability('profiles.comparison').profiles:[])
-const profileColors = ['#ef6a4c', '#2e8b72', '#687cc7', '#dda338', '#9567a4']
 
 const legacyProjection=computed(()=>executeCapability('profile.projection',{compareContext:compareContext.value,visualContext:visualContext.value}))
 const contextualScore=(id,contextId)=>legacyProjection.value.values[contextId]?.[id]
@@ -274,9 +263,6 @@ const contextMeasured=computed(()=>legacyProjection.value.contextMeasured)
 const contextSpread=computed(()=>legacyProjection.value.contextSpread)
 const followUpIndicators=computed(()=>legacyProjection.value.followUpIndicators)
 const interpretationPatterns=computed(()=>legacyProjection.value.interpretationPatterns)
-const generalInstrument=computed(()=>assessmentSession.value?.instrument)
-const contextInstrument=generalInstrument
-const activeContextQuestion=computed(()=>assessmentSession.value?.item)
 const visibleInterpretationPatterns = computed(() => interpretationPatterns.value.filter(pattern => {
   if (interpretationFilter.value === 'all') return true
   if (interpretationFilter.value === 'context') return pattern.evidence.confidence === 'context' || pattern.extremes
@@ -285,11 +271,6 @@ const visibleInterpretationPatterns = computed(() => interpretationPatterns.valu
   return true
 }))
 
-const visibleStats = computed(() => activeGroup.value === 'all' ? stats : stats.filter(s => s.group === activeGroup.value))
-const standoutStats=computed(()=>legacyProjection.value.standoutStats)
-const reloadCost=computed(()=>legacyProjection.value.reloadCost)
-const radarStats = ['focus','switching','detail','bigPicture','starting','planning','sociability','sensitivity'].map(id=>stats.find(stat=>stat.id===id))
-const groupScores=computed(()=>legacyProjection.value.groupScores)
 
 const anonymousAdjectives = ['Quiet', 'Curious', 'Amber', 'Patient', 'Swift', 'Gentle', 'Bright', 'Hidden', 'Clever', 'Calm', 'Mossy', 'Silver', 'Warm', 'Steady', 'Wild']
 const anonymousNouns = ['Kestrel', 'Otter', 'Cedar', 'Comet', 'Badger', 'Finch', 'Willow', 'Fox', 'Harbor', 'Heron', 'Acorn', 'Lynx', 'Meadow', 'Orbit', 'Raven']
@@ -315,36 +296,6 @@ function makeId() {
   return globalThis.crypto?.randomUUID?.() || `profile-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-function polarPoint(index, total, radius) {
-  const angle = (Math.PI * 2 * index / total) - Math.PI / 2
-  return { x: 160 + Math.cos(angle) * radius, y: 160 + Math.sin(angle) * radius }
-}
-
-function radarPolygon(contextId, fraction = null) {
-  return radarStats.map((stat, index) => {
-    const score = fraction === null ? contextualScore(stat.id, contextId) : fraction * 100
-    const point = polarPoint(index, radarStats.length, 18 + (score / 100) * 105)
-    return `${point.x},${point.y}`
-  }).join(' ')
-}
-
-function profileRadarPolygon(profile, fraction = null) {
-  return radarStats.map((stat, index) => {
-    const score = fraction === null ? (profile.scores?.[stat.id] ?? 50) : fraction * 100
-    const point = polarPoint(index, radarStats.length, 18 + (score / 100) * 105)
-    return `${point.x},${point.y}`
-  }).join(' ')
-}
-
-function baselineRadarPolygon(fraction = null) {
-  return radarStats.map((stat, index) => {
-    const score = fraction === null ? (acrossContextScore(stat.id) ?? scores[stat.id]) : fraction * 100
-    const point = polarPoint(index, radarStats.length, 18 + score / 100 * 105)
-    return `${point.x},${point.y}`
-  }).join(' ')
-}
-
-const profileGroupScore=(profile,groupId)=>profile.groupScores[groupId]
 
 function discardAssessment(){
  if(assessmentSession.value){
@@ -380,7 +331,6 @@ function answer(value){
   if(assessmentSession.value.status==='ready')finishAssessment()
  }catch(e){assessmentError.value=e.message}
 }
-const answerContext=answer
 function finishAssessment(){
  const session=assessmentSession.value,contextId=session.contextId
  if(!confirm('Save the completed questionnaire in this local profile?'))return
@@ -403,10 +353,11 @@ function retryAssessmentFinish(){
  try{finishAssessment()}catch(e){assessmentError.value=e.message}
 }
 
-function saveContextSetup(){
+function updateAssessmentConditions(value){Object.assign(contextStateDraft,value)}
+function saveContextSetup(intake){
   profileError.value=''
   try{
-    executeCapability('profile.save-context-setup',{intake:{...contextIntakeDraft},consent:true})
+    executeCapability('profile.save-context-setup',{intake,consent:true})
     if(!availableContexts.value.some(c=>c.id===compareContext.value))compareContext.value='friends'
     savedNotice.value='Context setup saved locally'
     screen.value='worlds'
@@ -428,7 +379,7 @@ function startJourney() {
 function hydrateProfile(target){
   if(!target)throw Error('Local profile not found')
   const view=hydrateProfileView(target)
-  for(const [obj,value] of [[scores,view.scores],[assessmentAnswers,view.answers],[contextIntake,view.contextIntake],[contextIntakeDraft,view.contextIntake],[contextAnswers,view.contextAnswers],[contextScores,view.contextScores],[contextWeights,view.contextWeights]])replaceObject(obj,value)
+  for(const [obj,value] of [[scores,view.scores],[assessmentAnswers,view.answers],[contextIntake,view.contextIntake],[contextAnswers,view.contextAnswers],[contextScores,view.contextScores],[contextWeights,view.contextWeights]])replaceObject(obj,value)
   observations.value=view.observations
   contextSessions.value=view.contextSessions
   researchSessions.value=view.researchSessions
@@ -464,12 +415,15 @@ function profileOperation(id,input){
   try{return executeCapability(id,input)}
   catch(e){profileError.value=e.message;return null}
 }
+function openComparedProfile(id){if(switchProfile(id))go('map')}
 function switchProfile(id){
-  if(id===activeProfileId.value){profileMenu.value=false;return}
+  if(id===activeProfileId.value){profileMenu.value=false;return true}
   if(profileOperation('profiles.switch',{id})){
     profileMenu.value=false
     savedNotice.value='Switched to '+activeProfile.value.name
+    return true
   }
+  return false
 }
 
 function openCreateProfile() {
@@ -514,7 +468,6 @@ function toggleComparedProfile(id){profileOperation('profiles.compare',{id})}
 function go(id) {
   if(['assessment','context-assessment'].includes(screen.value)&&id!==screen.value)discardAssessment()
   assessmentError.value=''
-  if(id==='context-setup'&&screen.value!==id)replaceObject(contextIntakeDraft,contextIntake)
   screen.value = id
   mobileMenu.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -594,126 +547,10 @@ onMounted(()=>{
         <p v-else>Loading local profile…</p>
       </section>
 
-      <section v-else-if="screen === 'assessment' && assessmentSession" class="assessment-view">
-        <div class="assessment-top">
-          <button class="back-link" @click="go('home')">← Leave without saving</button>
-          <span>{{ assessmentIndex + 1 }} of {{ generalInstrument.items.length }}</span>
-        </div>
-        <div class="progress"><i :style="{ width: `${((assessmentIndex + 1) / generalInstrument.items.length) * 100}%` }"></i></div>
-        <div class="question-panel">
-          <div class="question-meta">{{ assessmentSession.item.label }} · General self</div>
-          <QuestionInteraction :item="generalInstrument.items[assessmentIndex]" :instruction="generalInstrument.instruction" :final="assessmentIndex===generalInstrument.items.length-1" :selected="assessmentSession.currentAnswer" @answer="answer" />
-          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p><button v-if="assessmentSession.status==='ready'" class="primary" @click="retryAssessmentFinish">Save completed questionnaire</button>
-          <button v-if="assessmentIndex > 0" class="text-button previous" @click="previousAssessmentItem">← Previous question</button>
-        </div>
-        <p class="assessment-note">These behaviourally anchored scenarios reduce abstract scale interpretation, but they remain self-report. The prototype is descriptive, non-diagnostic and not yet psychometrically validated.</p>
-      </section>
+      <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="go(screen==='assessment'?'home':'worlds')" @conditions="updateAssessmentConditions" />
+      <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :intake="contextIntake" @save="saveContextSetup" />
 
-      <section v-else-if="screen === 'context-setup'" class="context-setup-view">
-        <div class="page-intro"><p class="eyebrow">Step 1 · Recommended before the assessments</p><h1>First, describe<br><em>your worlds.</em></h1><p>Only broad categories are requested. They decide which context maps are relevant and help the scenarios resemble your life—without asking for employers, schools, addresses or names.</p></div>
-        <div class="context-intake-grid">
-          <label v-for="field in contextIntakeFields" :key="field.id"><span>{{ field.label }}</span><select v-model="contextIntakeDraft[field.id]"><option v-for="option in field.options" :key="option[0]" :value="option[0]">{{ option[1] }}</option></select></label>
-        </div>
-        <div class="setup-summary"><div><span class="section-kicker">Your tailored route</span><h2>{{ availableContexts.filter(c=>c.id!=='self').length }} context assessments match this profile</h2><p>You can change this setup later. Each setting is scored separately, and after every completed assessment the next unfinished one will be suggested.</p></div><button class="primary large" @click="saveContextSetup">Save & show first assessment →</button></div>
-      </section>
-
-      <section v-else-if="screen === 'context-assessment' && assessmentSession" class="assessment-view context-question-view">
-        <div class="assessment-top"><button class="back-link" @click="go('worlds')">← Leave without saving</button><span>{{ contexts.find(c=>c.id===contextAssessmentId)?.label }} · {{ contextAssessmentIndex + 1 }} of {{ contextInstrument.items.length }}</span></div>
-        <div class="progress"><i :style="{ width: `${((contextAssessmentIndex + 1) / contextInstrument.items.length) * 100}%` }"></i></div>
-        <div class="question-panel">
-          <div class="question-meta">{{ stats.find(s => s.id === activeContextQuestion.stat)?.label }} · {{ contexts.find(c=>c.id===contextAssessmentId)?.label }}</div>
-          <QuestionInteraction :item="activeContextQuestion" :instruction="contextInstrument.instruction" :setting-description="contextInstrument.settingDescription" :final="contextAssessmentIndex===contextInstrument.items.length-1" :selected="assessmentSession.currentAnswer" @answer="answerContext">
-          <div v-if="contextAssessmentIndex === 0" class="assessment-note research-fields">
-            <b>Optional current conditions</b>
-            <p>These describe conditions when answering, not necessarily throughout the six-month recall period. Unknown is fine.</p>
-            <label v-for="field in conditionFields" :key="field.id">{{ field.label }}
-              <select v-model="contextStateDraft[field.id]">
-                <option value="unknown">Not specified</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
-              </select>
-            </label>
-          </div>
-          </QuestionInteraction>
-          <p v-if="assessmentError" role="alert">{{ assessmentError }}</p><button v-if="assessmentSession.status==='ready'" class="primary" @click="retryAssessmentFinish">Save completed questionnaire</button>
-          <button v-if="contextAssessmentIndex > 0" class="text-button previous" @click="previousAssessmentItem">← Previous question</button>
-        </div>
-        <p v-if="contextHistory.length" class="assessment-note">Repeated recorded answers in this context: {{ contextHistory.length }} constructs. These are descriptive reports, not evidence of a cause.</p>
-        <p class="assessment-note">The scenario is tailored from broad context information. It still measures retrospective self-perception; repeated in-the-moment check-ins can provide a stronger estimate later.</p>
-      </section>
-
-      <section v-else-if="screen === 'map'" class="dashboard-view">
-        <div class="dashboard-heading">
-          <div><p class="eyebrow">Profile · original exploratory questionnaire</p><h1>A whole person,<br><em>not a label.</em></h1><p>These are legacy ordinal self-report codes and illustrative defaults where answers are missing; not measured capacities or percentiles.</p></div>
-          <div class="heading-actions"><button class="secondary" @click="go('patterns')">Understand reported patterns</button><button class="secondary" @click="beginAssessment">Retake map</button><button class="primary" @click="exportProfile">Export JSON ↓</button></div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-copy">
-            <span class="summary-label">Your signature pattern</span>
-            <h2>{{ hasGeneralEvidence ? 'Your reported tendencies' : 'Illustrative profile' }}</h2>
-            <p>{{ hasGeneralEvidence ? 'These are your highest current general self-report scores, not measured neurological abilities or a ranking of your strengths.' : 'Unanswered dimensions use illustrative values. Complete the guided map before treating the profile as personal evidence.' }}</p>
-            <div class="evidence-line"><span>Based on</span><b v-for="stat in standoutStats" :key="stat.id">{{ stat.label }} {{ scores[stat.id] }}</b></div>
-          </div>
-          <div class="summary-rings">
-            <div v-for="(stat, i) in standoutStats" :key="stat.id" class="ring" :style="{ '--score': scores[stat.id], '--ring': groups.find(g => g.id === stat.group)?.color, '--i': i }">
-              <span>{{ stat.label }}</span><b>{{ scores[stat.id] }}</b>
-            </div>
-          </div>
-        </div>
-
-        <div class="visual-section">
-          <div class="visual-heading">
-            <div><span class="section-kicker">Your profile, as a shape</span><h2>A web of tendencies—not a score to maximise.</h2></div>
-            <div class="visual-contexts" aria-label="Choose visualised context">
-              <button v-for="context in contexts" :key="context.id" :class="{ active: visualContext === context.id }" @click="visualContext = context.id">{{ context.label }}</button>
-            </div>
-          </div>
-          <div class="visual-grid">
-            <article class="radar-card">
-              <div class="chart-title"><div><span>Personality web</span><h3>{{ contexts.find(c => c.id === visualContext)?.label }}</h3></div><div class="radar-legend"><span v-if="visualContext !== 'self'"><i class="base"></i>General</span><span><i></i>{{ contexts.find(c => c.id === visualContext)?.label }}</span></div></div>
-              <div class="radar-wrap">
-                <svg viewBox="0 0 320 320" role="img" :aria-label="`Profile web for ${contexts.find(c => c.id === visualContext)?.label}`">
-                  <polygon v-for="level in [.25,.5,.75,1]" :key="level" :points="radarPolygon('self', level)" class="radar-gridline" />
-                  <line v-for="(_, index) in radarStats" :key="`axis-${index}`" x1="160" y1="160" :x2="polarPoint(index, radarStats.length, 123).x" :y2="polarPoint(index, radarStats.length, 123).y" class="radar-axis" />
-                  <polygon v-if="visualContext !== 'self'" :points="radarPolygon('self')" class="radar-shape radar-base" />
-                  <polygon :points="radarPolygon(visualContext)" class="radar-shape radar-current" />
-                  <circle v-for="(stat,index) in radarStats" :key="`dot-${stat.id}`" :cx="polarPoint(index, radarStats.length, 18 + contextualScore(stat.id, visualContext) / 100 * 105).x" :cy="polarPoint(index, radarStats.length, 18 + contextualScore(stat.id, visualContext) / 100 * 105).y" r="3.5" class="radar-dot" />
-                  <text v-for="(stat,index) in radarStats" :key="`label-${stat.id}`" :x="polarPoint(index, radarStats.length, 145).x" :y="polarPoint(index, radarStats.length, 145).y" :text-anchor="polarPoint(index, radarStats.length, 145).x < 145 ? 'end' : polarPoint(index, radarStats.length, 145).x > 175 ? 'start' : 'middle'" dominant-baseline="middle" class="radar-label">{{ stat.label }}</text>
-                </svg>
-              </div>
-              <p class="chart-note">Distance from the centre shows the current estimate for each independent dimension. A larger area does not mean a better profile.</p>
-              <div class="sr-only"><span v-for="stat in radarStats" :key="`accessible-${stat.id}`">{{ stat.label }}: {{ contextualScore(stat.id, visualContext) }}. </span></div>
-            </article>
-
-            <article class="domain-card">
-              <div class="chart-title"><div><span>Domain overview</span><h3>Five parts of the map</h3></div></div>
-              <div class="domain-orbits">
-                <button v-for="(group,index) in groupScores" :key="group.id" class="domain-bubble" :style="{ '--domain': group.color, '--value': group.value, '--index': index }" @click="activeGroup=group.id">
-                  <span>{{ group.label }}</span><b>{{ group.value }}</b><small>{{ group.id === 'fit' ? 'preference' : 'average' }}</small>
-                </button>
-                <div class="domain-center"><span>your</span><b>map</b></div>
-              </div>
-              <p class="chart-note">These rings summarise related stats for navigation. Open a domain to see the individual dimensions; the average is not a clinical or normative score.</p>
-            </article>
-          </div>
-        </div>
-
-        <div class="filter-row">
-          <div class="group-tabs"><button :class="{active:activeGroup==='all'}" @click="activeGroup='all'">All stats</button><button v-for="group in groups" :key="group.id" :class="{active:activeGroup===group.id}" @click="activeGroup=group.id"><i :style="{background:group.color}"></i>{{ group.label }}</button></div>
-          <span>Tap a stat to understand it</span>
-        </div>
-        <div class="stats-grid">
-          <button v-for="stat in visibleStats" :key="stat.id" class="stat-card" @click="openStat(stat)">
-            <div class="stat-head"><span class="stat-symbol" :style="{color:groups.find(g=>g.id===stat.group)?.color}">{{ stat.group === 'thinking' ? '◉' : stat.group === 'doing' ? '↗' : stat.group === 'connecting' ? '◇' : stat.group === 'regulation' ? '≈' : '✦' }}</span><span class="stat-kind">{{ stat.group === 'fit' ? 'Preference' : 'Trait' }}</span><b>{{ scores[stat.id] }}</b></div>
-            <h3>{{ stat.label }}</h3><p>{{ stat.description }}</p>
-            <div class="stat-track"><i :style="{ width: scores[stat.id] + '%', background: groups.find(g=>g.id===stat.group)?.color }"></i></div>
-            <div class="stat-ends"><span>{{ stat.low }}</span><span>{{ stat.high }}</span></div>
-          </button>
-        </div>
-
-        <div class="insight-row">
-          <article class="insight-card dark"><span>Context insight</span><h3>Explore whether interruptions affect the way you regain your focus.</h3><button @click="go('worlds')">Explore different worlds →</button></article>
-          <article class="insight-card paper"><span>Energy economy</span><h3>Explore how your experiences vary with purpose, autonomy and recovery.</h3><button @click="go('rhythms')">Open observed rhythms →</button></article>
-        </div>
-      </section>
+      <ProfileMapView v-else-if="screen==='map'" :key="activeProfileId" :projection="legacyProjection" v-model:visual-context="visualContext" @navigate="go" @assess="beginAssessment" @export="exportProfile" @detail="openStat" />
 
       <section v-else-if="screen === 'patterns'" class="patterns-view">
         <div class="patterns-hero"><div><p class="eyebrow">Interpretation layer</p><h1>Understand your<br><em>reported patterns.</em></h1><p>Each pattern combines several results and shows both sides of the same tendency. These are hypotheses to test against experience—not verdicts, diagnoses or predictions of success.</p></div><div class="interpretation-status"><span>Evidence currently available</span><b>{{ activeProfile?.completed ? 'General self' : 'No completed general map' }}</b><b>{{ measuredContexts.length }} measured context{{ measuredContexts.length===1?'':'s' }}</b><small>{{ measuredContexts.length >= 2 ? 'Multiple reported contexts are available; interpretation remains exploratory.' : 'Complete two or more contexts to explore reported differences.' }}</small></div></div>
@@ -837,98 +674,9 @@ onMounted(()=>{
       </section>
 
       <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @back="go('patterns')" />
-      <section v-else-if="screen === 'compare'" class="compare-profiles-view">
-        <div class="page-intro compare-intro"><p class="eyebrow">Profiles on this device</p><h1>Different maps.<br><em>One clear view.</em></h1><p>Compare patterns without ranking people. Select up to five locally stored profiles; names can be real, nicknames or anonymous suggestions.</p></div>
-        <div class="compare-controls">
-          <div><span class="section-kicker">Shown in comparison</span><p>{{ comparisonProfiles.length }} of {{ Math.min(profileList.length, 5) }} selected</p></div>
-          <div class="profile-chips">
-            <button v-for="(profile,index) in profileList" :key="profile.id" :class="{ selected: compareProfileIds.includes(profile.id) }" @click="toggleComparedProfile(profile.id)">
-              <i :style="{ background: profileColors[index % profileColors.length] }"></i>{{ profile.name }} <span>{{ compareProfileIds.includes(profile.id) ? '✓' : '+' }}</span>
-            </button>
-            <button class="add-chip" @click="openCreateProfile">＋ New profile</button>
-          </div>
-        </div>
+      <ProfileComparisonView v-else-if="screen==='compare'" :profile-list="profileList" :comparison-profiles="comparisonProfiles" :compare-profile-ids="compareProfileIds" @toggle="toggleComparedProfile" @create="openCreateProfile" @open="openComparedProfile" />
 
-        <div class="comparison-dashboard">
-          <article class="comparison-radar-card">
-            <div class="chart-title"><div><span>Overlay view</span><h3>Personality webs</h3></div></div>
-            <div class="radar-wrap">
-              <svg viewBox="0 0 320 320" role="img" aria-label="Overlaid personality webs for selected profiles">
-                <polygon v-for="level in [.25,.5,.75,1]" :key="level" :points="radarPolygon('self', level)" class="radar-gridline" />
-                <line v-for="(_, index) in radarStats" :key="`compare-axis-${index}`" x1="160" y1="160" :x2="polarPoint(index, radarStats.length, 123).x" :y2="polarPoint(index, radarStats.length, 123).y" class="radar-axis" />
-                <polygon v-for="(profile,index) in comparisonProfiles" :key="profile.id" :points="profileRadarPolygon(profile)" class="profile-radar-shape" :style="{ stroke: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length], fill: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }" />
-                <text v-for="(stat,index) in radarStats" :key="`compare-label-${stat.id}`" :x="polarPoint(index, radarStats.length, 145).x" :y="polarPoint(index, radarStats.length, 145).y" :text-anchor="polarPoint(index, radarStats.length, 145).x < 145 ? 'end' : polarPoint(index, radarStats.length, 145).x > 175 ? 'start' : 'middle'" dominant-baseline="middle" class="radar-label">{{ stat.label }}</text>
-              </svg>
-            </div>
-            <div class="profile-legend"><span v-for="profile in comparisonProfiles" :key="profile.id"><i :style="{ background: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }"></i>{{ profile.name }}</span></div>
-            <p class="chart-note">Overlaps show similarity on these eight dimensions. Shape and area do not represent overall ability, value or compatibility.</p>
-          </article>
-
-          <article class="domain-comparison-card">
-            <div class="chart-title"><div><span>Exact overview</span><h3>Domain patterns</h3></div></div>
-            <div class="domain-compare-list">
-              <div v-for="group in groups" :key="group.id" class="domain-compare-row">
-                <div><b>{{ group.label }}</b><small>{{ group.id === 'fit' ? 'preference' : 'descriptive average' }}</small></div>
-                <div class="profile-domain-bars">
-                  <div v-for="profile in comparisonProfiles" :key="profile.id"><span>{{ profile.name }}</span><i><b :style="{ width: profileGroupScore(profile, group.id) + '%', background: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }"></b></i><strong>{{ profileGroupScore(profile, group.id) }}</strong></div>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <div class="profile-overview-grid">
-          <article v-for="(profile,index) in comparisonProfiles" :key="profile.id">
-            <div class="profile-card-head"><span :style="{ background: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }">{{ profile.name.charAt(0) }}</span><div><h3>{{ profile.name }}</h3><small>{{ profile.completed ? 'Assessment completed' : 'Example / unfinished map' }}</small></div></div>
-            <p>Strongest current signals</p>
-            <div class="profile-highlights"><span v-for="stat in [...stats].sort((a,b)=>(profile.scores?.[b.id]??50)-(profile.scores?.[a.id]??50)).slice(0,3)" :key="stat.id">{{ stat.label }} <b>{{ profile.scores?.[stat.id] ?? 50 }}</b></span></div>
-            <button class="secondary" @click="switchProfile(profile.id);go('map')">Open this map →</button>
-          </article>
-        </div>
-        <p class="comparison-boundary"><b>Keep comparisons humane.</b> These are self-report estimates for conversation and reflection—not rankings, diagnoses, hiring evidence or predictions of relationship success.</p>
-      </section>
-
-      <section v-else-if="screen === 'worlds'" class="worlds-view">
-        <div class="page-intro context-page-head"><div><p class="eyebrow">Your context layer</p><h1>You contain<br><em>different worlds.</em></h1><p>Variation is not inconsistency. It shows which qualities become available, required or costly around different people and situations.</p></div><button class="secondary" @click="go('context-setup')">Edit context setup</button></div>
-        <div class="journey-guide" :class="{needsSetup:!contextSetupCompleted}">
-          <div class="journey-progress"><span :class="{done:contextSetupCompleted}"><i>{{ contextSetupCompleted ? '✓' : '1' }}</i><b>Describe your worlds</b><small>{{ contextSetupCompleted ? 'Complete' : 'Recommended first step' }}</small></span><span :class="{done:contextProgress.completed>0}"><i>{{ contextProgress.completed ? '✓' : '2' }}</i><b>Measure each context</b><small>{{ contextProgress.completed }} of {{ contextProgress.total }} complete</small></span><span :class="{done:contextProgress.completed>=2}"><i>{{ contextProgress.completed>=2 ? '✓' : '3' }}</i><b>Compare patterns</b><small>Useful after two contexts</small></span></div>
-          <div class="journey-meter"><i :style="{width: contextSetupCompleted ? `${20 + contextProgress.percentage * .8}%` : '4%'}"></i></div>
-          <div v-if="!contextSetupCompleted" class="journey-next"><div><span>Recommended now</span><h2>Describe your worlds before answering context questions.</h2><p>This determines which settings apply and gives the questions realistic details without collecting identifying information.</p></div><button class="primary" @click="go('context-setup')">Describe my worlds →</button></div>
-          <div v-else-if="!activeProfile?.completed" class="journey-next"><div><span>Recommended first assessment</span><h2>Create the general-self reference map.</h2><p>This gives every later context a consistent baseline. After completion, the first applicable world will be suggested automatically.</p></div><button class="primary" @click="beginAssessment">Measure general self →</button></div>
-          <div v-else-if="nextContext" class="journey-next"><div><span>{{ lastCompletedContextId ? `${contexts.find(c=>c.id===lastCompletedContextId)?.label} complete · next step` : 'Recommended next assessment' }}</span><h2>Continue with {{ nextContext.label.toLowerCase() }}.</h2><p>{{ nextContext.description }} · Twelve recognisable situations, approximately four minutes.</p></div><button class="primary" @click="startContextAssessment(nextContext.id)">Start {{ nextContext.label.toLowerCase() }} →</button></div>
-          <div v-else class="journey-next complete"><div><span>Context set complete</span><h2>All applicable worlds have been measured.</h2><p>You can now compare shapes, revisit a context, or add short check-ins over time.</p></div><button class="secondary" @click="openResearchCheckin">Add a check-in</button></div>
-        </div>
-        <div v-if="measuredContexts.length" class="baseline-panel">
-          <div class="baseline-summary"><span class="section-kicker">Across-context baseline</span><h2>Your measured-worlds reference</h2><p>A weighted average of completed context assessments. It describes reported expression across measured settings; General self remains your separately measured self-perception.</p><div class="baseline-facts"><span><b>{{ measuredContexts.length }}</b> measured context{{ measuredContexts.length===1?'':'s' }}</span><span><b>{{ baselineMeanGap }}</b> average points from General self</span><span v-if="widestContextRange"><b>{{ widestContextRange.range }}</b> widest range · {{ widestContextRange.stat.label }}</span></div></div>
-          <div class="baseline-weights"><span>How representative is each context of ordinary life?</span><label v-for="context in measuredContexts" :key="context.id"><b>{{ context.label }}</b><select :value="contextWeights[context.id] || 1" @change="setContextWeight(context.id,$event.target.value)"><option :value="1">Occasional</option><option :value="2">Sometimes</option><option :value="3">Often</option><option :value="4">Most days</option></select></label><small>Weights change the baseline, never the original context scores. With one measured context, the baseline equals that context.</small></div>
-        </div>
-        <div class="context-picker" role="tablist" aria-label="Select context">
-          <button v-for="context in availableContexts.filter(c=>c.id!=='self')" :key="context.id" :class="{active:compareContext===context.id}" @click="compareContext=context.id"><span>{{ context.icon }}</span><b>{{ context.label }}</b><small>{{ isContextComplete(context.id) ? '✓ Measured' : contextScores[context.id] ? 'Update needed' : 'Not measured yet' }}</small></button>
-        </div>
-        <div v-if="!contextMeasured" class="measure-context-callout"><div><span class="section-kicker">Illustrative estimate</span><h2>{{ compared.label }} has not been questioned yet.</h2><p>The preview currently uses a clearly marked example offset. Complete twelve tailored scenarios to replace it with this profile’s answers.</p></div><button class="primary" @click="startContextAssessment(compareContext)">Measure {{ compared.label.toLowerCase() }} →</button></div>
-        <div v-else class="measured-context-bar"><span>✓ Based on 12 context-specific scenarios</span><button @click="startContextAssessment(compareContext)">Retake this context</button></div>
-        <div class="context-radar-panel">
-          <div><span class="section-kicker">Contrasting shapes</span><h2>General self and {{ compared.label.toLowerCase() }}</h2><p>The outline makes stable areas and context-dependent expression visible at once.</p><div class="radar-legend"><span><i class="base"></i>General self</span><span v-if="measuredContexts.length"><i class="baseline"></i>Across-context</span><span><i></i>{{ compared.label }}</span></div></div>
-          <div class="radar-wrap"><svg viewBox="0 0 320 320" role="img" :aria-label="`General profile contrasted with ${compared.label}`"><polygon v-for="level in [.25,.5,.75,1]" :key="level" :points="radarPolygon('self', level)" class="radar-gridline"/><line v-for="(_, index) in radarStats" :key="index" x1="160" y1="160" :x2="polarPoint(index, radarStats.length, 123).x" :y2="polarPoint(index, radarStats.length, 123).y" class="radar-axis"/><polygon :points="radarPolygon('self')" class="radar-shape radar-base"/><polygon v-if="measuredContexts.length" :points="baselineRadarPolygon()" class="radar-shape radar-baseline"/><polygon :points="radarPolygon(compareContext)" class="radar-shape radar-current"/><text v-for="(stat,index) in radarStats" :key="stat.id" :x="polarPoint(index, radarStats.length, 145).x" :y="polarPoint(index, radarStats.length, 145).y" :text-anchor="polarPoint(index, radarStats.length, 145).x < 145 ? 'end' : polarPoint(index, radarStats.length, 145).x > 175 ? 'start' : 'middle'" dominant-baseline="middle" class="radar-label">{{ stat.label }}</text></svg></div>
-        </div>
-        <div class="world-comparison">
-          <div class="comparison-head"><div><span>Comparing</span><h2>General self <i>with</i> {{ compared.label }}</h2></div><div class="legend"><span><i class="general"></i>General</span><span><i class="contextual"></i>{{ compared.label }}</span></div></div>
-          <div class="comparison-list">
-            <div v-for="stat in stats.filter(s => s.group !== 'fit').slice(0,18)" :key="stat.id" class="comparison-item">
-              <div class="comparison-name"><b>{{ stat.label }}</b><small>{{ stat.technical }}</small></div>
-              <div class="dual-track"><i class="general" :style="{width:scores[stat.id]+'%'}"></i><i class="contextual" :style="{width:contextualScore(stat.id, compareContext)+'%'}"></i></div>
-              <div class="comparison-values"><span>{{ scores[stat.id] }}</span><b :class="{up:contextualScore(stat.id,compareContext)>scores[stat.id],down:contextualScore(stat.id,compareContext)<scores[stat.id]}">{{ contextualScore(stat.id, compareContext) }} <small>{{ contextualScore(stat.id,compareContext)-scores[stat.id] > 0 ? '+' : '' }}{{ contextualScore(stat.id,compareContext)-scores[stat.id] }}</small></b></div>
-            </div>
-          </div>
-        </div>
-        <div class="context-findings">
-          <article><span class="section-kicker">Most visible differences</span><h2>What changes here</h2><div v-if="obviousDifferences.length" class="finding-list"><p v-for="item in obviousDifferences" :key="item.stat.id"><b>{{ item.stat.label }} <i>{{ item.delta > 0 ? '+' : '' }}{{ item.delta }}</i></b><span>{{ item.meaning }}</span></p></div><p v-else class="quiet-finding">No difference crosses the current 14-point highlight threshold. That itself suggests fairly stable expression across these measured dimensions.</p></article>
-          <article><span class="section-kicker">Closest matches</span><h2>What stays similar</h2><div class="similarity-list"><p v-for="item in clearSimilarities" :key="item.stat.id"><b>{{ item.stat.label }}</b><span>{{ Math.abs(item.delta) }} point{{ Math.abs(item.delta)===1?'':'s' }} apart</span></p></div><small>Similarity means the two estimates are within five points. It does not imply the experience or energy cost is identical.</small></article>
-        </div>
-        <div class="context-actions"><button class="primary" @click="openResearchCheckin">Add a one-minute check-in</button><p>Repeated check-ins can later estimate within-person variability with less reliance on broad retrospective memory.</p></div>
-
-        <div class="followup-section"><div class="followup-heading"><span class="section-kicker">Future optional modules</span><h2>Areas worth exploring—not conclusions.</h2><p>These indicators only decide which follow-up questionnaires might be relevant. They must never be presented as diagnoses, intelligence estimates or clinical probabilities.</p></div><div class="indicator-grid"><article v-for="indicator in followUpIndicators" :key="indicator.id" :class="{active:hasGeneralEvidence && indicator.active}"><span>{{ hasGeneralEvidence && indicator.active ? 'Exploratory prompt' : 'Available later' }}</span><h3>{{ indicator.title }}</h3><b>{{ indicator.signal }}</b><p>{{ indicator.detail }}</p><button disabled>Follow-up questionnaire · planned</button></article></div></div>
-      </section>
+      <ContextMapView v-else-if="screen==='worlds'" :key="activeProfileId" :projection="legacyProjection" :active-profile="{completed:activeProfile.completed}" :context-setup-completed="contextSetupCompleted" :context-weights="contextWeights" :context-scores="contextScores" v-model:compare-context="compareContext" :last-completed-context-id="lastCompletedContextId" @navigate="go" @assess="beginAssessment" @assess-context="startContextAssessment" @checkin="openResearchCheckin" @weight="setContextWeight" />
 
       <section v-else-if="screen === 'rhythms'" class="rhythms-view">
         <div class="page-intro"><p class="eyebrow">Optional wearable layer</p><h1>Notice your<br><em>living rhythms.</em></h1><p>Explore the future local wearable import flow. This version only previews file metadata; no wearable observations are created.</p></div>
