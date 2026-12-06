@@ -1,7 +1,7 @@
 /** V13: local application capability contracts. No Vue, browser API or layout dependency. */
 import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS, createMoment, appendMoment, loadMoments, observedTimeline } from '../domain/individual-dynamics.js';
 import { recordedResponseLabel } from '../domain/pilot-response.js';
-import { loadFacetSessions } from '../domain/facet-measurement.js';
+import { FACET_TOPICS, loadFacetSessions } from '../domain/facet-measurement.js';
 import { loadObservationPlans } from '../domain/personal-research-design.js';
 import { CANDIDATE_RELATIONS } from '../domain/functional-model.js';
 export const CAPABILITY_VERSION='1.0.0';
@@ -44,12 +44,18 @@ export function createWorkspaceCapabilities({readActive,persistMoments,clock=()=
    case 'workspace.summary':return {generalReported:Boolean(state.generalReported),contextCount:asList(state.measuredContexts).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};
    case 'observation.latest':{const m=sortRecent(moments)[0];return {moment:m?responseView(m):null,evidence:'momentary_self_report'};}
    case 'observation.timeline':return {fieldId:'energy',points:observedTimeline(moments,{fieldId:'energy'}).slice(-12).map(({recordedAt,contextId,activity,kind,label,responseId})=>({recordedAt,contextId,activity,kind,label,responseId})),evidence:'momentary_self_report',interpolated:false};
-   case 'experience.recent':return {experiences:sortRecent(loadFacetSessions({facetSessions:state.experiences})).slice(0,3).map(s=>({topicId:s.topicId,contextId:s.contextId,occasionDate:s.occasionDate,recordedAt:s.recordedAt,responses:s.responses.map(r=>({facetId:r.facetId,responseId:r.responseId,kind:r.responseKind}))})),evidence:'retrospective_self_report'};
+   case 'experience.recent':return {experiences:sortRecent(loadFacetSessions({facetSessions:state.experiences})).slice(0,3).map(s=>{
+    const topic=FACET_TOPICS.find(t=>t.id===s.topicId);
+    return {topicId:s.topicId,topicLabel:topic.label,contextId:s.contextId,occasionDate:s.occasionDate,recordedAt:s.recordedAt,responses:s.responses.map(r=>{
+     const item=topic.items.find(i=>i.facetId===r.facetId);
+     return {facetId:r.facetId,facetLabel:item.label,responseId:r.responseId,label:recordedResponseLabel(item.options,r.responseId),kind:r.responseKind};
+    })};
+   }),evidence:'retrospective_self_report'};
    case 'model.questions':return {questions:CANDIDATE_RELATIONS.map(r=>({id:r.id,title:r.title,prediction:r.prediction,status:'untested'})),causalClaim:false};
    case 'research.plans':{
     const now=clock(),plans=loadObservationPlans({observationPlans:state.plans}).slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
     const status=p=>p.status==='stopped'?'stopped':now>=p.endsAt?'ended':'collecting';
-    return {count:plans.length,collecting:plans.filter(p=>status(p)==='collecting').length,plans:plans.slice(0,3).map(p=>({id:p.id,relationId:p.relationId,title:CANDIDATE_RELATIONS.find(r=>r.id===p.relationId)?.title||p.relationId,contextId:p.contextId,status:status(p),endsAt:p.stoppedAt||p.endsAt})),evidence:'observation_plan_status'};
+    return {asOf:now,count:plans.length,collecting:plans.filter(p=>status(p)==='collecting').length,plans:plans.slice(0,3).map(p=>({id:p.id,relationId:p.relationId,title:CANDIDATE_RELATIONS.find(r=>r.id===p.relationId)?.title||p.relationId,contextId:p.contextId,status:status(p),endsAt:p.stoppedAt||p.endsAt})),evidence:'observation_plan_status'};
    }
    case 'observation.record-moment':{
     if(Object.keys(input).some(k=>!Object.hasOwn(contract.input.properties,k)))throw TypeError('Unknown recording input');
