@@ -53,3 +53,9 @@ footer{margin:0 clamp(24px,5vw,80px);border-top:1px solid var(--line);padding:34
 .research-entry { justify-content:space-between; }
 .research-consent { flex-wrap:nowrap; align-items:flex-start; }
 .research-workspace .secondary { white-space:normal; }
+
+/* V8: keep optional facet items readable in the existing responsive research panel. */
+.facet-item { min-width: 0; margin: 0 0 1rem; padding: 0.75rem; border: 1px solid var(--line, #d5dbe5); border-radius: 0.5rem; }
+.facet-item legend { font-weight: 600; }
+.facet-item label { display: block; margin-bottom: 0.4rem; }
+.research-workspace input[type="date"] { width: 100%; max-width: 18rem; margin-bottom: 0.75rem; }
