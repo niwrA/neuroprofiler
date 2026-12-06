@@ -51,18 +51,26 @@ export function validateAssessmentAnswer(instrument,itemId,value){
  return value;
 }
 /** Prepare one complete atomic profile patch. No persistence or presentation. */
-export function completeAssessment({profile,contextId='self',answers,conditions={},recordedAt,consent}){
+export function completeAssessment({profile,contextId='self',answers,conditions={},recordedAt,consent,administrationId,frozenInstrument}){
  if(consent!==true)throw Error('Explicit assessment completion confirmation required');
  if(!profile?.id)throw Error('No active local profile');
  if(typeof recordedAt!=='string'||!Number.isFinite(Date.parse(recordedAt)))throw TypeError('Recording timestamp required');
  if(!conditions||typeof conditions!=='object'||Array.isArray(conditions)||Object.keys(conditions).some(k=>!['context','state'].includes(k)))throw TypeError('Invalid assessment conditions');
  if(contextId==='self'&&Object.keys(conditions).length)throw TypeError('General instrument does not collect conditions');
- const instrument=assessmentInstrument({contextId,contextIntake:profile.contextIntake});
+ const instrument=frozenInstrument??assessmentInstrument({contextId,contextIntake:profile.contextIntake});
+ if(instrument.contextId!==contextId)throw Error('Assessment instrument scope mismatch');
+ if(administrationId!==undefined&&(typeof administrationId!=='string'||!administrationId||profile.assessmentAdministrations?.some(entry=>entry?.id===administrationId)))throw Error('Invalid or duplicate assessment administration ID');
  if(!answers||typeof answers!=='object'||Array.isArray(answers)||Object.keys(answers).length!==instrument.items.length)throw Error('Complete every assessment item');
  for(const item of instrument.items)validateAssessmentAnswer(instrument,item.id,answers[item.id]);
- const observations=instrument.items.map(item=>createObservation({constructId:item.id,contextId,value:answers[item.id],recordedAt}));
+ const link=administrationId===undefined?{}:{administrationId};
+ const observations=instrument.items.map(item=>({...createObservation({constructId:item.id,contextId,value:answers[item.id],recordedAt,instrumentVersion:instrument.version}),...link}));
  const scored=Object.fromEntries(observations.map(o=>[o.constructId,scoreResponse(o.value)]));
  const patch={observations:[...(profile.observations||[]),...observations]};
+ if(administrationId!==undefined)patch.assessmentAdministrations=[...(profile.assessmentAdministrations||[]),{
+  schemaVersion:1,id:administrationId,recordedAt,contextId,instrumentId:instrument.id,instrumentVersion:instrument.version,
+  variantId:instrument.administration.variant,modality:instrument.administration.modality,timing:instrument.administration.timing,
+  referencePeriod:instrument.referencePeriod,settingDescription:instrument.settingDescription,
+ }];
  if(contextId==='self')return {...patch,answers:{...answers},scores:{...profile.scores,...scored},completed:true};
- return {...patch,contextAnswers:{...profile.contextAnswers,[contextId]:{...answers}},contextScores:{...profile.contextScores,[contextId]:scored},contextSessions:[...(profile.contextSessions||[]),createContextSession({contextId,recordedAt,context:conditions.context,state:conditions.state})],contextWeights:{...profile.contextWeights,[contextId]:profile.contextWeights?.[contextId]||1}};
+ return {...patch,contextAnswers:{...profile.contextAnswers,[contextId]:{...answers}},contextScores:{...profile.contextScores,[contextId]:scored},contextSessions:[...(profile.contextSessions||[]),{...createContextSession({contextId,recordedAt,context:conditions.context,state:conditions.state,instrumentVersion:instrument.version}),...link}],contextWeights:{...profile.contextWeights,[contextId]:profile.contextWeights?.[contextId]||1}};
 }
