@@ -112,6 +112,22 @@ try{
   await page.getByRole('button',{name:'Start practice'}).click();await page.getByRole('button',{name:'Discard attempt'}).click();
   assert.equal((await current()).recallRecords.length,1);
  });
+ await check('reverse recall uses reversed responses and separate saved protocol',async()=>{
+  await page.getByRole('button',{name:'Recall in reverse order',exact:true}).click();
+  await page.getByRole('button',{name:'Start practice'}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];
+   for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await page.getByRole('button',{name:'Next digit',exact:true}).click()}
+   await visible(page.getByRole('heading',{name:'Enter the sequence in reverse order'}));
+   for(const digit of digits.reverse())await page.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await page.getByRole('button',{name:'Submit sequence'}).click();
+   if(await page.getByRole('button',{name:'Continue',exact:true}).isVisible())await page.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await visible(page.getByText('6 of 6 sequences reproduced exactly; 24 of 24 positions matched.',{exact:true}));
+  await page.getByRole('button',{name:'Save local result'}).click();
+  const records=(await current()).recallRecords;assert.equal(records.length,2);assert.equal(records[0].instrumentId,'forward-serial-digit-recall');assert.equal(records[1].instrumentId,'backward-serial-digit-recall');
+  await page.getByLabel('Filter by protocol').selectOption('digit-recall.visual.reverse.self-paced.v1');assert.equal(await page.locator('.recall-pilot .widget-entry').count(),1);
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

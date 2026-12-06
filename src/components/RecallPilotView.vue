@@ -5,6 +5,11 @@ const props=defineProps({execute:{type:Function,required:true},revision:Number})
 const catalog=props.execute('recall.catalog')
 const history=computed(()=>{props.revision;return props.execute('recall.history').records})
 const variantId=ref(catalog.variants[0].id),variant=computed(()=>catalog.variants.find(v=>v.id===variantId.value))
+const instrumentId=ref(catalog.instruments[0].id)
+const variants=computed(()=>catalog.variants.filter(v=>v.instrumentId===instrumentId.value))
+function chooseInstrument(id){instrumentId.value=id;variantId.value=catalog.variants.find(v=>v.instrumentId===id).id}
+const historyFilter=ref('all')
+const visibleHistory=computed(()=>history.value.filter(r=>historyFilter.value==='all'||r.variantId===historyFilter.value))
 const voiceId=ref(''),voices=ref([]),speech=typeof window!=='undefined'?window.speechSynthesis:null
 const session=ref(null),response=ref([]),effort=ref('not_reported'),responseMethod=ref('not_reported'),error=ref(''),notice=ref(''),played=ref(false),playing=ref(false),deliveryFailed=ref(false)
 let aborter=null,alive=true,sessionVoice=null
@@ -48,8 +53,11 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
  <section class="workspace-view recall-pilot" aria-label="Interactive recall pilot">
   <header class="page-intro"><p class="eyebrow">Exploratory interactive measurement</p><h1>Sequence recall</h1><p>{{ catalog.constructQuestion }} This is a voluntary pilot, not a diagnostic test or a measure of general memory capacity.</p></header>
   <div v-if="!session" class="dashboard-widget">
+   <h2>Choose a task</h2>
+   <div class="dashboard-top-actions recall-task-options" role="group" aria-label="Recall task"><button v-for="i in catalog.instruments" :key="i.id" class="secondary" :aria-pressed="instrumentId===i.id" @click="chooseInstrument(i.id)">{{ i.label }}</button></div>
+   <p v-if="instrumentId==='backward-serial-digit-recall'">Example: if the presented digits are 2, 7, 4, enter 4, 7, 2. This changes the required operation, not just the layout.</p>
    <h2>Choose an administration variant</h2>
-   <label v-for="v in catalog.variants" :key="v.id" class="recall-choice"><input v-model="variantId" type="radio" name="recall-variant" :value="v.id" /> <b>{{ v.label }}</b> <span>{{ v.instruction }}</span></label>
+   <label v-for="v in variants" :key="v.id" class="recall-choice"><input v-model="variantId" type="radio" name="recall-variant" :value="v.id" /> <b>{{ v.label }}</b> <span>{{ v.instruction }}</span></label>
    <p>One practice trial and six recorded trials of three to five digits. There is no time limit. Do not write down digits or replay them; stop whenever you want.</p>
    <p v-if="variant.modality==='visual'">If you rely on spoken output to perceive digits, choose the spoken protocol instead. Changing the stimulus modality changes the protocol.</p>
    <div v-else><label>Local English speech voice<select v-model="voiceId"><option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }} ({{ v.lang }})</option></select></label><p v-if="!voices.length" role="status">No local English speech voice is available in this browser. You can try another device or choose visual digits if accessible to you.</p><p v-else>Use a comfortable listening volume. Audio comes from the browser's local voice; the application does not record your voice.</p></div>
@@ -65,7 +73,7 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
     <button class="primary" :disabled="session.modality==='auditory'&&!played" @click="action('recall.advance')">{{ session.modality==='auditory'?'I heard the digit':'Next digit' }}</button>
    </template>
    <template v-else-if="session.phase==='respond'">
-    <h2>Enter the sequence in the same order</h2><p aria-live="polite">{{ response.length }} of {{ session.length }} digits entered.</p>
+    <h2>{{ session.responseOrder==='reverse'?'Enter the sequence in reverse order':'Enter the sequence in the same order' }}</h2><p aria-live="polite">{{ response.length }} of {{ session.length }} digits entered.</p>
     <div class="recall-response" aria-label="Your entered digits">{{ response.join(' · ') || 'No digits entered' }}</div>
     <div class="recall-keypad"><button v-for="digit in catalog.digits" :key="digit" type="button" class="secondary" :disabled="response.length===session.length" :aria-label="'Enter '+digit" @click="add(digit)">{{ digit }}</button></div>
     <div class="dashboard-top-actions"><button class="secondary" :disabled="!response.length" @click="response.pop()">Undo last digit</button><button class="primary" :disabled="response.length!==session.length" @click="action('recall.submit',{response:[...response]})">Submit sequence</button></div>
@@ -80,7 +88,7 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
    <button class="text-button" @click="cancel">Discard attempt</button>
   </div>
   <p v-if="error" role="alert">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
-  <div class="dashboard-widget"><h2>Saved attempts</h2><p v-if="!history.length">No saved recall attempts.</p><article v-for="entry in history" :key="entry.id" class="widget-entry"><h3>{{ label(entry.variantId) }}</h3><p>{{ new Date(entry.recordedAt).toLocaleString() }} · protocol {{ entry.version }}</p><p>{{ entry.summary.exactTrials }} / {{ entry.summary.completedTrials }} exact sequences · {{ entry.summary.positionMatches }} / {{ entry.summary.positions }} matching positions · effort: {{ entry.effort.replaceAll('_',' ') }}</p><button class="secondary" @click="remove(entry.id)">Delete result</button></article></div>
+  <div class="dashboard-widget"><h2>Saved attempts</h2><label>Filter by protocol<select v-model="historyFilter"><option value="all">All protocols (shown separately)</option><option v-for="v in catalog.variants" :key="v.id" :value="v.id">{{ v.label }} — {{ v.responseOrder==='reverse'?'Reverse':'Forward' }}</option></select></label><p v-if="!visibleHistory.length">No saved recall attempts for this selection.</p><article v-for="entry in visibleHistory" :key="entry.id" class="widget-entry"><h3>{{ entry.responseOrder==='reverse'?'Reverse recall':'Forward recall' }} · {{ label(entry.variantId) }}</h3><p>{{ new Date(entry.recordedAt).toLocaleString() }} · protocol {{ entry.version }}</p><p>{{ entry.summary.exactTrials }} / {{ entry.summary.completedTrials }} exact sequences · {{ entry.summary.positionMatches }} / {{ entry.summary.positions }} matching positions · effort: {{ entry.effort.replaceAll('_',' ') }}</p><button class="secondary" @click="remove(entry.id)">Delete result</button></article></div>
   <div class="dashboard-widget"><h2>What this does and does not tell us</h2><ul><li v-for="item in catalog.protocol.limitations" :key="item">{{ item }}</li></ul></div>
  </section>
 </template>

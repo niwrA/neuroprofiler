@@ -40,3 +40,6 @@ The browser shell delegates all durable record/collection state to `src/adapters
 
 ## V18 interactive measurement pilot
 The forward serial digit recall pilot uses versioned visual and spoken administration variants with a shared headless session controller. Self-paced presentation and untimed recall are deliberately exploratory; do not infer memory capacity or pool modality-specific results. See [protocol notes](../sequence-recall-v18.md). New tasks must follow the same domain/application separation.
+
+## V19 recall family
+Reverse recall is a separate instrument, using the same controller with a protocol-defined response order. Existing forward identifiers and records remain valid. Presentation tokens and styles are separate from administration; no animations are applied to recall stimuli. See [V19 notes](../recall-and-visual-system-v19.md).

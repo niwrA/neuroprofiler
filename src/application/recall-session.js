@@ -23,7 +23,7 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
  function view(){
   if(!session)return null;
   const s=session,sequence=s.sequences[s.trial],variant=RECALL_VARIANTS.find(v=>v.id===s.variantId);
-  return clone({id:s.id,variantId:s.variantId,modality:variant.modality,phase:s.phase,token:s.id+':'+s.trial+':'+s.index+':'+s.phase,trial:s.trial+1,totalTrials:s.sequences.length,practice:s.trial===0,length:sequence.length,position:s.index+1,...(s.phase==='present'?{digit:sequence[s.index]}:{}),...(s.phase==='feedback'&&s.trial===0?{practiceResult:s.trials[0].exact?'Exact match':'Different sequence'}:{}),...(s.phase==='complete'?{summary:summarizeRecall(s.trials)}:{})});
+  return clone({id:s.id,variantId:s.variantId,modality:variant.modality,responseOrder:variant.responseOrder,instrumentId:variant.instrumentId,phase:s.phase,token:s.id+':'+s.trial+':'+s.index+':'+s.phase,trial:s.trial+1,totalTrials:s.sequences.length,practice:s.trial===0,length:sequence.length,position:s.index+1,...(s.phase==='present'?{digit:sequence[s.index]}:{}),...(s.phase==='feedback'&&s.trial===0?{practiceResult:s.trials[0].exact?'Exact match':'Different sequence'}:{}),...(s.phase==='complete'?{summary:summarizeRecall(s.trials)}:{})});
  }
  function execute({state,capabilityId,input,commit,clock}){
   const c=RECALL_OPERATIONS.find(c=>c.id===capabilityId);validateContractInput(c,input);
@@ -32,7 +32,7 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
   const records=loadRecallRecords({recallRecords:state.recallRecords});
   if(capabilityId==='recall.catalog')return recallCatalog();
   if(capabilityId==='recall.current')return {session:view()};
-  if(capabilityId==='recall.history')return {records:records.map(r=>({id:r.id,variantId:r.variantId,version:r.version,recordedAt:r.recordedAt,effort:r.effort,administration:r.administration,summary:summarizeRecall(r.trials)})).reverse()};
+  if(capabilityId==='recall.history')return {records:records.map(r=>({id:r.id,variantId:r.variantId,instrumentId:r.instrumentId,responseOrder:RECALL_VARIANTS.find(v=>v.id===r.variantId).responseOrder,version:r.version,recordedAt:r.recordedAt,effort:r.effort,administration:r.administration,summary:summarizeRecall(r.trials)})).reverse()};
   if(capabilityId==='recall.delete'){
    if(!records.some(r=>r.id===input.id))throw Error('Record not found');
    commit(state.profileId,{recallRecords:records.filter(r=>r.id!==input.id)});return {id:input.id};
@@ -58,7 +58,7 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
     return view();
    case 'recall.submit':{
     if(s.phase!=='respond')throw Error('Not ready for response');
-    const score=scoreRecallTrial(sequence,input.response);
+    const score=scoreRecallTrial(sequence,input.response,RECALL_VARIANTS.find(v=>v.id===s.variantId).responseOrder);
     s.trials.push({practice:s.trial===0,sequence:[...sequence],response:[...input.response],...score});
     s.phase=s.trial===s.sequences.length-1?'complete':'feedback';return view();
    }
@@ -68,7 +68,7 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
    case 'recall.cancel':session=null;return {cancelled:true};
    case 'recall.finish':{
     if(s.phase!=='complete'||!EFFORT_OPTIONS.includes(input.effort))throw Error('Complete the task and choose a valid effort response');
-    const record={id:s.id,instrumentId:'forward-serial-digit-recall',version:RECALL_VERSION,variantId:s.variantId,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),trials:s.trials,effort:input.effort,consent:true};
+    const record={id:s.id,instrumentId:RECALL_VARIANTS.find(v=>v.id===s.variantId).instrumentId,version:RECALL_VERSION,variantId:s.variantId,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),trials:s.trials,effort:input.effort,consent:true};
     if(!isRecallRecord(record)||records.some(r=>r.id===record.id))throw Error('Invalid or duplicate recall record');
     commit(state.profileId,{recallRecords:[...records,record]});
     session=null;return {id:record.id,summary:summarizeRecall(record.trials)};
