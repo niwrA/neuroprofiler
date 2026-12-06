@@ -1,0 +1,11 @@
+# V9 — Individual dynamics pilot
+
+The original profile and the retrospective multidimensional pilot remain separate. This release adds optional momentary self-report check-ins, stored locally by profile. Each check-in records device UTC time, current setting and activity, usable energy, fatigue, stress, motivation, experienced mental effort, sensory load and time pressure. Every field has five ordered verbal categories and explicit uncertain/skipped responses. These are exploratory items, not calibrated measures.
+
+The timeline displays actual observations with gaps and missing values retained. For a chosen field, adjacent observations from the complete log may be compared only within the same setting, with substantive responses at both times and a positive gap of at most six hours. The six-hour limit is a conservative pilot display convention, not a scientific timescale. Filtering never bridges intervening observations. Only direction and elapsed time are reported, not magnitudes or rates. Pairs may overlap and are not statistically independent. Context labels do not imply identical conditions.
+
+A separate cross-tabulation counts two responses from the same check-in. It does not calculate correlations or infer that effort causes energy changes. No automatic prediction, latent-state estimation, physiological interpretation or intervention is implemented. An actual individualized dynamical model would require sufficient prospective data, independent validation, uncertainty estimates, explicit sampling design and comparison against simpler baselines.
+
+The local log supports deletion, profile isolation, and explicitly confirmed raw-data export. Instrument definition export contains no personal data. No background collection or transmission is added. Device clock accuracy and sampling bias remain limitations; missing data are not inferred. The UI shows the recorded timestamp in local time while the underlying record is UTC.
+
+Reports sharing a device timestamp all remain on the timeline and can contribute same-check-in responses. No transition touches a tied timestamp, even when tied reports have different settings: IDs cannot resolve temporal order. Omitted answers are recorded separately from an explicit decline, and old `skipped` codes retain their original value with an unknown reason.
