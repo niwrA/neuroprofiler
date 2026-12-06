@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { ACTIVITY_OPTIONS } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
@@ -7,9 +7,9 @@ import PersonalDashboard from './components/PersonalDashboard.vue'
 import MomentObservation from './components/MomentObservation.vue'
 import FacetObservation from './components/FacetObservation.vue'
 import FocusedObservation from './components/FocusedObservation.vue'
-import { createWorkspaceCapabilities, readDashboard } from './application/workspace-capabilities.js'
+import { readDashboard } from './application/workspace-capabilities.js'
 import { defaultDashboardPreferences } from './experience/dashboard-composition.js'
-import { contextIntakeFields, contextQuestionStats, contexts, defaults, groups, questions, stats } from './data'
+import { contexts, groups } from './data.js'
 import PatternView from './components/PatternView.vue'
 import EvidenceView from './components/EvidenceView.vue'
 import WearablePreviewView from './components/WearablePreviewView.vue'
@@ -26,7 +26,8 @@ import InteractionSettings from './components/InteractionSettings.vue'
 import ModalDialog from './components/ModalDialog.vue'
 import {createLocalProfileRepository} from './adapters/local-profile-repository.js'
 import {downloadJson} from './adapters/browser-export.js'
-import {DEFAULT_CONTEXT_INTAKE,availableContextsFor,initializeProfiles,hydrateProfileView} from './application/profile-lifecycle.js'
+import {DEFAULT_CONTEXT_INTAKE,availableContextsFor} from './application/profile-lifecycle.js'
+import {createLocalWorkspace} from './adapters/local-workspace.js'
 
 
 const screen = ref('home')
@@ -36,26 +37,23 @@ const createProfileOpen = ref(false)
 const manageProfileOpen = ref(false)
 const newProfileName = ref('')
 const editProfileName = ref('')
-const profiles = ref([])
-const activeProfileId = ref('')
-const compareProfileIds = ref([])
+const workspaceSnapshot=shallowRef(null)
+let workspace=null
 const startupError=ref('')
 const profileError=ref('')
-const workspaceRevision=ref(0)
-let profileRepository=null
+const workspaceRevision=computed(()=>workspaceSnapshot.value?.revision??0)
+const activeProfile=computed(()=>workspaceSnapshot.value?.activeProfile??null)
+const activeProfileId=computed(()=>activeProfile.value?.id??'')
+const compareProfileIds=computed(()=>workspaceSnapshot.value?.compareProfileIds??[])
+const contextIntake=computed(()=>workspaceSnapshot.value?.contextIntake??DEFAULT_CONTEXT_INTAKE)
+const contextWeights=computed(()=>workspaceSnapshot.value?.contextWeights??{})
+const contextScores=computed(()=>workspaceSnapshot.value?.contextScores??{})
+const contextSetupCompleted=computed(()=>Boolean(workspaceSnapshot.value?.contextSetupCompleted))
+const scores=computed(()=>workspaceSnapshot.value?.scores??{})
+const dashboardPreferences=computed(()=>workspaceSnapshot.value?.dashboardPreferences??defaultDashboardPreferences())
+const interactionPreferences=computed(()=>workspaceSnapshot.value?.interactionPreferences??defaultInteractionPreferences())
 const assessmentSession=ref(null)
-const assessmentAnswers=reactive({})
 const assessmentError=ref('')
-const contextIntake=reactive({...DEFAULT_CONTEXT_INTAKE})
-const contextAnswers = reactive({})
-const observations = ref([])
-const contextSessions = ref([])
-const researchSessions = ref([])
-const facetSessions = ref([])
-const dynamicMoments=ref([])
-const observationPlans=ref([])
-const dashboardPreferences=ref(defaultDashboardPreferences())
-const interactionPreferences=ref(defaultInteractionPreferences())
 const interactionSettingsOpen=ref(false)
 const interactionError=ref('')
 function saveInteraction(value){
@@ -65,34 +63,28 @@ function saveInteraction(value){
 }
 const dashboardError=ref('')
 const dashboardRefresh=ref(0)
-function currentAssessmentProfile(){
- return {id:activeProfile.value?.id,name:activeProfile.value?.name,contextIntake:{...contextIntake},scores:{...scores},observations:observations.value,contextAnswers:{...contextAnswers},contextScores:{...contextScores},contextSessions:contextSessions.value,contextWeights:{...contextWeights},contextSetupCompleted:contextSetupCompleted.value}
+function publishWorkspace(){
+ const before=workspaceSnapshot.value
+ const next=workspace.snapshot()
+ workspaceSnapshot.value=next
+ if(!before||before.scopeRevision!==next.scopeRevision)resetWorkspacePresentation()
+ if(next.warning)profileError.value=next.warning
 }
-const executeCapability=(id,input={})=>workspaceCapabilities.execute(id,input)
-const workspaceCapabilities=createWorkspaceCapabilities({
-  readActive:()=>({
-    profileId:activeProfile.value?.id,
-    availableContexts:availableContextsFor(contextIntake),
-    moments:dynamicMoments.value,
-    experiences:facetSessions.value,
-    focused:researchSessions.value,
-    plans:observationPlans.value,
-    assessmentProfile:activeProfile.value?currentAssessmentProfile():null,
-    rawProfile:activeProfile.value,
-  }),
-  persistMoments:(profileId,next)=>persistProfilePatch(profileId,{dynamicMoments:next}),
-  commitProfilePatch:persistProfilePatch,
-  readCollection:()=>({profiles:profiles.value,activeProfileId:activeProfileId.value,compareProfileIds:compareProfileIds.value}),
-  commitCollection:commitProfileCollection,
-  newProfileId:makeId,
-})
-const dashboardInstrument=workspaceCapabilities.momentInstrument()
+function executeCapability(id,input={}){
+ // Establish a reactive dependency for consumers of query results.
+ const revision=workspaceRevision.value
+ if(!workspace)throw Error('Local workspace unavailable')
+ const result=workspace.execute(id,input)
+ if(workspace.revision()!==revision)publishWorkspace()
+ return result
+}
+const dashboardInstrument=computed(()=>workspaceSnapshot.value?workspace.momentInstrument():[])
 const dashboardData=computed(()=>{
-  dashboardRefresh.value
-  return activeProfile.value?readDashboard(workspaceCapabilities):null
+ dashboardRefresh.value
+ return activeProfile.value?readDashboard({execute:executeCapability}):null
 })
 function recordDashboardMoment(input){
-  const result=workspaceCapabilities.execute('observation.record-moment',input)
+  const result=executeCapability('observation.record-moment',input)
   savedNotice.value='Momentary check-in saved locally'
   return result
 }
@@ -122,33 +114,10 @@ function dashboardAction(action){
 const planError=ref('')
 const observeMode=ref('moment')
 const researchMode=ref('plans')
-// Single adapter for migrated commands. Commit storage before publishing reactive state.
-function persistProfilePatch(profileId,patch){
-  const profile=activeProfile.value
-  if(!profile||profile.id!==profileId)throw Error('Active profile changed')
-  const refTargets={dynamicMoments,facetSessions,researchSessions,observationPlans,observations,contextSessions,dashboardPreferences,interactionPreferences,contextSetupCompleted}
-  const objectTargets={answers:assessmentAnswers,scores,contextAnswers,contextScores,contextWeights,contextIntake}
-  const keys=Object.keys(patch)
-  if(keys.some(key=>!Object.hasOwn(refTargets,key)&&!Object.hasOwn(objectTargets,key)&&key!=='completed'))throw Error('Unsupported profile patch')
-  for(const key of ['dynamicMoments','facetSessions','researchSessions','observationPlans']){
-    if(keys.includes(key)&&profile[key]!==undefined&&(!Array.isArray(profile[key])||profile[key].length!==refTargets[key].value.length))throw Error('This collection contains excluded or duplicate records. Export the raw records before resolving the storage issue; no records were overwritten.')
-  }
-  const clean=JSON.parse(JSON.stringify(patch)),updatedAt=new Date().toISOString()
-  const next=profiles.value.map(item=>item.id===profileId?{...item,...clean,updatedAt}:item)
-  profileRepository.write({profiles:next,activeProfileId:profileId,compareProfileIds:compareProfileIds.value})
-  profiles.value=next
-  for(const key of keys){
-    if(Object.hasOwn(refTargets,key))refTargets[key].value=clean[key]
-    else if(Object.hasOwn(objectTargets,key))replaceObject(objectTargets[key],clean[key])
-  }
-  workspaceRevision.value++
-}
-function replaceObject(target,value){for(const key of Object.keys(target))delete target[key];Object.assign(target,value||{})}
-
 function saveObservationPlan(input){
   planError.value=''
   try{
-    workspaceCapabilities.execute('research.create-plan',input)
+    executeCapability('research.create-plan',input)
     savedNotice.value='Observation plan saved locally'
   }catch(error){planError.value=error.message}
 }
@@ -156,14 +125,14 @@ function endObservationPlan(id){
   if(!confirm('Stop this observation plan?'))return
   planError.value=''
   try{
-    workspaceCapabilities.execute('research.stop-plan',{id,confirmed:true})
+    executeCapability('research.stop-plan',{id,confirmed:true})
     savedNotice.value='Observation plan stopped'
   }catch(error){planError.value=error.message}
 }
 function deleteObservationPlan(id){
   if(!confirm('Delete this observation plan? Your existing check-ins will stay in the local log.'))return
   planError.value=''
-  try{workspaceCapabilities.execute('research.delete-plan',{id,confirmed:true})}
+  try{executeCapability('research.delete-plan',{id,confirmed:true})}
   catch(error){planError.value=error.message}
 }
 function openObservation(mode='moment'){
@@ -206,12 +175,8 @@ function exportResearchRecords() {
   if (!confirm('Export raw local research records? This file includes exact timestamps, answers, conditions and any notes. Share it only if you choose to.')) return
   downloadResearchJson(executeCapability('export.raw',{confirmed:true}), 'neuroprofiler-private-research-records.json')
 }
-const contextScores = reactive({})
-const contextWeights = reactive({})
 const contextAssessmentId = ref('work')
-const contextSetupCompleted = ref(false)
 const lastCompletedContextId = ref('')
-const scores = reactive({ ...defaults })
 const selectedContext = ref('self')
 const compareContext = ref('work')
 const visualContext = ref('self')
@@ -229,30 +194,14 @@ const profilePages=[{id:'map',label:'General map'},{id:'worlds',label:'Contexts'
 const observePages=[{id:'moment',label:'Current moment'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
 const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
 
-const activeProfile = computed(() => profiles.value.find(profile => profile.id === activeProfileId.value))
 const profileList=computed(()=>activeProfile.value?executeCapability('profiles.list').profiles:[])
 const comparisonProfiles=computed(()=>activeProfile.value?executeCapability('profiles.comparison').profiles:[])
 
 const legacyProjection=computed(()=>executeCapability('profile.projection',{compareContext:compareContext.value,visualContext:visualContext.value}))
 const isContextComplete=id=>Boolean(legacyProjection.value.completeContexts[id])
 const scoreEvidence=id=>legacyProjection.value.evidence.self[id]
-const hasGeneralEvidence=computed(()=>legacyProjection.value.hasGeneralEvidence)
 const availableContexts=computed(()=>legacyProjection.value.availableContexts)
-const unfinishedContexts=computed(()=>legacyProjection.value.unfinishedContexts)
 const nextContext=computed(()=>legacyProjection.value.nextContext)
-const completedContextCount=computed(()=>legacyProjection.value.completedContextCount)
-const measuredContexts=computed(()=>legacyProjection.value.measuredContexts)
-const contextProgress=computed(()=>legacyProjection.value.contextProgress)
-const baselineStats=computed(()=>legacyProjection.value.baselineStats)
-const baselineMeanGap=computed(()=>legacyProjection.value.baselineMeanGap)
-const widestContextRange=computed(()=>legacyProjection.value.widestContextRange)
-const contextDifferences=computed(()=>legacyProjection.value.contextDifferences)
-const obviousDifferences=computed(()=>legacyProjection.value.obviousDifferences)
-const clearSimilarities=computed(()=>legacyProjection.value.clearSimilarities)
-const contextMeasured=computed(()=>legacyProjection.value.contextMeasured)
-const contextSpread=computed(()=>legacyProjection.value.contextSpread)
-const followUpIndicators=computed(()=>legacyProjection.value.followUpIndicators)
-const interpretationPatterns=computed(()=>legacyProjection.value.interpretationPatterns)
 
 
 const anonymousAdjectives = ['Quiet', 'Curious', 'Amber', 'Patient', 'Swift', 'Gentle', 'Bright', 'Hidden', 'Clever', 'Calm', 'Mossy', 'Silver', 'Warm', 'Steady', 'Wild']
@@ -270,9 +219,9 @@ function randomIndex(length) {
 function suggestProfileName() {
   for (let attempt = 0; attempt < 20; attempt++) {
     const name = `${anonymousAdjectives[randomIndex(anonymousAdjectives.length)]} ${anonymousNouns[randomIndex(anonymousNouns.length)]}`
-    if (!profiles.value.some(profile => profile.name.toLowerCase() === name.toLowerCase())) return name
+    if (!profileList.value.some(profile => profile.name.toLowerCase() === name.toLowerCase())) return name
   }
-  return `Private Profile ${profiles.value.length + 1}`
+  return `Private Profile ${profileList.value.length + 1}`
 }
 
 function makeId() {
@@ -359,44 +308,19 @@ function startJourney() {
   else go('map')
 }
 
-function hydrateProfile(target){
-  if(!target)throw Error('Local profile not found')
-  const view=hydrateProfileView(target)
-  for(const [obj,value] of [[scores,view.scores],[assessmentAnswers,view.answers],[contextIntake,view.contextIntake],[contextAnswers,view.contextAnswers],[contextScores,view.contextScores],[contextWeights,view.contextWeights]])replaceObject(obj,value)
-  observations.value=view.observations
-  contextSessions.value=view.contextSessions
-  researchSessions.value=view.researchSessions
-  facetSessions.value=view.facetSessions
-  dynamicMoments.value=view.dynamicMoments
-  observationPlans.value=view.observationPlans
-  dashboardPreferences.value=view.dashboardPreferences
-  interactionPreferences.value=view.interactionPreferences
-  interactionSettingsOpen.value=false
-  interactionError.value=''
-  detailStat.value=null
-  createProfileOpen.value=false
-  manageProfileOpen.value=false
-  contextSetupCompleted.value=view.contextSetupCompleted
-  dashboardError.value=''
-  resetResearchDrafts()
-  selectedContext.value='self';visualContext.value='self';compareContext.value=availableContextsFor(contextIntake).find(c=>c.id!=='self')?.id||'self'
-  lastCompletedContextId.value=''
-  if(['assessment','context-assessment','context-setup'].includes(screen.value))screen.value='home'
-  workspaceRevision.value++
-}
-function publishCollection(next,forceHydrate=false){
-  const changed=forceHydrate||activeProfileId.value!==next.activeProfileId
-  profiles.value=next.profiles
-  activeProfileId.value=next.activeProfileId
-  compareProfileIds.value=next.compareProfileIds
-  if(changed)hydrateProfile(activeProfile.value)
-}
-function commitProfileCollection(next,{type}={}){
-  profileRepository.write(next)
-  publishCollection(next,type==='reset')
-  if(type==='reset'){
-    try{profileRepository.removeLegacy()}catch{profileError.value='The current collection was reset, but the older legacy storage key could not be removed.'}
-  }
+function resetWorkspacePresentation(){
+ interactionSettingsOpen.value=false
+ interactionError.value=''
+ detailStat.value=null
+ createProfileOpen.value=false
+ manageProfileOpen.value=false
+ dashboardError.value=''
+ resetResearchDrafts()
+ selectedContext.value='self'
+ visualContext.value='self'
+ compareContext.value=availableContextsFor(contextIntake.value).find(c=>c.id!=='self')?.id||'self'
+ lastCompletedContextId.value=''
+ if(['assessment','context-assessment','context-setup'].includes(screen.value))screen.value='home'
 }
 function profileOperation(id,input){
   profileError.value=''
@@ -480,9 +404,8 @@ function openStat(stat) { detailStat.value = stat }
 
 onMounted(()=>{
  try{
-  profileRepository=createLocalProfileRepository(window.localStorage)
-  const collection=initializeProfiles(profileRepository,{now:new Date().toISOString(),newId:makeId(),name:suggestProfileName()})
-  publishCollection(collection,true)
+  workspace=createLocalWorkspace({repository:createLocalProfileRepository(window.localStorage),newProfileId:makeId,initialName:suggestProfileName()})
+  publishWorkspace()
  }catch(error){startupError.value='Local data could not be opened. Existing storage has not been erased or replaced. '+error.message}
 })
 
