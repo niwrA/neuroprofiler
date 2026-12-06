@@ -134,5 +134,13 @@ try{
   const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(dimensions.scroll<=dimensions.width+5,JSON.stringify(dimensions));
  });
+ await check('visual-system tokens and reduced motion are respected',async()=>{
+  await page.setViewportSize({width:1280,height:900});
+  const shell=page.locator('.app-shell');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const motion=await page.locator('.dashboard-widget').first().evaluate(e=>({animation:getComputedStyle(e).animationName,transition:getComputedStyle(e).transitionDuration}));
+  assert.equal(motion.animation,'none');assert.equal(motion.transition,'0s');
+  assert.equal(await shell.evaluate(e=>getComputedStyle(e).getPropertyValue('--radius-card').trim()),'18px');
+ });
  assert.deepEqual(errors,[],'Uncaught browser errors');console.log('All browser scenarios passed');
 }finally{await browser?.close();server.kill()}
