@@ -3,7 +3,7 @@ import {computed,ref} from 'vue'
 import MomentCapture from './MomentCapture.vue'
 import DashboardWidget from './DashboardWidget.vue'
 import { LAYOUTS,DASHBOARD_WIDGETS,composeDashboard,defaultDashboardPreferences,moveDashboardWidget } from '../experience/dashboard-composition.js'
-const props=defineProps({profileName:{type:String,required:true},data:{type:Object,required:true},preferences:{type:Object,required:true},contexts:{type:Array,required:true},instrument:{type:Array,required:true},activities:{type:Array,required:true},recordMoment:{type:Function,required:true},storageError:{type:String,default:''}})
+const props=defineProps({profileName:{type:String,required:true},data:{type:Object,required:true},preferences:{type:Object,required:true},contexts:{type:Array,required:true},instrument:{type:Array,required:true},activities:{type:Array,required:true},recordMoment:{type:Function,required:true},storageError:{type:String,default:''},textCharts:{type:Boolean,default:false}})
 const emit=defineEmits(['preferences','action','refresh'])
 const composition=computed(()=>composeDashboard(props.preferences))
 const prefs=computed(()=>composition.value.preferences)
@@ -35,7 +35,7 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
    </section>
    <div v-if="!composition.widgets.length" class="dashboard-widget"><h2>Your dashboard is empty</h2><p>All original functions are still available in the navigation. Add widgets whenever you want.</p><button class="secondary" @click="configuring=true">Choose widgets</button></div>
    <div class="personal-dashboard-grid">
-    <DashboardWidget v-for="widget in composition.widgets" :key="widget.id" :widget="widget" :data="data" :timeline-view="composition.timelineView" :presentation="composition.presentation" @action="emit('action',$event)" />
+    <DashboardWidget v-for="widget in composition.widgets" :key="widget.id" :widget="widget" :data="data" :timeline-view="textCharts?'list':composition.timelineView" :presentation="composition.presentation" @action="emit('action',$event)" />
    </div>
    <footer class="dashboard-bottom"><p>Private, exploratory, optional. Observations are self-reports; possible explanations remain untested. Nothing is a requirement to change your behavior.</p><button class="text-button" @click="emit('action','research.evidence')">Scientific evidence</button><button class="text-button" @click="emit('action','method')">Privacy &amp; method</button></footer>
  </section>

@@ -57,7 +57,7 @@ const setContextWeight=(id,v)=>emit('weight',id,v)
           <div class="comparison-head"><div><span>Comparing</span><h2>General self <i>with</i> {{ compared.label }}</h2></div><div class="legend"><span><i class="general"></i>General</span><span><i class="contextual"></i>{{ compared.label }}</span></div></div>
           <div class="comparison-list">
             <div v-for="stat in stats.filter(s => s.group !== 'fit').slice(0,18)" :key="stat.id" class="comparison-item">
-              <div class="comparison-name"><b>{{ stat.label }}</b><small>{{ stat.technical }}</small></div>
+              <div class="comparison-name"><b>{{ stat.label }}</b><small>{{ stat.technical }}</small><small>{{ projection.evidence.self[stat.id].measured&&projection.evidence[compareContext][stat.id].measured?'Both reported':'Includes illustrative values' }}</small></div>
               <div class="dual-track"><i class="general" :style="{width:scores[stat.id]+'%'}"></i><i class="contextual" :style="{width:contextualScore(stat.id, compareContext)+'%'}"></i></div>
               <div class="comparison-values"><span>{{ scores[stat.id] }}</span><b :class="{up:contextualScore(stat.id,compareContext)>scores[stat.id],down:contextualScore(stat.id,compareContext)<scores[stat.id]}">{{ contextualScore(stat.id, compareContext) }} <small>{{ contextualScore(stat.id,compareContext)-scores[stat.id] > 0 ? '+' : '' }}{{ contextualScore(stat.id,compareContext)-scores[stat.id] }}</small></b></div>
             </div>

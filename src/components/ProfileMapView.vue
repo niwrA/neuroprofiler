@@ -60,7 +60,7 @@ const openStat=stat=>emit('detail',stat)
                 </svg>
               </div>
               <p class="chart-note">Distance from the centre shows the current estimate for each independent dimension. A larger area does not mean a better profile.</p>
-              <div class="sr-only"><span v-for="stat in radarStats" :key="`accessible-${stat.id}`">{{ stat.label }}: {{ contextualScore(stat.id, visualContext) }}. </span></div>
+              <div class="profile-value-table-wrap"><table class="profile-value-table"><caption>Profile web values</caption><thead><tr><th>Dimension</th><th>Code</th><th>Evidence</th></tr></thead><tbody><tr v-for="stat in radarStats" :key="stat.id"><th scope="row">{{ stat.label }}</th><td>{{ contextualScore(stat.id,visualContext) }}</td><td>{{ projection.evidence[visualContext][stat.id].measured?'Reported':'Illustrative' }}</td></tr></tbody></table></div>
             </article>
 
             <article class="domain-card">

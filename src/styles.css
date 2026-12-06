@@ -150,3 +150,28 @@ main>.workspace-subnav{max-width:1440px;margin:1.2rem auto 0;padding:0 clamp(1.2
 .dashboard-bottom{background:transparent;color:inherit;border:0;padding:1.2rem 0;display:flex;align-items:center;justify-content:flex-start;gap:1rem;flex-wrap:wrap}
 .dashboard-bottom p{flex:1;min-width:min(100%,240px);margin:0;font-size:.85rem}
 @media(max-width:850px){.personal-dashboard-grid{display:block}.personal-dashboard-grid .dashboard-widget{margin-bottom:1rem}.quick-fields,.dashboard-presets{grid-template-columns:1fr}}
+
+/* Explicit profile presentation preferences. They do not modify instruments. */
+.native-modal{border:0;color:var(--ink);margin:auto;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);overflow:auto}
+.native-modal::backdrop{background:rgba(19,29,26,.65)}
+.native-modal select{display:block;width:100%;margin:.4em 0 1em;padding:.6em;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.interaction-trigger{min-width:42px;padding:8px;white-space:nowrap}
+.app-shell[data-reading-font=plain]{font-family:Arial,Helvetica,sans-serif;letter-spacing:.025em;word-spacing:.06em}
+.app-shell[data-reading-font=plain] :is(h1,h2,h3,h4,p,button,label,input,select,textarea,small,span,b,strong){font-family:Arial,Helvetica,sans-serif;letter-spacing:.015em}
+.app-shell[data-text-size=large] :is(main,dialog) :is(p,label,button,select,input,textarea,li,small,summary,td,th){font-size:max(16px,1.05rem);line-height:1.55}
+.app-shell[data-text-size=larger] :is(main,dialog) :is(p,label,button,select,input,textarea,li,small,summary,td,th){font-size:max(20px,1.25rem);line-height:1.6}
+.app-shell:is([data-text-size=large],[data-text-size=larger]) .answer-scale{grid-template-columns:1fr}
+.app-shell[data-text-size=larger] .answer-scale button b,.app-shell[data-text-size=larger] .answer-scale button small{font-size:1.25rem;line-height:1.5}
+.app-shell[data-contrast=strong]{--ink:#111;--muted:#272727;--paper:#fff;--card:#fff;--line:#555;color:#111;background:#fff}
+.app-shell[data-contrast=strong] :is(p,small,label,summary,button,a){color:#111}
+.app-shell[data-contrast=strong] :is(.primary,.insight-card.dark,.insight-card.dark *){color:#fff;background:#153b32}
+.app-shell[data-contrast=strong] :is(button,input,select,textarea,a):focus-visible{outline:3px solid #005fcc;outline-offset:3px}
+.app-shell[data-motion=reduced] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.app-shell[data-charts=text] .radar-wrap{display:none}
+.app-shell[data-charts=text] .radar-legend{display:none}
+.app-shell[data-charts=text] .profile-value-table{display:table}
+.profile-value-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.profile-value-table :is(th,td){text-align:left;padding:.45em;border-bottom:1px solid var(--line)}
+.profile-value-table td{overflow-wrap:anywhere}
+.profile-value-table-wrap{overflow-x:auto}
+@media(max-width:720px){.topbar .brand{font-size:14px;gap:6px}.top-actions{gap:6px}.interaction-trigger{min-width:36px;padding:6px}.native-modal{padding:24px}}

@@ -36,7 +36,7 @@ const openCreateProfile=()=>emit('create')
               </svg>
             </div>
             <div class="profile-legend"><span v-for="profile in comparisonProfiles" :key="profile.id"><i :style="{ background: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }"></i>{{ profile.name }}</span></div>
-            <p class="chart-note">Overlaps show similarity on these eight dimensions. Shape and area do not represent overall ability, value or compatibility.</p>
+            <p class="chart-note">Overlaps show similarity on these eight dimensions. Shape and area do not represent overall ability, value or compatibility.</p><div class="profile-value-table-wrap"><table class="profile-value-table"><caption>Chart values (including illustrative values)</caption><thead><tr><th>Dimension</th><th v-for="p in comparisonProfiles" :key="p.id" scope="col">{{ p.name }}</th></tr></thead><tbody><tr v-for="stat in radarStats" :key="stat.id"><th scope="row">{{ stat.label }}</th><td v-for="p in comparisonProfiles" :key="p.id">{{ p.scores[stat.id] }}</td></tr></tbody></table></div>
           </article>
 
           <article class="domain-comparison-card">

@@ -7,11 +7,12 @@ import {loadObservationPlans} from '../domain/personal-research-design.js';
 /** Pure profile collection transitions. Storage-first adapter publishes only after write. */
 import {defaults,stats,contexts,contextIntakeFields} from '../data.js';
 import {defaultDashboardPreferences,normalizeDashboardPreferences} from './presentation-preferences.js';
+import {defaultInteractionPreferences,normalizeInteractionPreferences} from './interaction-preferences.js';
 export const DEFAULT_CONTEXT_INTAKE=Object.freeze({workType:'knowledge',workSetting:'shared',learningType:'self',living:'alone',relationship:'none',friendsPattern:'small'});
 const copy=x=>JSON.parse(JSON.stringify(x));
 export function newLocalProfile({id,name,now,reset=false}){
  if(typeof id!=='string'||!id||typeof name!=='string'||!name.trim()||!Number.isFinite(Date.parse(now)))throw TypeError('Invalid profile identity');
- return {id,name:name.trim(),scores:reset?{...defaults}:Object.fromEntries(stats.map(s=>[s.id,50])),answers:{},observations:[],contextSessions:[],researchSessions:[],facetSessions:[],dynamicMoments:[],observationPlans:[],dashboardPreferences:defaultDashboardPreferences(),contextIntake:{},contextAnswers:{},contextScores:{},contextWeights:{},contextSetupCompleted:false,completed:false,createdAt:now,updatedAt:now};
+ return {id,name:name.trim(),scores:reset?{...defaults}:Object.fromEntries(stats.map(s=>[s.id,50])),answers:{},observations:[],contextSessions:[],researchSessions:[],facetSessions:[],dynamicMoments:[],observationPlans:[],dashboardPreferences:defaultDashboardPreferences(),interactionPreferences:defaultInteractionPreferences(),contextIntake:{},contextAnswers:{},contextScores:{},contextWeights:{},contextSetupCompleted:false,completed:false,createdAt:now,updatedAt:now};
 }
 export function normalizeCollection(data){
  if(!data||!Array.isArray(data.profiles)||!data.profiles.length)throw Error('Invalid profile collection');
@@ -73,5 +74,5 @@ export function initializeProfiles(repository,{now,newId,name}){
 
 export function hydrateProfileView(target){
  const saved=copy(target);
- return {scores:Object.fromEntries(stats.map(s=>[s.id,saved.scores?.[s.id]??50])),answers:saved.answers||{},contextIntake:{...DEFAULT_CONTEXT_INTAKE,...saved.contextIntake},contextAnswers:saved.contextAnswers||{},contextScores:saved.contextScores||{},contextWeights:saved.contextWeights||{},contextSetupCompleted:Boolean(saved.contextSetupCompleted),observations:migrateLegacyObservations(saved),contextSessions:migrateContextSessions(saved),researchSessions:migrateResearchSessions(saved),facetSessions:loadFacetSessions(saved),dynamicMoments:loadMoments(saved),observationPlans:loadObservationPlans(saved),dashboardPreferences:normalizeDashboardPreferences(saved.dashboardPreferences)};
+ return {scores:Object.fromEntries(stats.map(s=>[s.id,saved.scores?.[s.id]??50])),answers:saved.answers||{},contextIntake:{...DEFAULT_CONTEXT_INTAKE,...saved.contextIntake},contextAnswers:saved.contextAnswers||{},contextScores:saved.contextScores||{},contextWeights:saved.contextWeights||{},contextSetupCompleted:Boolean(saved.contextSetupCompleted),observations:migrateLegacyObservations(saved),contextSessions:migrateContextSessions(saved),researchSessions:migrateResearchSessions(saved),facetSessions:loadFacetSessions(saved),dynamicMoments:loadMoments(saved),observationPlans:loadObservationPlans(saved),dashboardPreferences:normalizeDashboardPreferences(saved.dashboardPreferences),interactionPreferences:normalizeInteractionPreferences(saved.interactionPreferences)};
 }

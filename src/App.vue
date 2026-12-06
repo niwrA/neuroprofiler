@@ -21,6 +21,9 @@ import ContextMapView from './components/ContextMapView.vue'
 import AssessmentView from './components/AssessmentView.vue'
 import ContextSetupView from './components/ContextSetupView.vue'
 import {emptyConditions} from './experience/assessment-presentation.js'
+import {defaultInteractionPreferences} from './application/interaction-preferences.js'
+import InteractionSettings from './components/InteractionSettings.vue'
+import ModalDialog from './components/ModalDialog.vue'
 import {createLocalProfileRepository} from './adapters/local-profile-repository.js'
 import {downloadJson} from './adapters/browser-export.js'
 import {DEFAULT_CONTEXT_INTAKE,availableContextsFor,initializeProfiles,hydrateProfileView} from './application/profile-lifecycle.js'
@@ -52,6 +55,14 @@ const facetSessions = ref([])
 const dynamicMoments=ref([])
 const observationPlans=ref([])
 const dashboardPreferences=ref(defaultDashboardPreferences())
+const interactionPreferences=ref(defaultInteractionPreferences())
+const interactionSettingsOpen=ref(false)
+const interactionError=ref('')
+function saveInteraction(value){
+ interactionError.value=''
+ try{executeCapability('profile.save-interaction',{preferences:value,consent:true});interactionSettingsOpen.value=false}
+ catch(e){interactionError.value=e.message}
+}
 const dashboardError=ref('')
 const dashboardRefresh=ref(0)
 function currentAssessmentProfile(){
@@ -115,7 +126,7 @@ const researchMode=ref('plans')
 function persistProfilePatch(profileId,patch){
   const profile=activeProfile.value
   if(!profile||profile.id!==profileId)throw Error('Active profile changed')
-  const refTargets={dynamicMoments,facetSessions,researchSessions,observationPlans,observations,contextSessions,dashboardPreferences,contextSetupCompleted}
+  const refTargets={dynamicMoments,facetSessions,researchSessions,observationPlans,observations,contextSessions,dashboardPreferences,interactionPreferences,contextSetupCompleted}
   const objectTargets={answers:assessmentAnswers,scores,contextAnswers,contextScores,contextWeights,contextIntake}
   const keys=Object.keys(patch)
   if(keys.some(key=>!Object.hasOwn(refTargets,key)&&!Object.hasOwn(objectTargets,key)&&key!=='completed'))throw Error('Unsupported profile patch')
@@ -282,7 +293,7 @@ function startAssessmentSession(contextId){
   contextAssessmentId.value=contextId
   Object.assign(contextStateDraft,emptyConditions())
   screen.value=contextId==='self'?'assessment':'context-assessment'
-  window.scrollTo({top:0,behavior:'smooth'})
+  window.scrollTo({top:0,behavior:interactionPreferences.value.motion==='reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  }catch(e){profileError.value=e.message}
 }
 function startContextAssessment(contextId){
@@ -358,6 +369,12 @@ function hydrateProfile(target){
   dynamicMoments.value=view.dynamicMoments
   observationPlans.value=view.observationPlans
   dashboardPreferences.value=view.dashboardPreferences
+  interactionPreferences.value=view.interactionPreferences
+  interactionSettingsOpen.value=false
+  interactionError.value=''
+  detailStat.value=null
+  createProfileOpen.value=false
+  manageProfileOpen.value=false
   contextSetupCompleted.value=view.contextSetupCompleted
   dashboardError.value=''
   resetResearchDrafts()
@@ -440,7 +457,7 @@ function go(id) {
   assessmentError.value=''
   screen.value = id
   mobileMenu.value = false
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: interactionPreferences.value.motion==='reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth' })
 }
 
 function beginAssessment(){startAssessmentSession('self')}
@@ -474,7 +491,7 @@ onMounted(()=>{
 <template>
   <div v-if="startupError" class="workspace-view" role="alert"><h1>Local workspace unavailable</h1><p>{{ startupError }}</p><p>Keep this browser’s site data intact if you need to recover it.</p></div>
   <div v-else-if="!activeProfile" class="workspace-view" role="status">Opening local workspace…</div>
-  <div v-else class="app-shell">
+  <div v-else class="app-shell" :data-text-size="interactionPreferences.textSize" :data-reading-font="interactionPreferences.readingFont" :data-contrast="interactionPreferences.contrast" :data-motion="interactionPreferences.motion" :data-charts="interactionPreferences.charts">
     <header class="topbar">
       <button class="brand" @click="go('home')" aria-label="Neuroprofile home">
         <span class="brand-mark"><i></i><i></i><i></i><i></i></span>
@@ -484,13 +501,13 @@ onMounted(()=>{
         <button v-for="item in navItems" :key="item.id" :class="{ active: item.screens.includes(screen) }" :aria-current="item.screens.includes(screen) ? 'page' : undefined" @click="go(item.id)">{{ item.label }}</button>
       </nav>
       <div class="top-actions">
-        <span class="privacy-pill"><span></span> Private by design</span>
+        <span class="privacy-pill"><span></span> Private by design</span><button class="secondary interaction-trigger" @click="interactionSettingsOpen=true" aria-label="Interaction and accessibility settings">Aa</button>
         <button class="icon-button menu-button" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu" aria-label="Toggle menu">☰</button>
-        <div class="profile-switcher">
-          <button class="profile-trigger" @click="profileMenu = !profileMenu" :aria-expanded="profileMenu" aria-haspopup="menu">
+        <div class="profile-switcher" @keydown.esc="profileMenu=false;$event.currentTarget.querySelector('.profile-trigger')?.focus()">
+          <button class="profile-trigger" @click="profileMenu = !profileMenu" :aria-expanded="profileMenu" aria-controls="profile-switch-options">
             <span>{{ activeProfile?.name?.charAt(0) || 'P' }}</span><b>{{ activeProfile?.name || 'Profile' }}</b><i>⌄</i>
           </button>
-          <div v-if="profileMenu" class="profile-menu" role="menu">
+          <div v-if="profileMenu" class="profile-menu" id="profile-switch-options" role="group" aria-label="Local profile options">
             <small>Profiles on this device</small>
             <button v-for="profile in profileList" :key="profile.id" :class="{ active: profile.id === activeProfileId }" @click="switchProfile(profile.id)">
               <span>{{ profile.name.charAt(0) }}</span><b>{{ profile.name }}</b><i>{{ profile.id === activeProfileId ? '✓' : '' }}</i>
@@ -509,7 +526,7 @@ onMounted(()=>{
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
       <nav v-if="['map','worlds','compare'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
       <section v-if="screen === 'home'" class="home-view workspace-home">
-        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :storage-error="dashboardError" @preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
+        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :storage-error="dashboardError" @preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
         <p v-else>Loading local profile…</p>
       </section>
 
@@ -555,37 +572,32 @@ onMounted(()=>{
       <small>Exploratory, not diagnostic · Personal understanding workspace</small>
     </footer>
 
-    <div v-if="detailStat" class="modal-backdrop" @click.self="detailStat=null">
-      <section class="stat-modal" role="dialog" aria-modal="true" :aria-label="`${detailStat.label} details`">
-        <button class="close" @click="detailStat=null" aria-label="Close">×</button>
+    <ModalDialog v-if="detailStat" dialog-class="stat-modal" :label="`${detailStat.label} details`" @close="detailStat=null">
+
         <span class="modal-kicker">{{ detailStat.group === 'fit' ? 'Preference' : 'Trait' }} · {{ detailStat.technical }}</span>
         <h2>{{ detailStat.label }} <b>{{ scores[detailStat.id] }}</b></h2><p class="modal-lede">{{ detailStat.description }}</p>
         <div class="modal-scale"><span>{{ detailStat.low }}</span><i><b :style="{width:scores[detailStat.id]+'%',background:groups.find(g=>g.id===detailStat.group)?.color}"></b></i><span>{{ detailStat.high }}</span></div>
-        <div class="modal-grid"><article><b>Possible advantage</b><p>{{ scores[detailStat.id] > 65 ? `Your ${detailStat.label.toLowerCase()} is likely to become a noticeable part of how you approach the right tasks.` : `You may use ${detailStat.label.toLowerCase()} selectively rather than by default.` }}</p></article><article><b>Context question</b><p>Where does this quality become easier, more useful or more costly to express?</p></article></div>
+        <div class="modal-grid"><article><b>Evidence</b><p>{{ scoreEvidence(detailStat.id).measured ? 'Recorded exploratory self-report; not a demonstrated ability.' : 'Illustrative value: no matching completed measurement. Do not interpret it as a personal characteristic.' }}</p></article><article><b>Context question</b><p>Where does this quality become easier, more useful or more costly to express?</p></article></div>
         <small>This is a self-report estimate, not a percentile or demonstrated ability.</small>
-      </section>
-    </div>
+    </ModalDialog>
 
-    <div v-if="createProfileOpen" class="modal-backdrop" @click.self="createProfileOpen=false">
-      <section class="profile-modal" role="dialog" aria-modal="true" aria-label="Add profile">
-        <button class="close" @click="createProfileOpen=false">×</button><span class="modal-kicker">A separate local map</span><h2>Add a profile</h2>
+    <ModalDialog v-if="createProfileOpen" dialog-class="profile-modal" label="Add profile" @close="createProfileOpen=false">
+<span class="modal-kicker">A separate local map</span><h2>Add a profile</h2>
         <p>Use any name you recognise. The suggestion is random, memorable and does not need to identify the person.</p>
         <label>Profile name<input v-model="newProfileName" maxlength="48" @keyup.enter="createProfile"></label>
         <button class="suggest-name" @click="regenerateProfileName">↻ Suggest another anonymous name</button>
         <div class="modal-actions"><button class="secondary" @click="createProfileOpen=false">Cancel</button><button class="primary" @click="createProfile">Create & start map</button></div>
         <small>Stored only in this browser unless you explicitly export it.</small>
-      </section>
-    </div>
+    </ModalDialog>
 
-    <div v-if="manageProfileOpen" class="modal-backdrop" @click.self="manageProfileOpen=false">
-      <section class="profile-modal" role="dialog" aria-modal="true" aria-label="Manage current profile">
-        <button class="close" @click="manageProfileOpen=false">×</button><span class="modal-kicker">Current profile</span><h2>Manage {{ activeProfile?.name }}</h2>
+    <ModalDialog v-if="manageProfileOpen" dialog-class="profile-modal" label="Manage current profile" @close="manageProfileOpen=false">
+<span class="modal-kicker">Current profile</span><h2>Manage {{ activeProfile?.name }}</h2>
         <label>Profile name<input v-model="editProfileName" maxlength="48" @keyup.enter="renameActiveProfile(editProfileName)"></label>
         <div class="modal-actions"><button class="danger-link" :disabled="profileList.length <= 1" @click="deleteActiveProfile">Delete profile</button><button class="primary" @click="renameActiveProfile(editProfileName)">Save name</button></div>
         <small v-if="profileList.length <= 1">Keep at least one local profile. You can erase all local data from Methodology.</small>
-      </section>
-    </div>
+    </ModalDialog>
 
+    <InteractionSettings v-if="interactionSettingsOpen" :preferences="interactionPreferences" :error="interactionError" @save="saveInteraction" @close="interactionSettingsOpen=false" />
     <div v-if="savedNotice" class="toast" role="status">✓ {{ savedNotice }}</div>
   </div>
 </template>
