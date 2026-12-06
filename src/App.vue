@@ -9,6 +9,7 @@ import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary, createProtocolD
 import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary, createItemReviewReport } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
 import { FACET_TOPICS, CONDITION_FIELDS, createFacetSession, loadFacetSessions, appendFacetSession, summarizeFacets, facetInstrumentDraft } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
 import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS, createMoment, loadMoments, appendMoment, observedTimeline, observedTransitions, simultaneousReports, dynamicsInstrumentDraft } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
+import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import { contextIntakeFields, contextOffsets, contextQuestionEnds, contextQuestionStats, contextResponseOptions, contextScenes, contexts, defaults, groups, questions, stats } from './data'
 
 const screen = ref('home')
@@ -1300,6 +1301,11 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
           </div>
         </section>
 
+        <section class="interpretation-method research-workspace" aria-label="Individual functional model">
+          <div><span class="section-kicker">Individual functional model · candidate relations</span><h2>Explore how experiences may relate.</h2><p>Inspect competing explanations and the actual observations available to investigate them. This is not a fitted model or a recommendation about how you should function.</p></div>
+          <div><button class="primary" @click="go('functional-model')">Open functional model →</button></div>
+        </section>
+
         <section class="interpretation-method research-workspace" aria-label="Preliminary item content review">
           <div>
             <span class="section-kicker">Measurement research · source-based design review</span>
@@ -1334,6 +1340,7 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
         </section>
       </section>
 
+      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :moments="dynamicMoments" @back="go('patterns')" />
       <section v-else-if="screen === 'compare'" class="compare-profiles-view">
         <div class="page-intro compare-intro"><p class="eyebrow">Profiles on this device</p><h1>Different maps.<br><em>One clear view.</em></h1><p>Compare patterns without ranking people. Select up to five locally stored profiles; names can be real, nicknames or anonymous suggestions.</p></div>
         <div class="compare-controls">
