@@ -1,14 +1,14 @@
 <script setup>
 import {computed,ref,reactive,watch} from 'vue'
 import {contexts} from '../data.js'
-import {FACET_TOPICS,CONDITION_FIELDS} from '../domain/facet-measurement.js'
 import {recordedResponseLabel} from '../domain/pilot-response.js'
 import {downloadJson} from '../adapters/browser-export.js'
 const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},availableContexts:{type:Array,required:true}})
 const emit=defineEmits(['notice'])
 const executeCapability=(id,input)=>{props.revision;return props.execute(id,input)}
-const facetTopics = FACET_TOPICS
-const facetConditionFields = CONDITION_FIELDS
+const definition=executeCapability('export.definition',{definitionId:'facet'})
+const facetTopics=definition.topics
+const facetConditionFields=definition.conditionFields
 const facetTopicId = ref('focus')
 const facetFilterContext = ref('all')
 const facetTopic = computed(() => facetTopics.find(topic => topic.id === facetTopicId.value))

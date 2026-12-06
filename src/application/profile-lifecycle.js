@@ -6,7 +6,7 @@ import {loadMoments} from '../domain/individual-dynamics.js';
 import {loadObservationPlans} from '../domain/personal-research-design.js';
 /** Pure profile collection transitions. Storage-first adapter publishes only after write. */
 import {defaults,stats,contexts,contextIntakeFields} from '../data.js';
-import {defaultDashboardPreferences,normalizeDashboardPreferences} from '../experience/dashboard-composition.js';
+import {defaultDashboardPreferences,normalizeDashboardPreferences} from './presentation-preferences.js';
 export const DEFAULT_CONTEXT_INTAKE=Object.freeze({workType:'knowledge',workSetting:'shared',learningType:'self',living:'alone',relationship:'none',friendsPattern:'small'});
 const copy=x=>JSON.parse(JSON.stringify(x));
 export function newLocalProfile({id,name,now,reset=false}){
@@ -47,7 +47,14 @@ export function availableContextsFor(intake={}){
 }
 export function initializeProfiles(repository,{now,newId,name}){
  const stored=repository.read();
- if(stored!==null)return normalizeCollection(stored);
+ if(stored!==null){
+  const next=normalizeCollection(stored);let changed=false;
+  for(const profile of next.profiles){
+   if(profile.observations===undefined){profile.observations=migrateLegacyObservations(profile,now);changed=true}
+  }
+  if(changed)repository.write(next);
+  return next;
+ }
  const legacy=repository.readLegacy();
  const first=newLocalProfile({id:newId,name,now,reset:true});
  if(legacy!==null){
@@ -55,8 +62,9 @@ export function initializeProfiles(repository,{now,newId,name}){
   first.scores={...first.scores,...(legacy.scores||{})};
   first.answers=legacy.assessmentAnswers||{};
   first.completed=Object.keys(first.answers).length>0;
-  // Leave observations absent so the existing migration reads original answers.
+  // Migrate explicit original answers once; retain the old key until explicit reset.
   delete first.observations;
+  first.observations=migrateLegacyObservations(first,now);
  }
  const next=normalizeCollection({profiles:[first],activeProfileId:first.id,compareProfileIds:[first.id]});
  repository.write(next);

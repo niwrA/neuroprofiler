@@ -24,3 +24,16 @@ test('all migrated operations are registered in the same discoverable catalog',(
  api.execute('observation.delete-moment',{id:'x',confirmed:true});
  assert.deepEqual(calls,[{id:'p',patch:{dynamicMoments:[]}}]);
 });
+
+test('no UI-side storage calls, deep autosave watchers or domain analysis execution in migrated views',()=>{
+ const paths=['src/App.vue',...readdirSync(new URL('../src/components/',import.meta.url)).filter(n=>n.endsWith('.vue')).map(n=>'src/components/'+n)];
+ for(const path of paths){
+  const code=source(path);
+  assert.doesNotMatch(code,/\b(?:localStorage|sessionStorage)\s*\.(?:setItem|removeItem|getItem)\b/,path);
+  assert.doesNotMatch(code,/\b(?:evaluatePersonalModels|evaluateRelation|reviewObservationPlan|observedTimeline|observedTransitions|simultaneousReports|summarizeFacets|researchSummary|inspectQuestion|auditPersonalData)\s*\(/,path);
+ }
+ assert.doesNotMatch(source('src/App.vue'),/watch\((?:scores|assessmentAnswers|contextAnswers|contextIntake|contextWeights|contextScores|observations|contextSessions)\s*,/);
+});
+test('application and domain do not depend on experience renderers or adapters',()=>{
+ for(const dir of ['src/application','src/domain'])for(const name of readdirSync(new URL('../'+dir+'/',import.meta.url)).filter(n=>n.endsWith('.js')))assert.doesNotMatch(source(dir+'/'+name),/from\s+['"][^'"]*\/(?:experience|components|adapters)\//,dir+'/'+name);
+});

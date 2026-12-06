@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {newLocalProfile,normalizeCollection,transitionProfiles,validateContextIntake,DEFAULT_CONTEXT_INTAKE} from '../src/application/profile-lifecycle.js';
+import {newLocalProfile,normalizeCollection,transitionProfiles,validateContextIntake,DEFAULT_CONTEXT_INTAKE,initializeProfiles} from '../src/application/profile-lifecycle.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 const now='2026-12-06T09:00:00.000Z',a=newLocalProfile({id:'a',name:'A',now}),b=newLocalProfile({id:'b',name:'B',now});
 const base={profiles:[a,b],activeProfileId:'a',compareProfileIds:['a','b']};
@@ -9,3 +9,6 @@ test('reset needs explicit confirmation and returns one empty profile',()=>{asse
 test('collection rejects duplicate identities rather than losing records',()=>{assert.throws(()=>normalizeCollection({profiles:[a,a]}));});
 test('context intake validates actual options',()=>{assert.deepEqual(validateContextIntake(DEFAULT_CONTEXT_INTAKE),DEFAULT_CONTEXT_INTAKE);assert.throws(()=>validateContextIntake({...DEFAULT_CONTEXT_INTAKE,workType:'fake'}));});
 test('storage adapter preserves existing key and propagates errors',()=>{const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};const r=createLocalProfileRepository(storage);assert.equal(r.read(),null);r.write(base);assert.deepEqual(r.read(),base);assert.ok(data.has('neuroprofile-profiles-v01'));storage.setItem=()=>{throw Error('quota')};assert.throws(()=>r.write(base),/quota/);});
+
+test('legacy migration is written once with stable provenance and no raw deletion',()=>{let writes=0,stored=null;const r={read:()=>stored,readLegacy:()=>({scores:{focus:75},assessmentAnswers:{focus:75}}),write:v=>{stored=structuredClone(v);writes++}};const one=initializeProfiles(r,{now,newId:'z',name:'Z'});assert.equal(one.profiles[0].observations[0].origin,'legacy_self_report');const later=initializeProfiles(r,{now:'2026-12-07T09:00:00.000Z',newId:'unused',name:'Unused'});assert.equal(later.profiles[0].observations[0].recordedAt,now);assert.equal(writes,1);});
+test('storage detects changed bytes from another repository without overwriting',()=>{const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};const a=createLocalProfileRepository(storage),b=createLocalProfileRepository(storage);a.read();b.read();a.write(base);assert.throws(()=>b.write(base),/another tab/);assert.deepEqual(a.read(),base);});

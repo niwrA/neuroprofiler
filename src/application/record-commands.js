@@ -5,7 +5,7 @@ import {createObservationPlan,stopObservationPlan} from '../domain/personal-rese
 import {assessmentInstrument,completeAssessment} from './assessment-instruments.js';
 import {validateContextIntake} from './profile-lifecycle.js';
 import {legacyProfileProjection} from '../domain/legacy-profile-projection.js';
-import {normalizeDashboardPreferences} from '../experience/dashboard-composition.js';
+import {normalizeDashboardPreferences} from './presentation-preferences.js';
 const str={type:'string'},obj={type:'object'},confirm={const:true},num={type:'number'};
 const command=(id,label,properties,required)=>({id,version:'1.0.0',kind:'command',label,description:label,input:{type:'object',additionalProperties:false,properties,required},output:{type:'object',description:'Identifier or completed assessment scope after successful local persistence'},interaction:{sideEffects:true,requiresConfirmation:true,confirmation:'Explicit user confirmation',previewSupported:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true},lifecycle:{asynchronous:false,idempotencySupported:false},errors:['no_active_profile','invalid_input','storage_failed']});
 const remove=(id,label)=>command(id,label,{id:str,confirmed:confirm},['id','confirmed']);

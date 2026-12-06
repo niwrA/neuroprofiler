@@ -1,6 +1,5 @@
 <script setup>
 import {computed,ref,reactive,watch,onMounted,nextTick} from 'vue'
-import {RESEARCH_QUESTIONS} from '../domain/hypotheses.js'
 const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},availableContexts:{type:Array,required:true},questionId:{type:String,required:true},initialContext:{type:String,default:'self'}})
 const emit=defineEmits(['notice','update:questionId','export'])
 const executeCapability=(id,input)=>{props.revision;return props.execute(id,input)}
@@ -23,9 +22,9 @@ function splitConditions(draft) {
 
 const emptyResearchDraft=()=>({...emptyConditions(),contextId:props.availableContexts.some(c=>c.id===props.initialContext)?props.initialContext:'self',value:'',note:'',consent:false})
 const researchDraft=reactive(emptyResearchDraft()),researchError=ref(''),researchLogHeading=ref(null)
-const researchQuestions=RESEARCH_QUESTIONS
+const researchQuestions=computed(()=>executeCapability('research.catalog').questions)
 const researchQuestionId=computed({get:()=>props.questionId,set:id=>emit('update:questionId',id)})
-const researchFactor=computed(()=>researchQuestions.find(q=>q.id===researchQuestionId.value)?.contextFactor||'timePressure')
+const researchFactor=computed(()=>researchQuestions.value.find(q=>q.id===researchQuestionId.value)?.contextFactor||'timePressure')
 const researchInspection=computed(()=>executeCapability('research.inspect',{questionId:researchQuestionId.value}))
 const researchResults=computed(()=>executeCapability('research.summary',{questionId:researchQuestionId.value,factor:researchFactor.value}))
 const recentResearchSessions=computed(()=>executeCapability('research.records',{questionId:researchQuestionId.value}))

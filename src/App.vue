@@ -1,9 +1,5 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { RESEARCH_QUESTIONS } from './domain/hypotheses.js' // EXPLANATORY_MODEL_V3
-import { evidenceOverview, CONSTRUCT_REGISTRY } from './domain/validation.js' // SCIENTIFIC_VALIDATION_V5
-import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary } from './domain/research-protocol.js' // RESEARCH_PROTOCOL_V6
-import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
 import { ACTIVITY_OPTIONS } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
@@ -18,7 +14,7 @@ import QuestionInteraction from './components/QuestionInteraction.vue'
 import {createLocalProfileRepository} from './adapters/local-profile-repository.js'
 import {downloadJson,describeSelectedFile} from './adapters/browser-export.js'
 import {DEFAULT_CONTEXT_INTAKE,availableContextsFor,initializeProfiles,hydrateProfileView} from './application/profile-lifecycle.js'
-import {legacyReadModel,legacyGroupScore,differenceMeaning} from './domain/legacy-profile-projection.js'
+
 
 const screen = ref('home')
 const mobileMenu = ref(false)
@@ -116,7 +112,7 @@ function persistProfilePatch(profileId,patch){
   const keys=Object.keys(patch)
   if(keys.some(key=>!Object.hasOwn(refTargets,key)&&!Object.hasOwn(objectTargets,key)&&key!=='completed'))throw Error('Unsupported profile patch')
   for(const key of ['dynamicMoments','facetSessions','researchSessions','observationPlans']){
-    if(keys.includes(key)&&Array.isArray(profile[key])&&profile[key].length!==refTargets[key].value.length)throw Error('This collection contains excluded or duplicate records. Export the raw records before resolving the storage issue; no records were overwritten.')
+    if(keys.includes(key)&&profile[key]!==undefined&&(!Array.isArray(profile[key])||profile[key].length!==refTargets[key].value.length))throw Error('This collection contains excluded or duplicate records. Export the raw records before resolving the storage issue; no records were overwritten.')
   }
   const clean=JSON.parse(JSON.stringify(patch)),updatedAt=new Date().toISOString()
   const next=profiles.value.map(item=>item.id===profileId?{...item,...clean,updatedAt}:item)
@@ -170,21 +166,22 @@ const conditionFields = [
 ]
 const emptyConditions = () => Object.fromEntries(conditionFields.map(field => [field.id, 'unknown']))
 const contextStateDraft = reactive(emptyConditions())
-const researchQuestions=RESEARCH_QUESTIONS
+const researchQuestions=computed(()=>executeCapability('research.catalog').questions)
 const researchQuestionId=ref('interruption')
 const focusedInitialContext=ref('self')
 const researchInspection=computed(()=>executeCapability('research.inspect',{questionId:researchQuestionId.value}))
 const validationDataQuality = computed(() => executeCapability('evidence.audit'))
-const validationEvidence = evidenceOverview()
-const validationConstructs = CONSTRUCT_REGISTRY.length
-const researchProtocolStudies = STUDY_PROTOCOLS
-const researchItemAudit = verifyItemDictionary(ITEM_DICTIONARY)
-const itemReviews = ITEM_REVIEWS
-const itemReviewMethod = REVIEW_METHOD
-const itemReviewSummary = reviewSummary()
-const itemArchiveComparison = compareInstrumentSource()
+const evidenceCatalog=computed(()=>executeCapability('evidence.catalog'))
+const validationEvidence=computed(()=>evidenceCatalog.value.validationEvidence)
+const validationConstructs=computed(()=>evidenceCatalog.value.validationConstructs)
+const researchProtocolStudies=computed(()=>evidenceCatalog.value.researchProtocolStudies)
+const researchItemAudit=computed(()=>evidenceCatalog.value.researchItemAudit)
+const itemReviews=computed(()=>evidenceCatalog.value.itemReviews)
+const itemReviewMethod=computed(()=>evidenceCatalog.value.itemReviewMethod)
+const itemReviewSummary=computed(()=>evidenceCatalog.value.itemReviewSummary)
+const itemArchiveComparison=computed(()=>evidenceCatalog.value.itemArchiveComparison)
 const selectedReviewId = ref('focus')
-const selectedItemReview = computed(() => itemReviews.find(item => item.constructId === selectedReviewId.value) || itemReviews[0])
+const selectedItemReview = computed(() => itemReviews.value.find(item => item.constructId === selectedReviewId.value) || itemReviews.value[0])
 function exportItemReview() {
   downloadResearchJson(executeCapability('export.definition',{definitionId:'itemReview'}), 'neuroprofiler-item-content-review-v7-DRAFT.json')
 }
@@ -250,10 +247,11 @@ const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',la
 const currentContext = computed(() => contexts.find(c => c.id === selectedContext.value))
 const compared = computed(() => contexts.find(c => c.id === compareContext.value))
 const activeProfile = computed(() => profiles.value.find(profile => profile.id === activeProfileId.value))
-const comparisonProfiles = computed(() => profiles.value.filter(profile => compareProfileIds.value.includes(profile.id)).slice(0, 5))
+const profileList=computed(()=>activeProfile.value?executeCapability('profiles.list').profiles:[])
+const comparisonProfiles=computed(()=>activeProfile.value?executeCapability('profiles.comparison').profiles:[])
 const profileColors = ['#ef6a4c', '#2e8b72', '#687cc7', '#dda338', '#9567a4']
 
-const legacyProjection=computed(()=>activeProfile.value?executeCapability('profile.projection',{compareContext:compareContext.value,visualContext:visualContext.value}):legacyReadModel(currentAssessmentProfile(),compareContext.value,visualContext.value))
+const legacyProjection=computed(()=>executeCapability('profile.projection',{compareContext:compareContext.value,visualContext:visualContext.value}))
 const contextualScore=(id,contextId)=>legacyProjection.value.values[contextId]?.[id]
 const scoreEvidence=(id,contextId='self')=>legacyProjection.value.evidence[contextId]?.[id]||{value:null,origin:'missing',measured:false}
 const isContextComplete=id=>Boolean(legacyProjection.value.completeContexts[id])
@@ -346,7 +344,7 @@ function baselineRadarPolygon(fraction = null) {
   }).join(' ')
 }
 
-const profileGroupScore=legacyGroupScore
+const profileGroupScore=(profile,groupId)=>profile.groupScores[groupId]
 
 function discardAssessment(){
  if(assessmentSession.value){
@@ -556,6 +554,7 @@ onMounted(()=>{
 
 <template>
   <div v-if="startupError" class="workspace-view" role="alert"><h1>Local workspace unavailable</h1><p>{{ startupError }}</p><p>Keep this browser’s site data intact if you need to recover it.</p></div>
+  <div v-else-if="!activeProfile" class="workspace-view" role="status">Opening local workspace…</div>
   <div v-else class="app-shell">
     <header class="topbar">
       <button class="brand" @click="go('home')" aria-label="Neuroprofile home">
@@ -574,7 +573,7 @@ onMounted(()=>{
           </button>
           <div v-if="profileMenu" class="profile-menu" role="menu">
             <small>Profiles on this device</small>
-            <button v-for="profile in profiles" :key="profile.id" :class="{ active: profile.id === activeProfileId }" @click="switchProfile(profile.id)">
+            <button v-for="profile in profileList" :key="profile.id" :class="{ active: profile.id === activeProfileId }" @click="switchProfile(profile.id)">
               <span>{{ profile.name.charAt(0) }}</span><b>{{ profile.name }}</b><i>{{ profile.id === activeProfileId ? '✓' : '' }}</i>
             </button>
             <div class="profile-menu-actions">
@@ -598,11 +597,11 @@ onMounted(()=>{
       <section v-else-if="screen === 'assessment' && assessmentSession" class="assessment-view">
         <div class="assessment-top">
           <button class="back-link" @click="go('home')">← Leave without saving</button>
-          <span>{{ assessmentIndex + 1 }} of {{ questions.length }}</span>
+          <span>{{ assessmentIndex + 1 }} of {{ generalInstrument.items.length }}</span>
         </div>
-        <div class="progress"><i :style="{ width: `${((assessmentIndex + 1) / questions.length) * 100}%` }"></i></div>
+        <div class="progress"><i :style="{ width: `${((assessmentIndex + 1) / generalInstrument.items.length) * 100}%` }"></i></div>
         <div class="question-panel">
-          <div class="question-meta">{{ stats.find(s => s.id === questions[assessmentIndex].stat)?.label }} · General self</div>
+          <div class="question-meta">{{ assessmentSession.item.label }} · General self</div>
           <QuestionInteraction :item="generalInstrument.items[assessmentIndex]" :instruction="generalInstrument.instruction" :final="assessmentIndex===generalInstrument.items.length-1" :selected="assessmentSession.currentAnswer" @answer="answer" />
           <p v-if="assessmentError" role="alert">{{ assessmentError }}</p><button v-if="assessmentSession.status==='ready'" class="primary" @click="retryAssessmentFinish">Save completed questionnaire</button>
           <button v-if="assessmentIndex > 0" class="text-button previous" @click="previousAssessmentItem">← Previous question</button>
@@ -619,8 +618,8 @@ onMounted(()=>{
       </section>
 
       <section v-else-if="screen === 'context-assessment' && assessmentSession" class="assessment-view context-question-view">
-        <div class="assessment-top"><button class="back-link" @click="go('worlds')">← Leave without saving</button><span>{{ contexts.find(c=>c.id===contextAssessmentId)?.label }} · {{ contextAssessmentIndex + 1 }} of {{ contextQuestionStats.length }}</span></div>
-        <div class="progress"><i :style="{ width: `${((contextAssessmentIndex + 1) / contextQuestionStats.length) * 100}%` }"></i></div>
+        <div class="assessment-top"><button class="back-link" @click="go('worlds')">← Leave without saving</button><span>{{ contexts.find(c=>c.id===contextAssessmentId)?.label }} · {{ contextAssessmentIndex + 1 }} of {{ contextInstrument.items.length }}</span></div>
+        <div class="progress"><i :style="{ width: `${((contextAssessmentIndex + 1) / contextInstrument.items.length) * 100}%` }"></i></div>
         <div class="question-panel">
           <div class="question-meta">{{ stats.find(s => s.id === activeContextQuestion.stat)?.label }} · {{ contexts.find(c=>c.id===contextAssessmentId)?.label }}</div>
           <QuestionInteraction :item="activeContextQuestion" :instruction="contextInstrument.instruction" :setting-description="contextInstrument.settingDescription" :final="contextAssessmentIndex===contextInstrument.items.length-1" :selected="assessmentSession.currentAnswer" @answer="answerContext">
@@ -841,9 +840,9 @@ onMounted(()=>{
       <section v-else-if="screen === 'compare'" class="compare-profiles-view">
         <div class="page-intro compare-intro"><p class="eyebrow">Profiles on this device</p><h1>Different maps.<br><em>One clear view.</em></h1><p>Compare patterns without ranking people. Select up to five locally stored profiles; names can be real, nicknames or anonymous suggestions.</p></div>
         <div class="compare-controls">
-          <div><span class="section-kicker">Shown in comparison</span><p>{{ comparisonProfiles.length }} of {{ Math.min(profiles.length, 5) }} selected</p></div>
+          <div><span class="section-kicker">Shown in comparison</span><p>{{ comparisonProfiles.length }} of {{ Math.min(profileList.length, 5) }} selected</p></div>
           <div class="profile-chips">
-            <button v-for="(profile,index) in profiles" :key="profile.id" :class="{ selected: compareProfileIds.includes(profile.id) }" @click="toggleComparedProfile(profile.id)">
+            <button v-for="(profile,index) in profileList" :key="profile.id" :class="{ selected: compareProfileIds.includes(profile.id) }" @click="toggleComparedProfile(profile.id)">
               <i :style="{ background: profileColors[index % profileColors.length] }"></i>{{ profile.name }} <span>{{ compareProfileIds.includes(profile.id) ? '✓' : '+' }}</span>
             </button>
             <button class="add-chip" @click="openCreateProfile">＋ New profile</button>
@@ -857,11 +856,11 @@ onMounted(()=>{
               <svg viewBox="0 0 320 320" role="img" aria-label="Overlaid personality webs for selected profiles">
                 <polygon v-for="level in [.25,.5,.75,1]" :key="level" :points="radarPolygon('self', level)" class="radar-gridline" />
                 <line v-for="(_, index) in radarStats" :key="`compare-axis-${index}`" x1="160" y1="160" :x2="polarPoint(index, radarStats.length, 123).x" :y2="polarPoint(index, radarStats.length, 123).y" class="radar-axis" />
-                <polygon v-for="(profile,index) in comparisonProfiles" :key="profile.id" :points="profileRadarPolygon(profile)" class="profile-radar-shape" :style="{ stroke: profileColors[profiles.findIndex(p => p.id === profile.id) % profileColors.length], fill: profileColors[profiles.findIndex(p => p.id === profile.id) % profileColors.length] }" />
+                <polygon v-for="(profile,index) in comparisonProfiles" :key="profile.id" :points="profileRadarPolygon(profile)" class="profile-radar-shape" :style="{ stroke: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length], fill: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }" />
                 <text v-for="(stat,index) in radarStats" :key="`compare-label-${stat.id}`" :x="polarPoint(index, radarStats.length, 145).x" :y="polarPoint(index, radarStats.length, 145).y" :text-anchor="polarPoint(index, radarStats.length, 145).x < 145 ? 'end' : polarPoint(index, radarStats.length, 145).x > 175 ? 'start' : 'middle'" dominant-baseline="middle" class="radar-label">{{ stat.label }}</text>
               </svg>
             </div>
-            <div class="profile-legend"><span v-for="profile in comparisonProfiles" :key="profile.id"><i :style="{ background: profileColors[profiles.findIndex(p => p.id === profile.id) % profileColors.length] }"></i>{{ profile.name }}</span></div>
+            <div class="profile-legend"><span v-for="profile in comparisonProfiles" :key="profile.id"><i :style="{ background: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }"></i>{{ profile.name }}</span></div>
             <p class="chart-note">Overlaps show similarity on these eight dimensions. Shape and area do not represent overall ability, value or compatibility.</p>
           </article>
 
@@ -871,7 +870,7 @@ onMounted(()=>{
               <div v-for="group in groups" :key="group.id" class="domain-compare-row">
                 <div><b>{{ group.label }}</b><small>{{ group.id === 'fit' ? 'preference' : 'descriptive average' }}</small></div>
                 <div class="profile-domain-bars">
-                  <div v-for="profile in comparisonProfiles" :key="profile.id"><span>{{ profile.name }}</span><i><b :style="{ width: profileGroupScore(profile, group.id) + '%', background: profileColors[profiles.findIndex(p => p.id === profile.id) % profileColors.length] }"></b></i><strong>{{ profileGroupScore(profile, group.id) }}</strong></div>
+                  <div v-for="profile in comparisonProfiles" :key="profile.id"><span>{{ profile.name }}</span><i><b :style="{ width: profileGroupScore(profile, group.id) + '%', background: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }"></b></i><strong>{{ profileGroupScore(profile, group.id) }}</strong></div>
                 </div>
               </div>
             </div>
@@ -880,7 +879,7 @@ onMounted(()=>{
 
         <div class="profile-overview-grid">
           <article v-for="(profile,index) in comparisonProfiles" :key="profile.id">
-            <div class="profile-card-head"><span :style="{ background: profileColors[profiles.findIndex(p => p.id === profile.id) % profileColors.length] }">{{ profile.name.charAt(0) }}</span><div><h3>{{ profile.name }}</h3><small>{{ profile.completed ? 'Assessment completed' : 'Example / unfinished map' }}</small></div></div>
+            <div class="profile-card-head"><span :style="{ background: profileColors[profileList.findIndex(p => p.id === profile.id) % profileColors.length] }">{{ profile.name.charAt(0) }}</span><div><h3>{{ profile.name }}</h3><small>{{ profile.completed ? 'Assessment completed' : 'Example / unfinished map' }}</small></div></div>
             <p>Strongest current signals</p>
             <div class="profile-highlights"><span v-for="stat in [...stats].sort((a,b)=>(profile.scores?.[b.id]??50)-(profile.scores?.[a.id]??50)).slice(0,3)" :key="stat.id">{{ stat.label }} <b>{{ profile.scores?.[stat.id] ?? 50 }}</b></span></div>
             <button class="secondary" @click="switchProfile(profile.id);go('map')">Open this map →</button>
@@ -923,7 +922,7 @@ onMounted(()=>{
           </div>
         </div>
         <div class="context-findings">
-          <article><span class="section-kicker">Most visible differences</span><h2>What changes here</h2><div v-if="obviousDifferences.length" class="finding-list"><p v-for="item in obviousDifferences" :key="item.stat.id"><b>{{ item.stat.label }} <i>{{ item.delta > 0 ? '+' : '' }}{{ item.delta }}</i></b><span>{{ differenceMeaning(item) }}</span></p></div><p v-else class="quiet-finding">No difference crosses the current 14-point highlight threshold. That itself suggests fairly stable expression across these measured dimensions.</p></article>
+          <article><span class="section-kicker">Most visible differences</span><h2>What changes here</h2><div v-if="obviousDifferences.length" class="finding-list"><p v-for="item in obviousDifferences" :key="item.stat.id"><b>{{ item.stat.label }} <i>{{ item.delta > 0 ? '+' : '' }}{{ item.delta }}</i></b><span>{{ item.meaning }}</span></p></div><p v-else class="quiet-finding">No difference crosses the current 14-point highlight threshold. That itself suggests fairly stable expression across these measured dimensions.</p></article>
           <article><span class="section-kicker">Closest matches</span><h2>What stays similar</h2><div class="similarity-list"><p v-for="item in clearSimilarities" :key="item.stat.id"><b>{{ item.stat.label }}</b><span>{{ Math.abs(item.delta) }} point{{ Math.abs(item.delta)===1?'':'s' }} apart</span></p></div><small>Similarity means the two estimates are within five points. It does not imply the experience or energy cost is identical.</small></article>
         </div>
         <div class="context-actions"><button class="primary" @click="openResearchCheckin">Add a one-minute check-in</button><p>Repeated check-ins can later estimate within-person variability with less reliance on broad retrospective memory.</p></div>
@@ -1076,8 +1075,8 @@ onMounted(()=>{
       <section class="profile-modal" role="dialog" aria-modal="true" aria-label="Manage current profile">
         <button class="close" @click="manageProfileOpen=false">×</button><span class="modal-kicker">Current profile</span><h2>Manage {{ activeProfile?.name }}</h2>
         <label>Profile name<input v-model="editProfileName" maxlength="48" @keyup.enter="renameActiveProfile(editProfileName)"></label>
-        <div class="modal-actions"><button class="danger-link" :disabled="profiles.length <= 1" @click="deleteActiveProfile">Delete profile</button><button class="primary" @click="renameActiveProfile(editProfileName)">Save name</button></div>
-        <small v-if="profiles.length <= 1">Keep at least one local profile. You can erase all local data from Methodology.</small>
+        <div class="modal-actions"><button class="danger-link" :disabled="profileList.length <= 1" @click="deleteActiveProfile">Delete profile</button><button class="primary" @click="renameActiveProfile(editProfileName)">Save name</button></div>
+        <small v-if="profileList.length <= 1">Keep at least one local profile. You can erase all local data from Methodology.</small>
       </section>
     </div>
 

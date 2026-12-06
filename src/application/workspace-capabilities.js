@@ -39,7 +39,7 @@ function responseView(moment){
 export function createWorkspaceCapabilities({readActive,persistMoments,commitProfilePatch,readCollection,commitCollection,newProfileId,clock=()=>new Date().toISOString()}){
  if(typeof readActive!=='function'||typeof persistMoments!=='function'||typeof clock!=='function')throw TypeError('Capability ports required');
  const sessions=createAssessmentSessionController();
- function execute(capabilityId,input={}){
+ function run(capabilityId,input={}){
   const contract=CAPABILITIES.find(c=>c.id===capabilityId);
   if(!contract)throw RangeError('Unknown capability');
   if(!input||typeof input!=='object'||Array.isArray(input))throw TypeError('Input must be an object');
@@ -92,6 +92,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
    default:return executeRecordCommand({state,capabilityId,input,commit:commitProfilePatch,clock});
   }
  }
+ const execute=(id,input={})=>JSON.parse(JSON.stringify(run(id,input)));
  return {execute,describe:()=>JSON.parse(JSON.stringify(CAPABILITIES)),momentInstrument:fields};
 }
 export function readDashboard(capabilities){

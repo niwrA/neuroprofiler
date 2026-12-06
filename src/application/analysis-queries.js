@@ -1,21 +1,25 @@
 /** Read operations use the scoped application snapshot, not renderer-supplied records. */
 import {observedTimeline,observedTransitions,simultaneousReports,dynamicsInstrumentDraft} from '../domain/individual-dynamics.js';
 import {summarizeFacets,facetInstrumentDraft} from '../domain/facet-measurement.js';
-import {inspectQuestion} from '../domain/hypotheses.js';
+import {inspectQuestion,RESEARCH_QUESTIONS} from '../domain/hypotheses.js';
 import {researchSummary} from '../domain/personal-research.js';
-import {auditPersonalData,validationReport} from '../domain/validation.js';
+import {auditPersonalData,validationReport,evidenceOverview,CONSTRUCT_REGISTRY} from '../domain/validation.js';
 import {summarizeObservations} from '../domain/context-model.js';
 import {evaluateRelation,functionalModelDefinition} from '../domain/functional-model.js';
 import {evaluatePersonalModels,personalLearningDefinition} from '../domain/personal-model-learning.js';
 import {designOptions,reviewObservationPlan,observationDesignDefinition} from '../domain/personal-research-design.js';
-import {createProtocolDraft} from '../domain/research-protocol.js';
-import {createItemReviewReport} from '../domain/item-review.js';
+import {createProtocolDraft,ITEM_DICTIONARY,STUDY_PROTOCOLS,verifyItemDictionary} from '../domain/research-protocol.js';
+import {createItemReviewReport,ITEM_REVIEWS,REVIEW_METHOD,reviewSummary,compareInstrumentSource} from '../domain/item-review.js';
 import {legacyProfileProjection,legacyReadModel} from '../domain/legacy-profile-projection.js';
 import {stats,contexts} from '../data.js';
 import {validateContractInput} from './record-commands.js';
 const str={type:'string'};
-const query=(id,label,keys=[],required=keys,confirmation=false)=>({id,version:'1.0.0',kind:'query',label,description:label,input:{type:'object',additionalProperties:false,properties:Object.fromEntries(keys.map(k=>[k,k==='confirmed'?{const:true}:str])),required},output:{type:'object',description:'Scoped semantic result'},interaction:{sideEffects:false,requiresConfirmation:confirmation},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:confirmation},errors:['no_active_profile','invalid_input']});
+const arrayResults=new Set(['observation.records','experience.records','research.records','observation.series','research.review-plans','assessment.history']);
+const publicDefinitions=new Set(['research.catalog','evidence.catalog']);
+const query=(id,label,keys=[],required=keys,confirmation=false)=>({id,version:'1.0.0',kind:'query',label,description:label,input:{type:'object',additionalProperties:false,properties:Object.fromEntries(keys.map(k=>[k,k==='confirmed'?{const:true}:str])),required},output:arrayResults.has(id)?{type:'array',items:{type:'object'},description:'Scoped semantic records'}:{type:'object',description:'Scoped semantic result'},interaction:{sideEffects:false,requiresConfirmation:confirmation},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:!publicDefinitions.has(id)},errors:['no_active_profile','invalid_input']});
 export const ANALYSIS_QUERIES=Object.freeze([
+ query('research.catalog','Focused research question definitions'),
+ query('evidence.catalog','Research methods and evidence definitions'),
  query('profile.projection','Explore legacy profile projection',['compareContext','visualContext']),
  query('observation.records','List saved momentary observations',['contextId']),
  query('experience.records','List saved recent experiences',['topicId','contextId']),
@@ -44,6 +48,8 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
  if(!state?.profileId||state.assessmentProfile?.id!==state.profileId)throw Error('No active profile scope');
  const p=state.assessmentProfile, moments=state.moments||[], focused=state.focused||[], experiences=state.experiences||[], plans=state.plans||[];
  switch(capabilityId){
+  case 'research.catalog':return {questions:RESEARCH_QUESTIONS};
+  case 'evidence.catalog':return {validationEvidence:evidenceOverview(),validationConstructs:CONSTRUCT_REGISTRY.length,researchProtocolStudies:STUDY_PROTOCOLS,researchItemAudit:verifyItemDictionary(ITEM_DICTIONARY),itemReviews:ITEM_REVIEWS,itemReviewMethod:REVIEW_METHOD,itemReviewSummary:reviewSummary(),itemArchiveComparison:compareInstrumentSource()};
   case 'profile.projection':if(!contexts.some(c=>c.id===input.compareContext)||!contexts.some(c=>c.id===input.visualContext))throw RangeError('Unknown context');return legacyReadModel(p,input.compareContext,input.visualContext);
   case 'observation.records':return clone(moments.filter(m=>input.contextId==='all'||m.contextId===input.contextId).slice().sort((x,y)=>y.recordedAt.localeCompare(x.recordedAt)));
   case 'experience.records':return clone(experiences.filter(m=>m.topicId===input.topicId&&(input.contextId==='all'||m.contextId===input.contextId)).slice().sort((x,y)=>y.occasionDate.localeCompare(x.occasionDate)||Date.parse(y.recordedAt)-Date.parse(x.recordedAt)));

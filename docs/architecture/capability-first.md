@@ -10,7 +10,7 @@ An instrument definition specifies intended construct, task and stimulus semanti
 
 For example, visually presented sequence recall and auditory sequence recall may share a research question but have different modality demands; record both separately. Reading-speed tasks cannot simply be converted to speech while retaining a reading-speed score. A reaction-time task needs explicitly recorded timing method/device conditions, and an alternative untimed task is not the same measure. Do not infer clinical diagnosis from any of these pilots. Design for keyboard, screen reader, zoom, contrast, reduced motion and user control; check actual accessibility, not just metadata. Do not ask a person to declare a disability to obtain an accommodation. No task should force stress or discomfort.
 
-## Migration inventory (v14)
+## Migration inventory (v14 historical baseline)
 | Area | State after this PR | Next |
 | --- | --- | --- |
 | Dashboard | v13 query/command slice; composition separate | semantic widget contracts and alternative renderers |
@@ -28,3 +28,6 @@ Do not expand questionnaire heuristics or add features directly to App.vue. Refa
 
 ## Definition of done
 Independently callable contract + handler + validation and authorization/scope + error behavior + no UI dependence + tests. A second presentation uses the same handler. Instrument changes require explicit provenance, review of comparability and no clinical claims. Accessibility tests include real keyboard/screen-reader/zoom and alternative modality review; automated tests are not sufficient. Record gaps and retain migration debt explicitly, do not claim a complete migration until the inventory is closed.
+
+## V15 migration pass
+See [V15 capability migration](../capability-migration-v15.md) for the migrated profile lifecycle, analysis and export contracts, local repository, assessment session and reusable observation experiences. The historical table above is retained for traceability. The remaining work is verification, presentation extraction and new feature development; do not describe the existing legacy heuristics or future interactive tasks as validated.
