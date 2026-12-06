@@ -9,9 +9,12 @@ import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary, createProtocolD
 import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary, createItemReviewReport } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
 import { recordedResponseLabel } from './domain/pilot-response.js'
 import { FACET_TOPICS, CONDITION_FIELDS, createFacetSession, loadFacetSessions, appendFacetSession, summarizeFacets, facetInstrumentDraft } from './domain/facet-measurement.js' // MULTIDIMENSIONAL_V8
-import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS, createMoment, loadMoments, appendMoment, observedTimeline, observedTransitions, simultaneousReports, dynamicsInstrumentDraft } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
+import { DYNAMIC_FIELDS, ACTIVITY_OPTIONS, loadMoments, observedTimeline, observedTransitions, simultaneousReports, dynamicsInstrumentDraft } from './domain/individual-dynamics.js' // INDIVIDUAL_DYNAMICS_V9
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
+import PersonalDashboard from './components/PersonalDashboard.vue'
+import { createWorkspaceCapabilities, readDashboard } from './application/workspace-capabilities.js'
+import { defaultDashboardPreferences, normalizeDashboardPreferences } from './experience/dashboard-composition.js'
 import { loadObservationPlans, isValidObservationPlan, stopObservationPlan } from './domain/personal-research-design.js'
 import { contextIntakeFields, contextOffsets, contextQuestionEnds, contextQuestionStats, contextResponseOptions, contextScenes, contexts, defaults, groups, questions, stats } from './data'
 
@@ -36,6 +39,61 @@ const researchSessions = ref([])
 const facetSessions = ref([])
 const dynamicMoments=ref([])
 const observationPlans=ref([])
+const dashboardPreferences=ref(defaultDashboardPreferences())
+const dashboardError=ref('')
+const dashboardRefresh=ref(0)
+const workspaceCapabilities=createWorkspaceCapabilities({
+  readActive:()=>({
+    profileId:activeProfile.value?.id,
+    generalReported:hasGeneralEvidence.value,
+    measuredContexts:measuredContexts.value,
+    availableContexts:availableContexts.value,
+    moments:dynamicMoments.value,
+    experiences:facetSessions.value,
+    focused:researchSessions.value,
+    plans:observationPlans.value,
+  }),
+  persistMoments:(profileId,next)=>{
+    if(activeProfile.value?.id!==profileId)throw Error('Active profile changed')
+    persistDynamicMoments(next)
+  },
+})
+const dashboardInstrument=workspaceCapabilities.momentInstrument()
+const dashboardData=computed(()=>{
+  dashboardRefresh.value
+  return activeProfile.value?readDashboard(workspaceCapabilities):null
+})
+function recordDashboardMoment(input){
+  const result=workspaceCapabilities.execute('observation.record-moment',input)
+  savedNotice.value='Momentary check-in saved locally'
+  return result
+}
+function saveDashboardPreferences(value){
+  dashboardError.value=''
+  try{
+    const profile=activeProfile.value
+    if(!profile)throw Error('Select a local profile first')
+    const next=normalizeDashboardPreferences(value)
+    persistProfiles(profiles.value.map(p=>p.id===profile.id?{...p,dashboardPreferences:next}:p))
+    profile.dashboardPreferences=next
+    dashboardPreferences.value=next
+  }catch(error){dashboardError.value=error.message}
+}
+function dashboardAction(action){
+  switch(action){
+    case 'observe.moment':openObservation('moment');break
+    case 'observe.facet':openObservation('facet');break
+    case 'observe.linked':openObservation('linked');break
+    case 'understand.model':go('functional-model');break
+    case 'understand.patterns':go('patterns');break
+    case 'research.plans':openResearch('plans');break
+    case 'research.evidence':openResearch('evidence');break
+    case 'profile.map':go('map');break
+    case 'profile.contexts':go('worlds');break
+    case 'profile.assess':startJourney();break
+    case 'method':go('method');break
+  }
+}
 const planError=ref('')
 const observeMode=ref('moment')
 const researchMode=ref('plans')
@@ -110,9 +168,7 @@ function persistDynamicMoments(next){
 function recordDynamicMoment(){
   dynamicError.value=''
   try{
-    if(!availableContexts.value.some(context=>context.id===dynamicDraft.contextId))throw Error('Choose an available setting')
-    const moment=createMoment({...dynamicDraft})
-    persistDynamicMoments(appendMoment(dynamicMoments.value,moment))
+    workspaceCapabilities.execute('observation.record-moment',{...dynamicDraft})
     resetDynamicDraft()
     savedNotice.value='Momentary check-in saved locally'
   }catch(error){dynamicError.value=error.message}
@@ -630,6 +686,7 @@ function syncActiveProfile() {
   profile.facetSessions = JSON.parse(JSON.stringify(facetSessions.value))
   profile.dynamicMoments = JSON.parse(JSON.stringify(dynamicMoments.value))
   profile.observationPlans = JSON.parse(JSON.stringify(observationPlans.value))
+  profile.dashboardPreferences = normalizeDashboardPreferences(dashboardPreferences.value)
   profile.contextIntake = { ...contextIntake }
   profile.contextAnswers = JSON.parse(JSON.stringify(contextAnswers))
   profile.contextScores = JSON.parse(JSON.stringify(contextScores))
@@ -654,6 +711,8 @@ function switchProfile(id) {
   facetSessions.value = loadFacetSessions(target)
   dynamicMoments.value = loadMoments(target)
   observationPlans.value = loadObservationPlans(target)
+  dashboardPreferences.value=normalizeDashboardPreferences(target.dashboardPreferences)
+  dashboardError.value=''
   resetResearchDrafts()
   if (['assessment','context-assessment'].includes(screen.value)) screen.value = 'home'
   Object.assign(contextIntake, { workType: 'knowledge', workSetting: 'shared', learningType: 'self', living: 'alone', relationship: 'none', friendsPattern: 'small' }, target.contextIntake || {})
@@ -686,7 +745,7 @@ function createProfile() {
   const profile = {
     id: makeId(), name,
     scores: Object.fromEntries(stats.map(stat => [stat.id, 50])),
-    answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], observationPlans: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
+    answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], observationPlans: [], dashboardPreferences:defaultDashboardPreferences(), contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false,
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
   }
   syncActiveProfile()
@@ -776,7 +835,7 @@ function resetLocal() {
   hydratingProfile = true
   localStorage.removeItem('neuroprofile-v01')
   localStorage.removeItem('neuroprofile-profiles-v01')
-  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], observationPlans: [], contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+  const replacement = { id: makeId(), name: suggestProfileName(), scores: { ...defaults }, answers: {}, observations: [], contextSessions: [], researchSessions: [], facetSessions: [], dynamicMoments: [], observationPlans: [], dashboardPreferences:defaultDashboardPreferences(), contextIntake: {}, contextAnswers: {}, contextScores: {}, contextWeights: {}, contextSetupCompleted: false, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
   profiles.value = [replacement]
   activeProfileId.value = replacement.id
   compareProfileIds.value = [replacement.id]
@@ -791,6 +850,8 @@ function resetLocal() {
   facetSessions.value = []
   dynamicMoments.value = []
   observationPlans.value = []
+  dashboardPreferences.value=defaultDashboardPreferences()
+  dashboardError.value=''
   resetResearchDrafts()
   selectedContext.value = 'self'
   compareContext.value = 'work'
@@ -900,6 +961,8 @@ onMounted(() => {
     facetSessions.value = loadFacetSessions(selected)
     dynamicMoments.value = loadMoments(selected)
     observationPlans.value = loadObservationPlans(selected)
+    dashboardPreferences.value=normalizeDashboardPreferences(selected.dashboardPreferences)
+    dashboardError.value=''
     Object.assign(contextIntake, selected.contextIntake || {})
     Object.assign(contextAnswers, selected.contextAnswers || {})
     Object.assign(contextScores, selected.contextScores || {})
@@ -957,27 +1020,8 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
     <main>
       <nav v-if="['map','worlds','compare'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
       <section v-if="screen === 'home'" class="home-view workspace-home">
-        <div class="workspace-hero">
-          <div>
-            <p class="eyebrow">Your personal understanding workspace</p>
-            <h1>How you function.<br><em>In your own context.</em></h1>
-            <p class="lede">Explore your experiences, how they vary, and possible explanations. No required questionnaire, fixed personality type, diagnosis or goal to improve yourself.</p>
-            <div class="hero-actions"><button class="primary large" @click="openObservation('moment')">Record a moment →</button><button class="secondary" @click="go('map')">Explore my profile</button></div>
-          </div>
-          <div class="workspace-overview">
-            <span class="section-kicker">Your saved observations</span>
-            <h2>{{ activeProfile?.name || 'Local profile' }}</h2>
-            <dl><div><dt>General questionnaire</dt><dd>{{ hasGeneralEvidence ? 'Reported' : 'Not fully answered' }}</dd></div><div><dt>Reported contexts</dt><dd>{{ measuredContexts.length }}</dd></div><div><dt>Momentary check-ins</dt><dd>{{ dynamicMoments.length }}</dd></div><div><dt>Recent experience entries</dt><dd>{{ facetSessions.length }}</dd></div><div><dt>Observation plans</dt><dd>{{ observationPlans.length }}</dd></div></dl>
-            <p><small>These are coverage counts, not a score, progress target or evidence of validity. You choose what to record.</small></p>
-          </div>
-        </div>
-        <div class="workspace-task-grid">
-          <article><span class="section-kicker">01 · Profile</span><h2>Explore your reported tendencies</h2><p>See the original general map, preferences and different settings. The legacy 0–100 codes are exploratory, not calibrated abilities.</p><button class="secondary" @click="go('map')">View profile →</button><button class="text-button" @click="startJourney">{{ hasGeneralEvidence ? 'Explore context questionnaires' : 'Optional guided questionnaire' }}</button></article>
-          <article><span class="section-kicker">02 · Observe</span><h2>Notice what happens</h2><p>Save a current moment or describe a recent experience. Keep perceived capacity, preference, effort, behavior and after-effects separate.</p><button class="secondary" @click="openObservation('facet')">Describe an experience →</button><button class="text-button" @click="openObservation('moment')">View momentary log</button></article>
-          <article><span class="section-kicker">03 · Understand</span><h2>Consider different explanations</h2><p>Inspect reported patterns, possible mechanisms and the observations behind them. Explore the functional model and how its candidate predictions perform on later records.</p><button class="secondary" @click="go('functional-model')">Explore the functional model →</button><button class="text-button" @click="go('patterns')">Reported patterns</button></article>
-          <article><span class="section-kicker">04 · Research</span><h2>Follow a question that matters to you</h2><p>Choose an unanswered question and optionally set up a naturalistic observation plan. Scientific method and instrument limitations remain inspectable.</p><button class="secondary" @click="openResearch('plans')">My research questions →</button><button class="text-button" @click="openResearch('evidence')">Instrument and evidence</button></article>
-        </div>
-        <div class="workspace-privacy"><p><b>Private, exploratory, and optional.</b> Your records stay in your browser unless you explicitly export them. No interpretation is a requirement to change your behavior.</p><button class="text-button" @click="go('method')">Privacy and methodology →</button></div>
+        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :storage-error="dashboardError" @preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
+        <p v-else>Loading local profile…</p>
       </section>
 
       <section v-else-if="screen === 'assessment'" class="assessment-view">
