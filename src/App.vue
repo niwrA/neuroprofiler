@@ -6,6 +6,7 @@ import { inspectQuestion, RESEARCH_QUESTIONS } from './domain/hypotheses.js' // 
 import { createResearchSession, migrateResearchSessions, addResearchSession, researchSummary } from './domain/personal-research.js' // PERSONAL_RESEARCH_V4
 import { auditPersonalData, evidenceOverview, validationReport, CONSTRUCT_REGISTRY } from './domain/validation.js' // SCIENTIFIC_VALIDATION_V5
 import { ITEM_DICTIONARY, STUDY_PROTOCOLS, verifyItemDictionary, createProtocolDraft } from './domain/research-protocol.js' // RESEARCH_PROTOCOL_V6
+import { ITEM_REVIEWS, REVIEW_METHOD, compareInstrumentSource, reviewSummary, createItemReviewReport } from './domain/item-review.js' // ITEM_CONTENT_REVIEW_V7
 import { contextIntakeFields, contextOffsets, contextQuestionEnds, contextQuestionStats, contextResponseOptions, contextScenes, contexts, defaults, groups, questions, stats } from './data'
 
 const screen = ref('home')
@@ -51,6 +52,15 @@ const validationEvidence = evidenceOverview()
 const validationConstructs = CONSTRUCT_REGISTRY.length
 const researchProtocolStudies = STUDY_PROTOCOLS
 const researchItemAudit = verifyItemDictionary(ITEM_DICTIONARY)
+const itemReviews = ITEM_REVIEWS
+const itemReviewMethod = REVIEW_METHOD
+const itemReviewSummary = reviewSummary()
+const itemArchiveComparison = compareInstrumentSource()
+const selectedReviewId = ref('focus')
+const selectedItemReview = computed(() => itemReviews.find(item => item.constructId === selectedReviewId.value) || itemReviews[0])
+function exportItemReview() {
+  downloadResearchJson(createItemReviewReport(), 'neuroprofiler-item-content-review-v7-DRAFT.json')
+}
 const contextHistory = computed(() => stats.map(stat => ({ stat, ...summarizeObservations(observations.value, { constructId: stat.id, contextId: contextAssessmentId.value }) })).filter(item => item.count > 1))
 function resetResearchDrafts() {
   Object.assign(contextStateDraft, emptyConditions())
@@ -1014,10 +1024,43 @@ watch(researchQuestionId, () => { Object.assign(researchDraft, emptyResearchDraf
           <div><span class="section-kicker">Measurement research · planning only</span><h2>How could these items be tested?</h2><p>Five proposed studies. None is preregistered, approved, executed or used to upgrade validity.</p></div>
           <div>
             <p><b>{{ researchProtocolStudies.length }} draft studies</b> · <b>{{ researchItemAudit.recorded }} item definitions</b> · {{ researchItemAudit.incompleteWording.length }} missing general item wordings or options.</p>
-            <p>General item wording and context templates are taken from the live instrument. A reviewed, frozen version is still required before research.</p>
+            <p>General item wording and context templates are taken from the live instrument. V7 archives the source definitions separately; a reviewed administration and scoring version is still required before participant research.</p>
             <ul><li v-for="study in researchProtocolStudies" :key="study.id"><b>{{ study.id }} · {{ study.title }}</b> — {{ study.objective }}</li></ul>
             <p><small>Draft protocols are planning aids, not ethics approval, preregistration or proof of reliability or validity.</small></p>
             <button class="secondary" @click="exportResearchProtocolDraft">Export draft research protocol (JSON)</button>
+          </div>
+        </section>
+
+        <section class="interpretation-method research-workspace" aria-label="Preliminary item content review">
+          <div>
+            <span class="section-kicker">Measurement research · source-based design review</span>
+            <h2>What does each question actually ask?</h2>
+            <p>Inspect the original item and possible alternative interpretations. The live questionnaire has not changed. This is a preliminary design critique, not an independent content-validity study or a judgment about a person.</p>
+            <p><b>{{ itemReviewSummary.count }} general items reviewed</b> · {{ itemReviewSummary.separateFacets }} flagged for separating facets · {{ itemReviewSummary.refineScope }} flagged for clarifying scope.</p>
+          </div>
+          <div>
+            <p><b>Source archive:</b> {{ itemArchiveComparison.archive.instrumentVersion }} · {{ itemArchiveComparison.matchesArchivedDefinitions ? 'Live data definitions match the archived version' : 'Definitions differ — review required' }}. This does not verify administration or scoring.</p>
+            <label for="item-review-select">Choose a general item</label>
+            <select id="item-review-select" v-model="selectedReviewId">
+              <option v-for="item in itemReviews" :key="item.constructId" :value="item.constructId">{{ stats.find(stat => stat.id === item.constructId)?.label || item.constructId }}</option>
+            </select>
+            <article v-if="selectedItemReview" class="research-alternative">
+              <p><b>Original question</b><br>{{ selectedItemReview.originalQuestion }}</p>
+              <details><summary>Original response options (ordinal codes)</summary>
+                <ol><li v-for="option in selectedItemReview.originalOptions" :key="option.value"><b>{{ option.label }} ({{ option.value }})</b> — {{ option.detail }}</li></ol>
+              </details>
+              <p><b>Scope in this scenario:</b> {{ selectedItemReview.observedScope }}</p>
+              <p><b>Possible design concern:</b> {{ selectedItemReview.designConcern }}</p>
+              <p><b>Proposed investigation:</b> {{ selectedItemReview.proposedInvestigation }}</p>
+              <p><b>Example cognitive-interview question:</b> {{ selectedItemReview.interviewProbe }}</p>
+              <p><small>Relevance, comprehensiveness and comprehensibility remain formally unevaluated.</small></p>
+            </article>
+            <details><summary>Cross-cutting limitations and review sources</summary>
+              <ul><li v-for="limitation in itemReviewMethod.commonLimitations" :key="limitation">{{ limitation }}</li></ul>
+              <ul><li v-for="source in itemReviewMethod.sources" :key="source.url"><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a> — {{ source.role }}</li></ul>
+            </details>
+            <p>The contextual templates are archived, but their individual instantiations and equivalence across settings still need separate investigation.</p>
+            <button class="secondary" @click="exportItemReview">Export preliminary item review (JSON)</button>
           </div>
         </section>
       </section>
