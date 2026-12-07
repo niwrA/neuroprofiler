@@ -449,6 +449,29 @@ try{
   const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));
   assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
+  const before=await current();
+  async function openForwardPlan(setting){
+   await primary('Understand').click();
+   await overview.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
+   await page.locator('#functional-relation').selectOption('pressure-stress');
+   await page.locator('#functional-context').selectOption(setting);
+   await region.getByRole('button',{name:/^Reverse temporal association/}).click();
+   await region.getByText('How to investigate further, if you want to',{exact:true}).click();
+   await region.getByRole('button',{name:'Set up a plan for the forward relationship'}).click();
+   const plan=page.getByRole('region',{name:'Personal observation plans'});
+   await visible(plan);
+   assert.equal(await plan.locator('#design-relation').inputValue(),'pressure-stress');
+   assert.equal(await plan.getByLabel('Setting',{exact:true}).inputValue(),setting==='all'?'':setting);
+   for(const name of ['Starting activity','Starting outcome category','Interval between check-ins'])assert.equal(await plan.getByLabel(name,{exact:true}).inputValue(),'');
+   assert.equal(await plan.getByRole('checkbox').isChecked(),false);
+   assert.equal(await plan.getByRole('button',{name:'Save observation plan'}).isEnabled(),false);
+   assert.ok(await plan.getByRole('heading',{name:'What would you like to understand?'}).evaluate(e=>e===document.activeElement));
+  }
+  await openForwardPlan('work');
+  await openForwardPlan('all');
+  await primary('Understand').click();await primary('Research').click();
+  assert.equal(await page.locator('#design-relation').inputValue(),'effort-energy');
+  assert.deepEqual((await current()).observationPlans,before.observationPlans);
  });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));

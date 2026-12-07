@@ -3,11 +3,16 @@ import { computed, reactive, ref, watch, onMounted, onUnmounted } from 'vue'
 import { CANDIDATE_RELATIONS, PAIR_POLICY } from '../domain/functional-model.js'
 import { ACTIVITY_OPTIONS, DYNAMIC_FIELDS } from '../domain/individual-dynamics.js'
 import { PLAN_INTERVALS } from '../domain/personal-research-design.js'
+import {contexts as allContexts} from '../data.js'
 import {downloadJson} from '../adapters/browser-export.js'
-const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},contexts:{type:Array,required:true},storageError:{type:String,default:''}})
+const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},contexts:{type:Array,required:true},initialScope:{type:Object,default:null},storageError:{type:String,default:''}})
 const emit=defineEmits(['save','stop','delete','observe'])
 const blank=()=>({relationId:'effort-energy',contextId:'',activity:'',baseline:'',intervalBand:'',durationDays:7,reason:'',consent:false})
-const draft=reactive(blank())
+const requestedRelation=CANDIDATE_RELATIONS.find(r=>r.id===props.initialScope?.relationId)
+const requestedSetting=allContexts.find(c=>c.id===props.initialScope?.contextId)
+const canUseSetting=props.contexts.some(c=>c.id===requestedSetting?.id)
+const draft=reactive({...blank(),...(requestedRelation?{relationId:requestedRelation.id}:{}),...(canUseSetting?{contextId:requestedSetting.id}:{})})
+const heading=ref(null)
 const error=ref('')
 const now=ref(new Date().toISOString())
 const options=computed(()=>{props.revision;return props.execute('research.design-options',{relationId:draft.relationId})})
@@ -18,7 +23,7 @@ const time=ts=>new Date(ts).toLocaleString()
 const reviews=computed(()=>{props.revision;now.value;return props.execute('research.review-plans')})
 function refresh(){now.value=new Date().toISOString()}
 let interval
-onMounted(()=>{interval=setInterval(refresh,60000)})
+onMounted(()=>{interval=setInterval(refresh,60000);if(requestedRelation)heading.value?.focus({preventScroll:true})})
 onUnmounted(()=>clearInterval(interval))
 watch(()=>draft.relationId,()=>{draft.baseline='';draft.consent=false})
 watch(()=>reviews.value.map(entry=>entry.plan.id),(next,previous)=>{
@@ -44,7 +49,9 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
  <section class="observation-design" aria-label="Personal observation plans">
    <div class="research-alternative">
      <span class="section-kicker">Choose a question</span>
-     <h2>What would you like to understand?</h2>
+     <h2 ref="heading" tabindex="-1">What would you like to understand?</h2>
+     <p v-if="requestedRelation">The forward relationship is selected. Review the scope and choose whether to save.</p>
+     <p v-if="requestedSetting&&!canUseSetting">{{ requestedSetting.label }} is not available in this profile. Choose another setting or update your profile settings.</p>
      <p>These are possible relationships, not established mechanisms. Choose a question for your own understanding, not to maximize a score. If you have no question, there is nothing you need to do here.</p>
      <label for="design-relation">Candidate relationship</label>
      <select id="design-relation" v-model="draft.relationId"><option v-for="r in CANDIDATE_RELATIONS" :key="r.id" :value="r.id">{{ r.title }}</option></select>
@@ -65,10 +72,10 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
      <h2>Set up an optional observation plan</h2>
      <p>Fix the scope before collecting new observations. Use existing momentary check-ins when naturally convenient. Do not intentionally increase stress, pressure, fatigue, unwanted stimulation or mental effort for this plan.</p>
      <div class="design-fields">
-       <label>Setting<select v-model="draft.contextId" required><option disabled value="">Choose setting</option><option v-for="c in contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></label>
-       <label>Starting activity<select v-model="draft.activity" required><option disabled value="">Choose activity</option><option v-for="a in ACTIVITY_OPTIONS.filter(a=>a!=='unknown')" :key="a">{{ a }}</option></select></label>
-       <label>Starting outcome category<select v-model="draft.baseline" required><option disabled value="">Choose category</option><option v-for="o in options.baselineOptions" :key="o.id" :value="o.id">{{ o.label }}</option></select></label>
-       <label>Interval between check-ins<select v-model="draft.intervalBand" required><option disabled value="">Choose time band</option><option v-for="b in PLAN_INTERVALS" :key="b">{{ b }}</option></select></label>
+       <div><label for="design-setting">Setting</label><select id="design-setting" v-model="draft.contextId" required><option disabled value="">Choose setting</option><option v-for="c in contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></div>
+       <div><label for="design-activity">Starting activity</label><select id="design-activity" v-model="draft.activity" required><option disabled value="">Choose activity</option><option v-for="a in ACTIVITY_OPTIONS.filter(a=>a!=='unknown')" :key="a">{{ a }}</option></select></div>
+       <div><label for="design-baseline">Starting outcome category</label><select id="design-baseline" v-model="draft.baseline" required><option disabled value="">Choose category</option><option v-for="o in options.baselineOptions" :key="o.id" :value="o.id">{{ o.label }}</option></select></div>
+       <div><label for="design-interval">Interval between check-ins</label><select id="design-interval" v-model="draft.intervalBand" required><option disabled value="">Choose time band</option><option v-for="b in PLAN_INTERVALS" :key="b">{{ b }}</option></select></div>
        <label>Observation window (days)<input v-model.number="draft.durationDays" type="number" min="1" max="28" required /></label>
      </div>
      <label>Why does this question interest you? (Optional)<textarea v-model="draft.reason" maxlength="500" rows="3"></textarea></label>

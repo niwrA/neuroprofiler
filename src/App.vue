@@ -112,6 +112,7 @@ function dashboardAction(action){
 const planError=ref('')
 const observeMode=ref('moment')
 const researchMode=ref('plans')
+const planScope=ref(null)
 function saveObservationPlan(input){
   planError.value=''
   try{
@@ -137,9 +138,10 @@ function openObservation(mode='moment'){
   observeMode.value=mode
   go('observe')
 }
-function openResearch(mode='plans'){
-  researchMode.value=mode
+function openResearch(mode='plans',scope=null){
   go('research')
+  researchMode.value=mode
+  planScope.value=mode==='plans'?scope:null
 }
 const dynamicActivities=computed(()=>momentDefinition.value?.activities??[])
 const contextStateDraft = reactive(emptyConditions())
@@ -156,6 +158,7 @@ function resetResearchDrafts() {
   planError.value=''
   observeMode.value='moment'
   researchMode.value='plans'
+  planScope.value=null
 }
 function splitConditions(draft) {
   return {
@@ -381,6 +384,7 @@ const initialFunctionalRelation=ref(''),initialFunctionalContext=ref('all')
 const overviewSelection=ref({contextId:'all',topicId:'focus'})
 function openFunctionalRelation(id,contextId='all'){go('functional-model');initialFunctionalRelation.value=id;initialFunctionalContext.value=contextId}
 function go(id) {
+  planScope.value=null
   initialFunctionalRelation.value='';initialFunctionalContext.value='all'
   if(['assessment','context-assessment'].includes(screen.value)&&id!==screen.value)discardAssessment()
   assessmentError.value=''
@@ -480,12 +484,12 @@ onMounted(()=>{
 
       <section v-else-if="screen === 'research'" class="workspace-view">
         <div class="page-intro"><p class="eyebrow">Research · optional personal inquiry</p><h1>Follow the questions<br><em>that matter to you.</em></h1><p>Choose what you want to understand. Collecting additional information is optional and is never a condition for using your profile.</p></div>
-        <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id">{{ page.label }}</button><button @click="go('method')">Methods and privacy</button></nav>
-        <ObservationDesign v-if="researchMode === 'plans'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :contexts="availableContexts" :storage-error="planError" @save="saveObservationPlan" @stop="endObservationPlan" @delete="deleteObservationPlan" @observe="openObservation('moment')" />
+        <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id;planScope=null">{{ page.label }}</button><button @click="go('method')">Methods and privacy</button></nav>
+        <ObservationDesign v-if="researchMode === 'plans'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :contexts="availableContexts" :initial-scope="planScope" :storage-error="planError" @save="saveObservationPlan" @stop="endObservationPlan" @delete="deleteObservationPlan" @observe="openObservation('moment')" />
         <EvidenceView v-else :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       </section>
 
-      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :initial-relation="initialFunctionalRelation" :initial-context="initialFunctionalContext" @back="go('functional-overview')" @explore="go('exploration')" @observe="openObservation('moment')" @plans="openResearch('plans')" />
+      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :initial-relation="initialFunctionalRelation" :initial-context="initialFunctionalContext" @back="go('functional-overview')" @explore="go('exploration')" @observe="openObservation('moment')" @plans="scope=>openResearch('plans',scope)" />
       <ProfileComparisonView v-else-if="screen==='compare'" :profile-list="profileList" :comparison-profiles="comparisonProfiles" :compare-profile-ids="compareProfileIds" @toggle="toggleComparedProfile" @create="openCreateProfile" @open="openComparedProfile" />
 
       <ContextMapView v-else-if="screen==='worlds'" :key="activeProfileId" :projection="legacyProjection" :active-profile="{completed:activeProfile.completed}" :context-setup-completed="contextSetupCompleted" :context-weights="contextWeights" :context-scores="contextScores" v-model:compare-context="compareContext" :last-completed-context-id="lastCompletedContextId" @navigate="go" @assess="beginAssessment" @assess-context="startContextAssessment" @checkin="openResearchCheckin" @weight="setContextWeight" />
