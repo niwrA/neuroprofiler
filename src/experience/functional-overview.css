@@ -1,0 +1,33 @@
+/* Functional evidence overview — presentation of scoped semantic evidence. */
+.functional-overview{display:grid;gap:1.2rem;max-width:1380px;margin:0 auto}
+.functional-overview-header{display:flex;align-items:flex-end;justify-content:space-between;gap:1.25rem}
+.functional-overview-header h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.08;letter-spacing:-.05em;margin:.4rem 0}
+.functional-overview-header p:not(.eyebrow){max-width:70ch;line-height:1.55}
+.functional-overview-header label{flex:0 0 min(240px,30%);font-weight:600}
+.functional-overview-header select{display:block;width:100%;margin-top:.4rem;padding:.7rem;border:1px solid var(--line);border-radius:var(--radius-control,10px);background:var(--card);color:var(--ink)}
+.overview-coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.8rem}
+.overview-coverage>.dashboard-widget{display:flex;flex-direction:column;align-items:flex-start;padding:1rem}
+.overview-coverage h2{font-size:.95rem;margin:0 0 .45rem}
+.overview-coverage strong{font-size:2rem;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
+.overview-coverage p{font-size:.84rem;margin:.5rem 0;flex:1}
+.overview-topic-layout{display:grid;grid-template-columns:minmax(220px,285px) minmax(0,1fr);gap:1rem;align-items:start}
+.overview-topic-list{position:sticky;top:88px;max-height:calc(100dvh - 106px);overflow:auto;overscroll-behavior:contain}
+.overview-topic-list h2{margin-top:0}
+.overview-topic{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;width:100%;min-height:44px;background:var(--card);color:var(--ink);border:1px solid transparent;text-align:left;border-radius:10px;padding:.65rem;margin:.15rem 0;cursor:pointer}
+.overview-topic small{color:var(--muted);font-size:.77rem;line-height:1.35}
+.overview-topic[aria-pressed=true]{background:var(--accent-soft,#e6f4f1);border-color:var(--green);box-shadow:inset 3px 0 var(--green)}
+.overview-topic-detail{display:grid;min-width:0;gap:1rem}
+.overview-topic-detail h2{font-size:1.7rem;margin:.3rem 0 1rem}
+.overview-topic-detail h3{margin:.5rem 0 .8rem;font-size:1.1rem}
+.functional-overview details{margin:.7rem 0;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.functional-overview summary{cursor:pointer;line-height:1.5;font-weight:600}
+.overview-responses{display:grid;gap:0;margin:.7rem 0}
+.overview-responses>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:.8rem;padding:.65rem 0;border-bottom:1px solid var(--line)}
+.overview-responses dt small{display:block;color:var(--muted);font-size:.8rem;margin:.3rem 0}
+.overview-responses dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.overview-responses dd[data-response-status=not_administered],.overview-responses dd[data-response-status=missing]{color:var(--muted);font-weight:400}
+.overview-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.overview-questions .research-alternative{margin:0;min-width:0}
+.app-shell[data-contrast=strong] .overview-topic[aria-pressed=true]{border:2px solid currentColor}
+@media(max-width:850px){.overview-topic-layout{grid-template-columns:1fr}.overview-topic-list{position:static;max-height:260px}.overview-questions{grid-template-columns:1fr}}
+@media(max-width:560px){.functional-overview-header{display:block}.functional-overview-header label{display:block;margin-top:1rem}.overview-responses>div{grid-template-columns:1fr;gap:.3rem}.overview-responses dd{text-align:left}.overview-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}

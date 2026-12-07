@@ -208,7 +208,7 @@ try{
  });
  await check('all major views open, summary export excludes notes',async()=>{
   await primary('Profile').click();await page.getByRole('button',{name:'Compare profiles',exact:true}).click();await visible(page.locator('.compare-profiles-view'));
-  await primary('Understand').click();await visible(page.locator('.patterns-view'));await page.getByRole('button',{name:'Open functional model'}).click();await visible(page.locator('.functional-model-page'));
+  await primary('Understand').click();await visible(page.getByRole('region',{name:'Functional overview'}));await page.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();await visible(page.locator('.functional-model-page'));
   await primary('Observe').click();await visible(page.getByRole('region',{name:'Individual dynamics pilot'}));
   await page.getByRole('button',{name:'Recent experience',exact:true}).click();await visible(page.getByRole('region',{name:'Multidimensional measurement pilot'}));
   await page.getByRole('button',{name:'Focused check-in',exact:true}).click();await visible(page.getByRole('region',{name:'Personal research log'}));
@@ -366,7 +366,7 @@ try{
   await region.getByRole('button',{name:'Save local inquiry'}).click();
   await visible(region.getByText('Functional inquiry saved locally.',{exact:true}));
   const saved=await current();assert.equal(saved.inquiryRecords.length,(before.inquiryRecords?.length||0)+1);assert.equal(saved.inquiryRecords.at(-1).responses.length,24);assert.deepEqual(saved.scores,before.scores);
-  await region.getByRole('button',{name:'Explore functional model'}).click();await visible(page.getByRole('heading',{name:'Relevant functional self-reports'}));
+  await region.getByRole('button',{name:'Explore functional model'}).click();await visible(page.getByRole('region',{name:'Functional overview'}));
  });
  await check('personal exploration preserves appraisal, intentions and condition reports independently',async()=>{
   await primary('Profile').click();await page.getByRole('button',{name:'Personal exploration',exact:true}).click();
@@ -395,6 +395,31 @@ try{
   await visible(region.getByText('Personal exploration deleted.',{exact:true}));
   assert.ok(await region.getByRole('heading',{name:'Saved explorations'}).evaluate(e=>e===document.activeElement));
   assert.equal((await current()).explorationRecords.length,before.explorationRecords?.length||0);
+ });
+ await check('functional overview preserves source distinctions, topic and setting navigation',async()=>{
+  await primary('Understand').click();
+  const region=page.getByRole('region',{name:'Functional overview'});
+  await visible(region.getByRole('heading',{name:'How you function'}));
+  await region.getByRole('button',{name:/^Remembering instructions/}).click();
+  await visible(region.getByRole('heading',{name:'Interactive recall task performance'}));
+  await visible(region.getByText('Exact sequences',{exact:true}).first());
+  await region.getByLabel('Setting',{exact:true}).selectOption('work');
+  await visible(region.getByText('Switch to All settings to inspect unassigned task attempts.',{exact:false}));
+  assert.equal(await region.getByText('Exact sequences',{exact:true}).count(),0);
+  await region.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
+  await visible(page.locator('.functional-model-page'));
+  assert.equal(await page.locator('#functional-context').inputValue(),'work');
+  await page.getByRole('button',{name:'Understand',exact:false}).filter({hasText:'← Understand'}).click();
+  await visible(region);
+  assert.equal(await region.getByLabel('Setting',{exact:true}).inputValue(),'work');
+  assert.equal(await region.getByRole('button',{name:/^Remembering instructions/}).getAttribute('aria-pressed'),'true');
+  await region.getByLabel('Setting',{exact:true}).selectOption('all');
+  await region.getByRole('button',{name:/^Attention/}).click();
+  await visible(region.getByText('Too variable for one answer',{exact:true}));
+  await page.setViewportSize({width:390,height:844});
+  const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));
+  assert.ok(size.s<=size.w+5,JSON.stringify(size));
+  await page.setViewportSize({width:1440,height:1000});
  });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));

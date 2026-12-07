@@ -5,10 +5,10 @@ import ExplorationReport from './ExplorationReport.vue'
 import { contexts } from '../data.js'
 import { CANDIDATE_RELATIONS,MODEL_LAYERS,PAIR_POLICY } from '../domain/functional-model.js'
 import {downloadJson} from '../adapters/browser-export.js'
-const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},initialRelation:{type:String,default:''}})
+const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},initialRelation:{type:String,default:''},initialContext:{type:String,default:'all'}})
 const emit=defineEmits(['back','explore'])
 const relationId=ref(CANDIDATE_RELATIONS.some(r=>r.id===props.initialRelation)?props.initialRelation:CANDIDATE_RELATIONS[0].id)
-const contextId=ref('all')
+const contextId=ref(contexts.some(c=>c.id===props.initialContext)?props.initialContext:'all')
 const exploration=computed(()=>{props.revision;return props.execute('exploration.evidence',{relationId:relationId.value,contextId:contextId.value})})
 const inquiry=computed(()=>{props.revision;return props.execute('inquiry.evidence',{relationId:relationId.value,contextId:contextId.value})})
 const evaluation=computed(()=>{props.revision;return props.execute('model.evaluate',{relationId:relationId.value,contextId:contextId.value})})

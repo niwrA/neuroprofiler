@@ -10,6 +10,7 @@ import { readDashboard } from './application/workspace-capabilities.js'
 import { defaultDashboardPreferences } from './experience/dashboard-composition.js'
 import { contexts, groups } from './data.js'
 import PatternView from './components/PatternView.vue'
+import FunctionalOverview from './components/FunctionalOverview.vue'
 import EvidenceView from './components/EvidenceView.vue'
 import WearablePreviewView from './components/WearablePreviewView.vue'
 import AboutView from './components/AboutView.vue'
@@ -98,7 +99,7 @@ function dashboardAction(action){
     case 'observe.moment':openObservation('moment');break
     case 'observe.facet':openObservation('facet');break
     case 'observe.linked':openObservation('linked');break
-    case 'understand.model':go('functional-model');break
+    case 'understand.model':go('functional-overview');break
     case 'understand.patterns':go('patterns');break
     case 'research.plans':openResearch('plans');break
     case 'research.evidence':openResearch('evidence');break
@@ -184,7 +185,7 @@ const navItems = [
   { id:'home', label:'Overview', screens:['home'] },
   { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment','interactive','inquiry','exploration'] },
   { id:'observe', label:'Observe', screens:['observe','rhythms'] },
-  { id:'patterns', label:'Understand', screens:['patterns','functional-model'] },
+  { id:'functional-overview', label:'Understand', screens:['functional-overview','patterns','functional-model'] },
   { id:'research', label:'Research', screens:['research','method','about'] },
 ]
 const profilePages=[{id:'inquiry',label:'Functional inquiry'},{id:'exploration',label:'Personal exploration'},{id:'map',label:'Original map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'}]
@@ -318,6 +319,7 @@ function resetWorkspacePresentation(){
  visualContext.value='self'
  compareContext.value=momentDefinition.value?.contexts.find(c=>c.id!=='self')?.id||'self'
  lastCompletedContextId.value=''
+ overviewSelection.value={contextId:'all',topicId:'focus'}
  if(['assessment','context-assessment','context-setup'].includes(screen.value))screen.value='home'
 }
 function profileOperation(id,input){
@@ -375,10 +377,11 @@ function deleteActiveProfile(){
 }
 function toggleComparedProfile(id){profileOperation('profiles.compare',{id})}
 
-const initialFunctionalRelation=ref('')
-function openFunctionalRelation(id){go('functional-model');initialFunctionalRelation.value=id}
+const initialFunctionalRelation=ref(''),initialFunctionalContext=ref('all')
+const overviewSelection=ref({contextId:'all',topicId:'focus'})
+function openFunctionalRelation(id,contextId='all'){go('functional-model');initialFunctionalRelation.value=id;initialFunctionalContext.value=contextId}
 function go(id) {
-  initialFunctionalRelation.value=''
+  initialFunctionalRelation.value='';initialFunctionalContext.value='all'
   if(['assessment','context-assessment'].includes(screen.value)&&id!==screen.value)discardAssessment()
   assessmentError.value=''
   screen.value = id
@@ -458,11 +461,12 @@ onMounted(()=>{
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="go(screen==='assessment'?'home':'worlds')" @conditions="updateAssessmentConditions" />
       <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" />
 
-      <FunctionalInquiryView v-else-if="screen==='inquiry'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="go('functional-model')" @explore="go('exploration')" />
+      <FunctionalInquiryView v-else-if="screen==='inquiry'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="go('functional-overview')" @explore="go('exploration')" />
       <PersonalExplorationView v-else-if="screen==='exploration'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="openFunctionalRelation" />
       <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       <ProfileMapView v-else-if="screen==='map'" :key="activeProfileId" :projection="legacyProjection" v-model:visual-context="visualContext" @navigate="go" @assess="beginAssessment" @export="exportProfile" @detail="openStat" />
 
+      <FunctionalOverview v-else-if="screen==='functional-overview'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" v-model:selection="overviewSelection" @relation="openFunctionalRelation" @navigate="go" @action="dashboardAction" />
       <PatternView v-else-if="screen==='patterns'" :key="activeProfileId" :projection="legacyProjection" :completed="activeProfile.completed" :questions="researchQuestions" :inspection="researchInspection" v-model:question-id="researchQuestionId" @navigate="go" @assess="startJourney" @assess-context="startContextAssessment" @research="openResearch" />
 
       <section v-else-if="screen === 'observe'" class="workspace-view">
@@ -481,7 +485,7 @@ onMounted(()=>{
         <EvidenceView v-else :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       </section>
 
-      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :initial-relation="initialFunctionalRelation" @back="go('patterns')" @explore="go('exploration')" />
+      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :initial-relation="initialFunctionalRelation" :initial-context="initialFunctionalContext" @back="go('functional-overview')" @explore="go('exploration')" />
       <ProfileComparisonView v-else-if="screen==='compare'" :profile-list="profileList" :comparison-profiles="comparisonProfiles" :compare-profile-ids="compareProfileIds" @toggle="toggleComparedProfile" @create="openCreateProfile" @open="openComparedProfile" />
 
       <ContextMapView v-else-if="screen==='worlds'" :key="activeProfileId" :projection="legacyProjection" :active-profile="{completed:activeProfile.completed}" :context-setup-completed="contextSetupCompleted" :context-weights="contextWeights" :context-scores="contextScores" v-model:compare-context="compareContext" :last-completed-context-id="lastCompletedContextId" @navigate="go" @assess="beginAssessment" @assess-context="startContextAssessment" @checkin="openResearchCheckin" @weight="setContextWeight" />
