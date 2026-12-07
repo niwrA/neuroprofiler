@@ -1,4 +1,5 @@
 /** Exploratory forward and backward serial digit recall. No normative scoring or clinical inference. */
+import {isPreTaskLink} from './pre-task-context.js';
 export const RECALL_VERSION='1.0.0';
 export const RECALL_LENGTHS=Object.freeze([2,3,3,4,4,5,5]);
 export const DIGITS=Object.freeze(['1','2','3','4','5','6','7','8','9']);
@@ -32,6 +33,7 @@ export function summarizeRecall(trials){
 }
 export function isRecallRecord(r){
  const variant=RECALL_VARIANTS.find(v=>v.id===r?.variantId);
+ if(r&&Object.hasOwn(r,'preTaskLink')&&!isPreTaskLink(r.preTaskLink))return false;
  if(!r||!variant||typeof r.id!=='string'||!r.id||r.instrumentId!==variant.instrumentId||r.version!==RECALL_VERSION||!RECALL_VARIANTS.some(v=>v.id===r.variantId)||!Number.isFinite(Date.parse(r.startedAt))||!Number.isFinite(Date.parse(r.recordedAt))||Date.parse(r.recordedAt)<Date.parse(r.startedAt)||r.consent!==true||!EFFORT_OPTIONS.includes(r.effort)||!Array.isArray(r.trials)||r.trials.length!==RECALL_LENGTHS.length||!r.administration||typeof r.administration.renderer!=='string'||!['keyboard','touch','mouse','mixed','other','not_reported'].includes(r.administration.responseMethod))return false;
  if(RECALL_VARIANTS.find(v=>v.id===r.variantId).modality==='auditory'&&(typeof r.administration.voice!=='string'||!r.administration.voice||typeof r.administration.language!=='string'||!r.administration.language))return false;
  return everyEntry(r.trials,(t,i)=>{try{const score=scoreRecallTrial(t.sequence,t.response,variant.responseOrder);return t.practice===(i===0)&&score.length===RECALL_LENGTHS[i]&&t.length===score.length&&t.positionMatches===score.positionMatches&&t.exact===score.exact;}catch{return false;}});

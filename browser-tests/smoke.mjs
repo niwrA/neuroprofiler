@@ -473,6 +473,62 @@ try{
   assert.equal(await page.locator('#design-relation').inputValue(),'effort-energy');
   assert.deepEqual((await current()).observationPlans,before.observationPlans);
  });
+ await check('physiology records hunger and irritability independently and offers illustrative sleep dynamics',async()=>{
+  await primary('Observe').click();await page.getByRole('button',{name:'Physiology',exact:true}).click();
+  const region=page.getByRole('region',{name:'Physiological regulation'});
+  await visible(region.getByRole('heading',{name:'Body, brain and experience'}));
+  await region.getByLabel('Hunger',{exact:true}).selectOption('level_4');
+  await region.getByLabel('Irritability',{exact:true}).selectOption('level_3');
+  await region.getByLabel('Estimated time asleep during previous 24 hours (minutes)',{exact:true}).fill('420');
+  await region.getByRole('button',{name:'Save physiological observation'}).click();
+  await visible(region.getByText('Physiological observation saved locally.',{exact:true}));
+  const saved=(await current()).physiologyRecords.at(-1);assert.equal(saved.reports.hunger,'level_4');assert.equal(saved.reports.irritability,'level_3');assert.equal(saved.timing.sleepMinutes24h,420);assert.equal(saved.glucose,null);
+  await visible(region.getByText('1 of 1 observations contain both ordinal reports.',{exact:true}));
+  const path=region.locator('.sleep-pressure-plot path').last(),before=await path.getAttribute('d');
+  await region.getByRole('slider',{name:/Illustrative wake duration/}).fill('12');
+  assert.notEqual(await path.getAttribute('d'),before);
+  await primary('Understand').click();await visible(page.getByRole('heading',{name:'Physiological observations'}));
+ });
+ await check('voluntary endocrine observations preserve reported stage, date and independent symptoms',async()=>{
+  await primary('Observe').click();await page.getByRole('button',{name:'Hormonal context',exact:true}).click();
+  const region=page.getByRole('region',{name:'Hormonal and lifespan context'});
+  await visible(region.getByRole('heading',{name:'Hormones and changing baselines'}));
+  await region.getByLabel('Observed local calendar date',{exact:true}).fill('2026-10-10');
+  await region.getByLabel('Bleeding observation',{exact:true}).selectOption('onset');
+  await region.getByRole('button',{name:'Save hormonal context'}).click();await visible(region.getByText('Hormonal context saved locally.',{exact:true}));
+  await region.getByLabel('Observed local calendar date',{exact:true}).fill('2026-11-12');
+  await region.getByLabel('Reported reproductive context',{exact:true}).selectOption('perimenopause');
+  await region.getByLabel('Source of description',{exact:true}).selectOption('self_report');
+  await region.getByLabel('Bleeding observation',{exact:true}).selectOption('onset');
+  await region.getByLabel('Disrupted sleep on the preceding night',{exact:true}).selectOption('moderate');
+  await region.getByRole('button',{name:'Save hormonal context'}).click();await visible(region.getByText('Hormonal context saved locally.',{exact:true}));
+  const saved=(await current()).endocrineRecords;
+  assert.equal(saved.length,2);assert.equal(saved[0].stage,null);assert.deepEqual(saved[1].stage,{id:'perimenopause',source:'self_report'});assert.equal(saved[1].symptoms.sleepDisruption,'moderate');
+  await region.getByText('Calendar gaps between reported onset dates',{exact:true}).click();await visible(region.getByText('2026-10-10 → 2026-11-12 · 33 days',{exact:true}));
+  await primary('Understand').click();await visible(page.getByRole('heading',{name:'Hormonal and lifespan context'}));
+ });
+ await check('cognitive process view preserves explicitly linked pre-task observations and historical attempts',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  const recall=page.getByRole('region',{name:'Interactive recall pilot'});
+  await recall.getByText('Optional pre-task physiological context',{exact:true}).click();
+  await recall.getByRole('checkbox',{name:'Link existing observations'}).check();
+  const source=(await current()).physiologyRecords.at(-1);
+  await recall.getByLabel('Earlier physiological observation',{exact:true}).selectOption(source.id);
+  await recall.getByRole('button',{name:'Start practice'}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await recall.getByRole('button',{name:'Next digit',exact:true}).click()}
+   for(const digit of digits)await recall.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await recall.getByRole('button',{name:'Submit sequence'}).click();
+   if(await recall.getByRole('button',{name:'Continue',exact:true}).isVisible())await recall.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await recall.getByRole('button',{name:'Save local result'}).click();await visible(recall.getByText('Recall pilot saved locally.',{exact:true}));
+  assert.equal((await current()).recallRecords.at(-1).preTaskLink.physiologyId,source.id);
+  await recall.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
+  const region=page.getByRole('region',{name:'Cognitive processes and performance'});await visible(region.getByRole('heading',{name:'Repeated performance'}));
+  await visible(region.getByText('No explicit pre-task link. No physiological condition inferred.',{exact:true}).first());
+  await visible(region.getByText(/Linked physiological report/).first());
+  await region.getByRole('button',{name:/^Pattern recognition/}).click();await visible(region.getByText('No implemented direct task for this process yet.',{exact:false}));
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

@@ -7,6 +7,8 @@ import {loadObservationPlans} from '../domain/personal-research-design.js';
 import {loadRecallRecords} from '../domain/sequence-recall.js';
 import {loadInquiryRecords} from '../domain/functional-inquiry.js';
 import {loadExplorationRecords} from '../domain/personal-context-exploration.js';
+import {loadPhysiologyRecords} from '../domain/physiological-regulation.js';
+import {loadEndocrineRecords} from '../domain/endocrine-lifespan.js';
 /** Pure profile collection transitions. Storage-first adapter publishes only after write. */
 import {defaults,stats,contexts,contextIntakeFields} from '../data.js';
 import {defaultDashboardPreferences,normalizeDashboardPreferences} from './presentation-preferences.js';
@@ -15,7 +17,7 @@ export const DEFAULT_CONTEXT_INTAKE=Object.freeze({workType:'knowledge',workSett
 const copy=x=>JSON.parse(JSON.stringify(x));
 export function newLocalProfile({id,name,now,reset=false}){
  if(typeof id!=='string'||!id||typeof name!=='string'||!name.trim()||!Number.isFinite(Date.parse(now)))throw TypeError('Invalid profile identity');
- return {id,name:name.trim(),scores:reset?{...defaults}:Object.fromEntries(stats.map(s=>[s.id,50])),answers:{},observations:[],contextSessions:[],assessmentAdministrations:[],researchSessions:[],facetSessions:[],dynamicMoments:[],observationPlans:[],recallRecords:[],inquiryRecords:[],explorationRecords:[],dashboardPreferences:defaultDashboardPreferences(),interactionPreferences:defaultInteractionPreferences(),contextIntake:{},contextAnswers:{},contextScores:{},contextWeights:{},contextSetupCompleted:false,completed:false,createdAt:now,updatedAt:now};
+ return {id,name:name.trim(),scores:reset?{...defaults}:Object.fromEntries(stats.map(s=>[s.id,50])),answers:{},observations:[],contextSessions:[],assessmentAdministrations:[],researchSessions:[],facetSessions:[],dynamicMoments:[],observationPlans:[],recallRecords:[],inquiryRecords:[],explorationRecords:[],physiologyRecords:[],endocrineRecords:[],dashboardPreferences:defaultDashboardPreferences(),interactionPreferences:defaultInteractionPreferences(),contextIntake:{},contextAnswers:{},contextScores:{},contextWeights:{},contextSetupCompleted:false,completed:false,createdAt:now,updatedAt:now};
 }
 export function normalizeCollection(data){
  if(!data||!Array.isArray(data.profiles)||!data.profiles.length)throw Error('Invalid profile collection');
@@ -77,5 +79,5 @@ export function initializeProfiles(repository,{now,newId,name}){
 
 export function hydrateProfileView(target){
  const saved=copy(target);
- return {scores:Object.fromEntries(stats.map(s=>[s.id,saved.scores?.[s.id]??50])),answers:saved.answers||{},contextIntake:{...DEFAULT_CONTEXT_INTAKE,...saved.contextIntake},contextAnswers:saved.contextAnswers||{},contextScores:saved.contextScores||{},contextWeights:saved.contextWeights||{},contextSetupCompleted:Boolean(saved.contextSetupCompleted),observations:migrateLegacyObservations(saved),contextSessions:migrateContextSessions(saved),assessmentAdministrations:Array.isArray(saved.assessmentAdministrations)?saved.assessmentAdministrations:[],researchSessions:migrateResearchSessions(saved),facetSessions:loadFacetSessions(saved),dynamicMoments:loadMoments(saved),observationPlans:loadObservationPlans(saved),recallRecords:loadRecallRecords(saved),inquiryRecords:loadInquiryRecords(saved),explorationRecords:loadExplorationRecords(saved),dashboardPreferences:normalizeDashboardPreferences(saved.dashboardPreferences),interactionPreferences:normalizeInteractionPreferences(saved.interactionPreferences)};
+ return {scores:Object.fromEntries(stats.map(s=>[s.id,saved.scores?.[s.id]??50])),answers:saved.answers||{},contextIntake:{...DEFAULT_CONTEXT_INTAKE,...saved.contextIntake},contextAnswers:saved.contextAnswers||{},contextScores:saved.contextScores||{},contextWeights:saved.contextWeights||{},contextSetupCompleted:Boolean(saved.contextSetupCompleted),observations:migrateLegacyObservations(saved),contextSessions:migrateContextSessions(saved),assessmentAdministrations:Array.isArray(saved.assessmentAdministrations)?saved.assessmentAdministrations:[],researchSessions:migrateResearchSessions(saved),facetSessions:loadFacetSessions(saved),dynamicMoments:loadMoments(saved),observationPlans:loadObservationPlans(saved),recallRecords:loadRecallRecords(saved),inquiryRecords:loadInquiryRecords(saved),explorationRecords:loadExplorationRecords(saved),physiologyRecords:loadPhysiologyRecords(saved),endocrineRecords:loadEndocrineRecords(saved),dashboardPreferences:normalizeDashboardPreferences(saved.dashboardPreferences),interactionPreferences:normalizeInteractionPreferences(saved.interactionPreferences)};
 }

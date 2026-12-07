@@ -8,6 +8,10 @@ import {summarizeObservations} from '../domain/context-model.js';
 import {evaluateRelation,functionalModelDefinition} from '../domain/functional-model.js';
 import {buildFunctionalOverview} from '../domain/functional-overview.js';
 import {competingExplanationDefinition,inspectCompetingExplanations} from '../domain/competing-explanations.js';
+import {physiologyDefinition} from '../domain/physiological-regulation.js';
+import {endocrineDefinition} from '../domain/endocrine-lifespan.js';
+import {cognitiveDefinition,cognitivePerformance} from '../domain/cognitive-processes.js';
+import {preTaskOptions} from '../domain/pre-task-context.js';
 import {evaluatePersonalModels,personalLearningDefinition} from '../domain/personal-model-learning.js';
 import {designOptions,reviewObservationPlan,observationDesignDefinition} from '../domain/personal-research-design.js';
 import {createProtocolDraft,ITEM_DICTIONARY,STUDY_PROTOCOLS,verifyItemDictionary} from '../domain/research-protocol.js';
@@ -34,6 +38,9 @@ export const ANALYSIS_QUERIES=Object.freeze([
  query('research.summary','Focused observation summary',['questionId','factor']),
  query('research.design-options','Observed comparison coverage',['relationId']),
  query('research.review-plans','Review saved plans'),
+ query('cognition.catalog','Describe cognitive processes and available protocols'),
+ query('cognition.performance','Inspect protocol-specific cognitive performance',['processId']),
+ query('cognition.pre-task-options','List recent observations available for explicit linking'),
  query('model.overview','Read functional evidence overview',['contextId','topicId']),
  query('model.explanations','Inspect competing explanations',['relationId','contextId']),
  query('model.evaluate','Evaluate candidate relationship',['relationId','contextId']),
@@ -45,7 +52,7 @@ export const ANALYSIS_QUERIES=Object.freeze([
  query('export.raw','Prepare sensitive raw records',['confirmed'],['confirmed'],true),
 ]);
 const clone=v=>JSON.parse(JSON.stringify(v));
-const definitions={explanations:competingExplanationDefinition,moment:dynamicsInstrumentDraft,facet:facetInstrumentDraft,functional:functionalModelDefinition,learning:personalLearningDefinition,design:observationDesignDefinition,protocol:createProtocolDraft,itemReview:createItemReviewReport};
+const definitions={cognition:cognitiveDefinition,endocrine:endocrineDefinition,physiology:physiologyDefinition,explanations:competingExplanationDefinition,moment:dynamicsInstrumentDraft,facet:facetInstrumentDraft,functional:functionalModelDefinition,learning:personalLearningDefinition,design:observationDesignDefinition,protocol:createProtocolDraft,itemReview:createItemReviewReport};
 export function executeAnalysisQuery({state,capabilityId,input,clock}){
  const c=ANALYSIS_QUERIES.find(q=>q.id===capabilityId);if(!c)throw RangeError('Unknown analysis query');
  validateContractInput(c,input);
@@ -53,6 +60,9 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
  const p=state.assessmentProfile, moments=state.moments||[], focused=state.focused||[], experiences=state.experiences||[], plans=state.plans||[];
  const sourceMoments=Array.isArray(state.rawProfile?.dynamicMoments)?state.rawProfile.dynamicMoments:moments;
  switch(capabilityId){
+  case 'cognition.catalog':return cognitiveDefinition();
+  case 'cognition.performance':return cognitivePerformance(state,input);
+  case 'cognition.pre-task-options':return preTaskOptions(state,clock());
   case 'model.overview':return buildFunctionalOverview(state,input);
   case 'research.catalog':return {questions:RESEARCH_QUESTIONS};
   case 'evidence.catalog':return {validationEvidence:evidenceOverview(),validationConstructs:CONSTRUCT_REGISTRY.length,researchProtocolStudies:STUDY_PROTOCOLS,researchItemAudit:verifyItemDictionary(ITEM_DICTIONARY),itemReviews:ITEM_REVIEWS,itemReviewMethod:REVIEW_METHOD,itemReviewSummary:reviewSummary(),itemArchiveComparison:compareInstrumentSource()};
@@ -78,7 +88,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
    if(!Object.hasOwn(definitions,input.definitionId))throw RangeError('Unknown definition');
    return definitions[input.definitionId]();
   }
-  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans,recallRecords:raw.recallRecords??state.recallRecords??[],inquiryRecords:raw.inquiryRecords??state.inquiryRecords??[],explorationRecords:raw.explorationRecords??state.explorationRecords??[]});}
+  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans,recallRecords:raw.recallRecords??state.recallRecords??[],inquiryRecords:raw.inquiryRecords??state.inquiryRecords??[],explorationRecords:raw.explorationRecords??state.explorationRecords??[],physiologyRecords:raw.physiologyRecords??state.physiologyRecords??[],endocrineRecords:raw.endocrineRecords??state.endocrineRecords??[]});}
   case 'export.summary':{
    const v=legacyProfileProjection(p);
    return {$schema:'https://example.org/neuroprofile/schema/0.1/profile.json',schemaVersion:'0.1.0',createdDate:clock().slice(0,10),locale:'en',displayName:p.name||null,

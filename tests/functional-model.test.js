@@ -6,7 +6,7 @@ const timestamp=(minutes)=>new Date(Date.UTC(2026,11,6,0,minutes)).toISOString()
 const m=(id,minutes,answers={energy:'level_3',effort:'level_2'},extra={})=>createMoment({sessionId:id,recordedAt:timestamp(minutes),contextId:'work',activity:'thinking',answers,consent:true,...extra});
 const pair=(n,exposure,after,extra={})=>[m('s'+n,n*240,{energy:'level_3',effort:exposure},extra),m('e'+n,n*240+30,{energy:after},extra)];
 test('all candidate relations are explicit, competing and untested',()=>{
- assert.equal(MODEL_LAYERS.length,7);assert.equal(CANDIDATE_RELATIONS.length,4);
+ assert.equal(MODEL_LAYERS.length,9);assert.ok(MODEL_LAYERS.some(l=>l.id==='physiology'));assert.ok(MODEL_LAYERS.some(l=>l.id==='learning'));assert.equal(CANDIDATE_RELATIONS.length,4);
  for(const r of CANDIDATE_RELATIONS){assert.notEqual(r.exposure,r.outcome);assert.equal(r.status,'untested');assert.ok(r.alternatives.length>=3);assert.ok(r.alternatives.some(a=>a.includes('Null alternative')));}
 });
 test('pairs are chronological, disjoint, and selected independently of responses',()=>{

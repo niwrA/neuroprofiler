@@ -5,16 +5,16 @@
 import {createWorkspaceCapabilities} from '../application/workspace-capabilities.js';
 import {initializeProfiles,hydrateProfileView,availableContextsFor,normalizeCollection} from '../application/profile-lifecycle.js';
 const clone=value=>JSON.parse(JSON.stringify(value));
-const patchKeys=new Set(['scores','answers','observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','inquiryRecords','explorationRecords','dashboardPreferences','interactionPreferences','contextIntake','contextAnswers','contextScores','contextWeights','contextSetupCompleted','completed']);
-const appendablePilotCollections=new Set(['recallRecords','inquiryRecords','explorationRecords']);
-const collections=['observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','inquiryRecords','explorationRecords'];
+const patchKeys=new Set(['scores','answers','observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords','dashboardPreferences','interactionPreferences','contextIntake','contextAnswers','contextScores','contextWeights','contextSetupCompleted','completed']);
+const appendablePilotCollections=new Set(['recallRecords','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords']);
+const collections=['observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords'];
 export function createLocalWorkspace({repository,initialName,newProfileId,clock=()=>new Date().toISOString()}){
  if(typeof newProfileId!=='function'||typeof clock!=='function'||!repository)throw TypeError('Workspace ports required');
  let collection=initializeProfiles(repository,{now:clock(),newId:newProfileId(),name:initialName});
  let revision=0,scopeRevision=0,warning='';
  let raw=collection.profiles.find(p=>p.id===collection.activeProfileId),view=hydrateProfileView(raw);
  function readActive(){
-  return {profileId:raw.id,availableContexts:availableContextsFor(view.contextIntake),moments:view.dynamicMoments,experiences:view.facetSessions,focused:view.researchSessions,plans:view.observationPlans,recallRecords:view.recallRecords,inquiryRecords:view.inquiryRecords,explorationRecords:view.explorationRecords,assessmentProfile:{id:raw.id,name:raw.name,contextIntake:view.contextIntake,scores:view.scores,observations:view.observations,contextAnswers:view.contextAnswers,contextScores:view.contextScores,contextSessions:view.contextSessions,assessmentAdministrations:view.assessmentAdministrations,contextWeights:view.contextWeights,contextSetupCompleted:view.contextSetupCompleted},rawProfile:raw};
+  return {profileId:raw.id,availableContexts:availableContextsFor(view.contextIntake),moments:view.dynamicMoments,experiences:view.facetSessions,focused:view.researchSessions,plans:view.observationPlans,recallRecords:view.recallRecords,inquiryRecords:view.inquiryRecords,explorationRecords:view.explorationRecords,physiologyRecords:view.physiologyRecords,endocrineRecords:view.endocrineRecords,assessmentProfile:{id:raw.id,name:raw.name,contextIntake:view.contextIntake,scores:view.scores,observations:view.observations,contextAnswers:view.contextAnswers,contextScores:view.contextScores,contextSessions:view.contextSessions,assessmentAdministrations:view.assessmentAdministrations,contextWeights:view.contextWeights,contextSetupCompleted:view.contextSetupCompleted},rawProfile:raw};
  }
  function commitCollection(next,{type}={}){
   const prepared=normalizeCollection(next);
@@ -30,13 +30,16 @@ export function createLocalWorkspace({repository,initialName,newProfileId,clock=
    try{repository.removeLegacy()}catch{warning='The current collection was reset, but the older legacy storage key could not be removed.'}
   }
  }
- function commitPatch(profileId,patch,{appendOnlyMoments=false}={}){
+ function commitPatch(profileId,patch,{appendOnlyMoments=false,deleteObservationId=null}={}){
   if(profileId!==raw.id)throw Error('Active profile changed');
   if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).some(k=>!patchKeys.has(k)))throw Error('Unsupported profile patch');
   for(const key of collections){
    if(!Object.hasOwn(patch,key)||raw[key]===undefined)continue;
    if((appendablePilotCollections.has(key)||(appendOnlyMoments&&key==='dynamicMoments'))&&Array.isArray(raw[key])&&Array.isArray(patch[key])&&
     patch[key].length===raw[key].length+1&&JSON.stringify(patch[key].slice(0,-1))===JSON.stringify(raw[key]))continue;
+   if(deleteObservationId!==null&&['physiologyRecords','endocrineRecords'].includes(key)&&
+    Array.isArray(raw[key])&&Array.isArray(patch[key])&&view[key].some(r=>r.id===deleteObservationId)&&
+    JSON.stringify(patch[key])===JSON.stringify(raw[key].filter(r=>r?.id!==deleteObservationId)))continue;
    if(!Array.isArray(raw[key])||raw[key].length!==view[key].length)throw Error('This collection contains excluded or duplicate records. Export the raw records before resolving the storage issue; no records were overwritten.');
   }
   const clean=clone(patch);

@@ -3,13 +3,14 @@
  */
 import {recallCatalog,RECALL_VARIANTS,RECALL_VERSION,DIGITS,EFFORT_OPTIONS,generateRecallSequences,scoreRecallTrial,summarizeRecall,isRecallRecord,loadRecallRecords} from '../domain/sequence-recall.js';
 import {validateContractInput} from './record-commands.js';
+import {validatePreTaskLink} from '../domain/pre-task-context.js';
 const str={type:'string'},obj={type:'object'},confirm={const:true};
-const contract=(id,label,properties={},kind='command')=>({id,version:'1.0.0',kind,label,description:label,input:{type:'object',additionalProperties:false,properties,required:Object.keys(properties)},output:{type:'object',description:'Recall protocol, administration state, or saved result'},interaction:{sideEffects:kind==='command',requiresConfirmation:Object.values(properties).some(p=>p.const===true)},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:true},errors:['invalid_input','session_not_found','scope_changed','storage_failed']});
+const contract=(id,label,properties={},kind='command',required=Object.keys(properties))=>({id,version:'1.0.0',kind,label,description:label,input:{type:'object',additionalProperties:false,properties,required},output:{type:'object',description:'Recall protocol, administration state, or saved result'},interaction:{sideEffects:kind==='command',requiresConfirmation:Object.values(properties).some(p=>p.const===true)},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:true},errors:['invalid_input','session_not_found','scope_changed','storage_failed']});
 export const RECALL_OPERATIONS=Object.freeze([
  contract('recall.catalog','Describe exploratory recall protocols',{},'query'),
  contract('recall.current','Read current recall session',{},'query'),
  contract('recall.history','Read saved recall summaries',{},'query'),
- contract('recall.start','Start voluntary recall pilot',{variantId:str,administration:obj,confirmed:confirm}),
+ contract('recall.start','Start voluntary recall pilot',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj},'command',['variantId','administration','confirmed']),
  contract('recall.advance','Acknowledge current digit presentation',{sessionId:str,token:str}),
  contract('recall.submit','Submit recalled sequence',{sessionId:str,token:str,response:{type:'array'}}),
  contract('recall.next','Start next recall trial',{sessionId:str,token:str}),
@@ -53,7 +54,8 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
    if(Object.keys(a).some(k=>!['renderer','responseMethod','voice','language'].includes(k))||typeof a.renderer!=='string'||!a.renderer||a.renderer.length>100||!['keyboard','touch','mouse','mixed','other','not_reported'].includes(a.responseMethod))throw TypeError('Invalid administration');
    if(variant.modality==='auditory'&&(typeof a.voice!=='string'||!a.voice||a.voice.length>250||typeof a.language!=='string'||!a.language||a.language.length>40))throw TypeError('Choose an available speech voice');
    if(variant.modality==='visual'&&('voice' in a||'language' in a))throw TypeError('Visual protocol does not accept a speech voice');
-   session={id:newId(),profileId:state.profileId,variantId:variant.id,administration:clone(a),startedAt:clock(),sequences:generateRecallSequences(random),trial:0,index:0,phase:'present',trials:[]};
+   const startedAt=clock(),preTaskLink=Object.hasOwn(input,'preTaskLink')?validatePreTaskLink(state,input.preTaskLink,startedAt):null;
+   session={id:newId(),profileId:state.profileId,variantId:variant.id,administration:clone(a),startedAt,...(preTaskLink?{preTaskLink}:{}),sequences:generateRecallSequences(random),trial:0,index:0,phase:'present',trials:[]};
    return view();
   }
   if(!session||session.id!==input.sessionId)throw Error('Recall session not found');
@@ -76,7 +78,7 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
    case 'recall.cancel':session=null;return {cancelled:true};
    case 'recall.finish':{
     if(s.phase!=='complete'||!EFFORT_OPTIONS.includes(input.effort))throw Error('Complete the task and choose a valid effort response');
-    const record={id:s.id,instrumentId:RECALL_VARIANTS.find(v=>v.id===s.variantId).instrumentId,version:RECALL_VERSION,variantId:s.variantId,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),trials:s.trials,effort:input.effort,consent:true};
+    const record={id:s.id,instrumentId:RECALL_VARIANTS.find(v=>v.id===s.variantId).instrumentId,version:RECALL_VERSION,variantId:s.variantId,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),...(s.preTaskLink?{preTaskLink:s.preTaskLink}:{}),trials:s.trials,effort:input.effort,consent:true};
     const raw=rawRecords();
     if(!isRecallRecord(record)||raw.some(r=>r?.id===record.id))throw Error('Invalid or duplicate recall record');
     commit(state.profileId,{recallRecords:[...raw,record]});
