@@ -24,7 +24,7 @@ const topicSummary=t=>[
  <section class="workspace-view functional-overview" aria-label="Functional overview">
   <header class="functional-overview-header">
    <div><p class="eyebrow">Individual functional model · evidence workspace</p><h1>How you function</h1><p>Explore what you have reported, what you have observed and what you might want to understand. These records are not a personality type or a fitted brain model.</p></div>
-   <label for="overview-setting">Setting<select id="overview-setting" v-model="contextId"><option v-for="id in data.contextIds" :key="id" :value="id">{{ setting(id) }}</option></select></label>
+   <div class="overview-setting"><label for="overview-setting" id="overview-setting-label">Setting</label><select id="overview-setting" aria-labelledby="overview-setting-label" v-model="contextId"><option v-for="id in data.contextIds" :key="id" :value="id">{{ setting(id) }}</option></select></div>
   </header>
   <div class="overview-coverage" aria-label="Recorded evidence sources">
    <div class="dashboard-widget"><h2>Functional inquiries</h2><strong>{{ data.coverage.inquiries }}</strong><p>{{ data.coverage.inquirySettings }} settings with a saved inquiry</p><button class="widget-action" @click="emit('navigate','inquiry')">Open inquiries →</button></div>
@@ -37,7 +37,7 @@ const topicSummary=t=>[
   <div class="overview-topic-layout">
    <aside class="dashboard-widget overview-topic-list">
     <h2>Functional topics</h2><p>Select a topic to inspect its evidence.</p>
-    <div class="overview-mobile-topic"><label for="overview-topic-mobile">Select functional topic</label><select id="overview-topic-mobile" v-model="topicId"><option v-for="t in data.topics" :key="t.id" :value="t.id">{{ t.label }} — {{ topicSummary(t) }}</option></select></div>
+    <div class="overview-mobile-topic"><label id="overview-topic-mobile-label" for="overview-topic-mobile">Select functional topic</label><select id="overview-topic-mobile" aria-labelledby="overview-topic-mobile-label" v-model="topicId"><option v-for="t in data.topics" :key="t.id" :value="t.id">{{ t.label }} — {{ topicSummary(t) }}</option></select></div>
     <div class="overview-desktop-topics" role="group" aria-label="Select functional topic">
      <button v-for="t in data.topics" :key="t.id" type="button" class="overview-topic" :aria-pressed="t.id===topicId" @click="topicId=t.id"><b>{{ t.label }}</b><small>{{ topicSummary(t) }}</small></button>
     </div>

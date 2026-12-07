@@ -3,7 +3,7 @@
 .functional-overview-header{display:flex;align-items:flex-end;justify-content:space-between;gap:1.25rem}
 .functional-overview-header h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.08;letter-spacing:-.05em;margin:.4rem 0}
 .functional-overview-header p:not(.eyebrow){max-width:70ch;line-height:1.55}
-.functional-overview-header label{flex:0 0 min(240px,30%);font-weight:600}
+.functional-overview-header .overview-setting{flex:0 0 min(240px,30%);font-weight:600}
 .functional-overview-header select{display:block;width:100%;margin-top:.4rem;padding:.7rem;border:1px solid var(--line);border-radius:var(--radius-control,10px);background:var(--card);color:var(--ink)}
 .overview-coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.8rem}
 .overview-coverage>.dashboard-widget{display:flex;flex-direction:column;align-items:flex-start;padding:1rem}
@@ -30,6 +30,6 @@
 .overview-questions .research-alternative{margin:0;min-width:0}
 .app-shell[data-contrast=strong] .overview-topic[aria-pressed=true]{border:2px solid currentColor}
 @media(max-width:850px){.overview-topic-layout{grid-template-columns:1fr}.overview-topic-list{position:static;max-height:260px}.overview-questions{grid-template-columns:1fr}}
-@media(max-width:560px){.functional-overview-header{display:block}.functional-overview-header label{display:block;margin-top:1rem}.overview-responses>div{grid-template-columns:1fr;gap:.3rem}.overview-responses dd{text-align:left}.overview-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.functional-overview-header{display:block}.functional-overview-header .overview-setting{display:block;margin-top:1rem}.overview-responses>div{grid-template-columns:1fr;gap:.3rem}.overview-responses dd{text-align:left}.overview-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .overview-mobile-topic{display:none}.overview-mobile-topic select{display:block;width:100%;margin-top:.5rem;padding:.7rem;border:1px solid var(--line);border-radius:var(--radius-control,10px);background:var(--card);color:var(--ink)}@media(max-width:850px){.overview-mobile-topic{display:block}.overview-desktop-topics{display:none}.overview-topic-list{max-height:none;overflow:visible}}
