@@ -7,6 +7,7 @@ import {auditPersonalData,validationReport,evidenceOverview,CONSTRUCT_REGISTRY} 
 import {summarizeObservations} from '../domain/context-model.js';
 import {evaluateRelation,functionalModelDefinition} from '../domain/functional-model.js';
 import {buildFunctionalOverview} from '../domain/functional-overview.js';
+import {competingExplanationDefinition,inspectCompetingExplanations} from '../domain/competing-explanations.js';
 import {evaluatePersonalModels,personalLearningDefinition} from '../domain/personal-model-learning.js';
 import {designOptions,reviewObservationPlan,observationDesignDefinition} from '../domain/personal-research-design.js';
 import {createProtocolDraft,ITEM_DICTIONARY,STUDY_PROTOCOLS,verifyItemDictionary} from '../domain/research-protocol.js';
@@ -34,6 +35,7 @@ export const ANALYSIS_QUERIES=Object.freeze([
  query('research.design-options','Observed comparison coverage',['relationId']),
  query('research.review-plans','Review saved plans'),
  query('model.overview','Read functional evidence overview',['contextId','topicId']),
+ query('model.explanations','Inspect competing explanations',['relationId','contextId']),
  query('model.evaluate','Evaluate candidate relationship',['relationId','contextId']),
  query('model.learn','Compare personal prediction models',['relationId','contextId']),
  query('evidence.audit','Audit observation provenance'),
@@ -43,7 +45,7 @@ export const ANALYSIS_QUERIES=Object.freeze([
  query('export.raw','Prepare sensitive raw records',['confirmed'],['confirmed'],true),
 ]);
 const clone=v=>JSON.parse(JSON.stringify(v));
-const definitions={moment:dynamicsInstrumentDraft,facet:facetInstrumentDraft,functional:functionalModelDefinition,learning:personalLearningDefinition,design:observationDesignDefinition,protocol:createProtocolDraft,itemReview:createItemReviewReport};
+const definitions={explanations:competingExplanationDefinition,moment:dynamicsInstrumentDraft,facet:facetInstrumentDraft,functional:functionalModelDefinition,learning:personalLearningDefinition,design:observationDesignDefinition,protocol:createProtocolDraft,itemReview:createItemReviewReport};
 export function executeAnalysisQuery({state,capabilityId,input,clock}){
  const c=ANALYSIS_QUERIES.find(q=>q.id===capabilityId);if(!c)throw RangeError('Unknown analysis query');
  validateContractInput(c,input);
@@ -66,6 +68,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
   case 'research.summary':return researchSummary(focused,input);
   case 'research.design-options':return designOptions(sourceMoments,input.relationId);
   case 'research.review-plans':return plans.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(plan=>{try{return {plan:clone(plan),result:reviewObservationPlan(plan,sourceMoments,{now:clock()}),error:''}}catch(e){return {plan:clone(plan),result:null,error:e.message}}});
+  case 'model.explanations':return inspectCompetingExplanations(sourceMoments,input);
   case 'model.evaluate':return evaluateRelation(sourceMoments,input);
   case 'model.learn':return evaluatePersonalModels(sourceMoments,input);
   case 'evidence.audit':return auditPersonalData({observations:p.observations,researchSessions:focused});

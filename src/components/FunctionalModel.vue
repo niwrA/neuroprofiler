@@ -2,13 +2,14 @@
 import { computed,onMounted,ref } from 'vue'
 import PersonalModelLearning from './PersonalModelLearning.vue'
 import ExplorationReport from './ExplorationReport.vue'
+import CompetingExplanations from './CompetingExplanations.vue'
 import { contexts } from '../data.js'
 import { CANDIDATE_RELATIONS,MODEL_LAYERS,PAIR_POLICY } from '../domain/functional-model.js'
 import {downloadJson} from '../adapters/browser-export.js'
 const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},initialRelation:{type:String,default:''},initialContext:{type:String,default:'all'}})
 const pageHeading=ref(null)
 onMounted(()=>pageHeading.value?.focus({preventScroll:true}))
-const emit=defineEmits(['back','explore'])
+const emit=defineEmits(['back','explore','observe','plans'])
 const relationId=ref(CANDIDATE_RELATIONS.some(r=>r.id===props.initialRelation)?props.initialRelation:CANDIDATE_RELATIONS[0].id)
 const contextId=ref(contexts.some(c=>c.id===props.initialContext)?props.initialContext:'all')
 const exploration=computed(()=>{props.revision;return props.execute('exploration.evidence',{relationId:relationId.value,contextId:contextId.value})})
@@ -22,11 +23,11 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
   <section class="functional-model-page">
     <button class="back-link" @click="emit('back')">← Understand</button>
     <div class="page-intro"><p class="eyebrow">Individual functional model · exploratory</p><h1 ref="pageHeading" tabindex="-1">Understand your <em>changing experience.</em></h1><p>This model brings together different kinds of information without assigning you a type or deciding what you should change.</p></div>
-    <div class="functional-grid">
+    <details class="research-alternative"><summary>Model structure and evidence layers</summary><div class="functional-grid">
       <article v-for="layer in MODEL_LAYERS" :key="layer.id" class="research-alternative">
         <h3>{{ layer.label }}</h3><p>{{ layer.role }}</p><small>Source: {{ layer.source }}</small>
       </article>
-    </div>
+    </div></details>
     <details class="research-alternative">
       <summary>Conceptual state model — not fitted</summary>
       <p class="functional-equation">x(t+Δ) = Fθ(x(t), c(t), a(t), h(t)) + ε</p>
@@ -43,6 +44,7 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
       <h3>Other explanations to consider</h3>
       <ul><li v-for="alternative in evaluation.relation.alternatives" :key="alternative">{{ alternative }}</li></ul>
     </section>
+    <CompetingExplanations :execute="execute" :revision="revision" :relation-id="relationId" :context-id="contextId" @observe="emit('observe')" @plans="emit('plans',$event)" />
     <section class="research-alternative">
       <h2>Relevant functional self-reports</h2>
       <p>These are retrospective reports selected for topic relevance, not evidence that the candidate mechanism or relationship is present. The newest inquiry in each setting is shown separately.</p>

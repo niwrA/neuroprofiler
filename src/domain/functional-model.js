@@ -103,9 +103,16 @@ export function constructEpisodes(moments){
 export function evaluateRelation(moments,{relationId='effort-energy',contextId='all'}={}){
   const relation=CANDIDATE_RELATIONS.find(r=>r.id===relationId);
   if(!relation)throw RangeError('Unknown candidate relation');
+  return evaluateTemporalContrast(moments,{relation,contextId});
+}
+/** Shared descriptive pairing/stratification implementation. Only approved
+ * protocol definitions from domain/application code are supplied by callers. */
+export function evaluateTemporalContrast(moments,{relation,contextId='all',moderatorField=null}={}){
+  if(!relation||!field(relation.exposure)||!field(relation.outcome)||relation.exposure===relation.outcome||!['lower','same','higher'].includes(relation.expected))throw RangeError('Invalid temporal contrast definition');
+  if(moderatorField!==null&&(!field(moderatorField)||[relation.exposure,relation.outcome].includes(moderatorField)))throw RangeError('Invalid additional starting field');
   if(contextId!=='all'&&!CONTEXT_IDS.includes(contextId))throw RangeError('Unknown context');
   const {episodes,quality,excluded:episodeExcluded}=constructEpisodes(moments);
-  const excluded={outsideFilter:0,missingResponse:0,middleExposure:0,unknownActivity:0};
+  const excluded={outsideFilter:0,missingResponse:0,middleExposure:0,unknownActivity:0,...(moderatorField?{missingModerator:0}:{})};
   const strata=new Map(),observations=[];
   for(const episode of episodes){
     const {start:a,end:b,intervalBand,elapsedMinutes}=episode;
@@ -117,11 +124,14 @@ export function evaluateRelation(moments,{relationId='effort-energy',contextId='
     if(!group){excluded.middleExposure++;continue;}
     if(a.activity==='unknown'){excluded.unknownActivity++;continue;}
     const direction=y1>y0?'higher':y1<y0?'lower':'same';
-    const key=JSON.stringify([a.contextId,a.activity,before.responseId,intervalBand]);
-    if(!strata.has(key))strata.set(key,{id:key,contextId:a.contextId,initialActivity:a.activity,baselineOutcome:before.responseId,baselineLabel:label(relation.outcome,before.responseId),intervalBand,low:countDirections(),high:countDirections()});
+    const moderator=moderatorField?response(a,moderatorField):null;
+    if(moderatorField&&ordinal(moderator)===null){excluded.missingModerator++;continue;}
+    const additional=moderatorField?{moderatorField,moderatorResponseId:moderator.responseId,moderatorLabel:label(moderatorField,moderator.responseId)}:{};
+    const key=JSON.stringify([a.contextId,a.activity,before.responseId,intervalBand,...(moderatorField?[moderatorField,moderator.responseId]:[])]);
+    if(!strata.has(key))strata.set(key,{id:key,contextId:a.contextId,initialActivity:a.activity,baselineOutcome:before.responseId,baselineLabel:label(relation.outcome,before.responseId),intervalBand,...additional,low:countDirections(),high:countDirections()});
     const bucket=strata.get(key)[group];
     bucket[direction]++;bucket.total++;
-    observations.push({startId:a.id,endId:b.id,startAt:a.recordedAt,endAt:b.recordedAt,elapsedMinutes,contextId:a.contextId,initialActivity:a.activity,endActivity:b.activity,group,exposureLabel:label(relation.exposure,exp.responseId),beforeLabel:label(relation.outcome,before.responseId),afterLabel:label(relation.outcome,after.responseId),direction,stratumId:key});
+    observations.push({startId:a.id,endId:b.id,startAt:a.recordedAt,endAt:b.recordedAt,elapsedMinutes,contextId:a.contextId,initialActivity:a.activity,endActivity:b.activity,group,exposureLabel:label(relation.exposure,exp.responseId),beforeLabel:label(relation.outcome,before.responseId),afterLabel:label(relation.outcome,after.responseId),direction,stratumId:key,...additional});
   }
   const comparisons=[...strata.values()].map(s=>{
     const minimum=PAIR_POLICY.minimumPerExposureForDisplay;

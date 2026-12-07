@@ -425,6 +425,54 @@ try{
   assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
  });
+ await check('competing explanations show conceptual alternatives and preserve selected context',async()=>{
+  await primary('Understand').click();const overview=page.getByRole('region',{name:'Functional overview'});
+  await overview.getByRole('combobox',{name:'Setting',exact:true}).selectOption('self');
+  await overview.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
+  const region=page.getByRole('region',{name:'Competing explanations'});
+  await visible(region.getByRole('heading',{name:'Competing explanations'}));
+  await visible(region.getByRole('heading',{name:'Forward temporal association'}));
+  await region.getByRole('button',{name:/^Reverse temporal association/}).click();
+  await visible(region.getByRole('heading',{name:'Reverse temporal association'}));
+  await visible(region.getByText('Higher starting usable energy may precede a decrease in reported mental effort more frequently than lower starting energy.',{exact:true}));
+  await region.getByRole('button',{name:/^Shared conditions or context dependence/}).click();
+  await visible(region.getByRole('heading',{name:'Shared conditions or context dependence'}));
+  await visible(region.locator('.hypothesis-shared').getByText('Fatigue',{exact:true}));
+  await region.getByRole('button',{name:/^No reproducible association/}).click();
+  await visible(region.getByText('No separate null test has been fitted.',{exact:false}));
+  assert.equal(await page.locator('#functional-context').inputValue(),'self');
+  await page.locator('#functional-relation').selectOption('sensory-fatigue');
+  await visible(region.getByRole('heading',{name:'Forward temporal association'}));
+  await region.getByRole('button',{name:/^Reverse temporal association/}).click();
+  await visible(region.getByText('Higher starting fatigue may precede an increase in reported sensory load.',{exact:true}));
+  await page.setViewportSize({width:390,height:844});
+  const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));
+  assert.ok(size.s<=size.w+5,JSON.stringify(size));
+  await page.setViewportSize({width:1440,height:1000});
+  const before=await current();
+  async function openForwardPlan(setting){
+   await primary('Understand').click();
+   await overview.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
+   await page.locator('#functional-relation').selectOption('pressure-stress');
+   await page.locator('#functional-context').selectOption(setting);
+   await region.getByRole('button',{name:/^Reverse temporal association/}).click();
+   await region.getByText('How to investigate further, if you want to',{exact:true}).click();
+   await region.getByRole('button',{name:'Set up a plan for the forward relationship'}).click();
+   const plan=page.getByRole('region',{name:'Personal observation plans'});
+   await visible(plan);
+   assert.equal(await plan.locator('#design-relation').inputValue(),'pressure-stress');
+   assert.equal(await plan.getByLabel('Setting',{exact:true}).inputValue(),setting==='all'?'':setting);
+   for(const name of ['Starting activity','Starting outcome category','Interval between check-ins'])assert.equal(await plan.getByLabel(name,{exact:true}).inputValue(),'');
+   assert.equal(await plan.getByRole('checkbox').isChecked(),false);
+   assert.equal(await plan.getByRole('button',{name:'Save observation plan'}).isEnabled(),false);
+   assert.ok(await plan.getByRole('heading',{name:'What would you like to understand?'}).evaluate(e=>e===document.activeElement));
+  }
+  await openForwardPlan('work');
+  await openForwardPlan('all');
+  await primary('Understand').click();await primary('Research').click();
+  assert.equal(await page.locator('#design-relation').inputValue(),'effort-energy');
+  assert.deepEqual((await current()).observationPlans,before.observationPlans);
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
