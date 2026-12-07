@@ -51,3 +51,17 @@ test('overview whitelists appraisal and recall administration fields rather than
  const d=buildFunctionalOverview({explorationRecords:[appraisal],recallRecords:[record]},{topicId:'memory',contextId:'all'});
  assert.equal(d.selected.appraisals.length,1);assert.equal(d.selected.taskProtocols[0].count,1);assert.ok(!JSON.stringify(d).includes('private-extra'));
 });
+
+test('interrupted-task evidence is inspectable without a candidate relationship',()=>{
+ const contrast={id:'switching-cues.v1',a:'often',b:'sometimes'};
+ const makeAppraisal=(id,recordedAt,contextId='work')=>createExploration({contextId,topicId:'switching',appraisal:'mixed',goal:'understand',contrast,consent:true,id,recordedAt});
+ const earlier=makeAppraisal('base','2026-12-06T09:00:00+00:00');
+ const first=makeAppraisal('a',later),last=makeAppraisal('z','2026-12-06T11:00:00+01:00');
+ const state={inquiryRecords:[makeInquiry('int','work',at)],explorationRecords:[earlier,first,last,makeAppraisal('home',later,'home')]};
+ const d=buildFunctionalOverview(state,{topicId:'switching',contextId:'work'});
+ assert.equal(d.selected.inquiry[0].items[0].responseId,'often');
+ assert.deepEqual(d.selected.appraisals.map(r=>r.id),['z','a','base']);
+ assert.deepEqual(d.selected.appraisals[0].relatedQuestions,[]);
+ assert.deepEqual(d.selected.appraisals[0].comparison.conditions.map(c=>c.responseId),['often','sometimes']);
+ assert.equal(d.selected.appraisals[0].causalClaim,false);
+});

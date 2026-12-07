@@ -7,7 +7,8 @@ import {RECALL_VARIANTS,loadRecallRecords,summarizeRecall} from './sequence-reca
 import {recordedResponseLabel} from './pilot-response.js';
 import {CANDIDATE_RELATIONS,evaluateRelation} from './functional-model.js';
 export const OVERVIEW_VERSION='functional-overview.1';
-const recent=rows=>rows.slice().sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt)||a.id.localeCompare(b.id));
+// Stable timestamp sort. By default, later appends win equal timestamps.
+const recent=(rows,{newestFirst=false}={})=>(newestFirst?rows.slice():rows.slice().reverse()).sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt));
 // Whitelist the public read model even when a historical record contains unknown fields.
 const appraisalView=r=>({id:r.id,topicId:r.topicId,topicLabel:r.topicLabel,contextId:r.contextId,version:r.version,recordedAt:r.recordedAt,appraisal:r.appraisal,appraisalLabel:r.appraisalLabel,goal:r.goal,goalLabel:r.goalLabel,comparison:r.comparison,relatedQuestions:r.relatedQuestions,evidence:r.evidence,causalClaim:false});
 const administrationView=a=>({renderer:a.renderer,responseMethod:a.responseMethod,...(typeof a.voice==='string'?{voice:a.voice}:{}),...(typeof a.language==='string'?{language:a.language}:{})});
@@ -26,7 +27,8 @@ export function buildFunctionalOverview(state,{contextId='all',topicId='focus'}=
  const recall=loadRecallRecords({recallRecords:state.recallRecords});
  const rawMoments=Array.isArray(state.rawProfile?.dynamicMoments)?state.rawProfile.dynamicMoments:state.moments||[];
  const topicRows=TOPICS.map(t=>{const items=inquiry.groups.flatMap(g=>g.items.filter(i=>i.topicId===t.id));return {id:t.id,label:t.label,inquirySettings:inquiry.groups.length,...counts(items),appraisals:explorations.filter(r=>r.topicId===t.id).length,occasions:facets.filter(r=>r.constructId===t.id).length,unassignedTaskAttempts:t.id==='memory'?recall.length:0}});
- const topicAppraisals=recent(explorations.filter(r=>r.topicId===topicId));
+ // explorationEvidence returns reverse append order.
+ const topicAppraisals=recent(explorations.filter(r=>r.topicId===topicId),{newestFirst:true});
  const topicFacets=recent(facets.filter(r=>r.constructId===topicId));
  const selected={
   id:topicId,label:topic.label,

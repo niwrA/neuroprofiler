@@ -409,15 +409,17 @@ try{
   await region.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
   await visible(page.locator('.functional-model-page'));
   assert.equal(await page.locator('#functional-context').inputValue(),'work');
+  assert.ok(await page.locator('.functional-model-page h1').evaluate(e=>e===document.activeElement));
   await page.getByRole('button',{name:'Understand',exact:false}).filter({hasText:'← Understand'}).click();
   await visible(region);
+  assert.ok(await region.getByRole('heading',{name:'How you function'}).evaluate(e=>e===document.activeElement));
   assert.equal(await region.getByLabel('Setting',{exact:true}).inputValue(),'work');
   assert.equal(await region.getByRole('button',{name:/^Remembering instructions/}).getAttribute('aria-pressed'),'true');
   await region.getByLabel('Setting',{exact:true}).selectOption('all');
   await region.getByRole('button',{name:/^Attention/}).click();
   await visible(region.getByText('Too variable for one answer',{exact:true}));
   await page.setViewportSize({width:390,height:844});
-  await region.getByLabel('Select functional topic',{exact:true}).selectOption('memory');
+  await region.getByRole('combobox',{name:'Select functional topic',exact:true}).selectOption('memory');
   await visible(region.getByRole('heading',{name:'Interactive recall task performance'}));
   const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));
   assert.ok(size.s<=size.w+5,JSON.stringify(size));

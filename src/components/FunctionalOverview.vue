@@ -1,8 +1,10 @@
 <script setup>
-import {computed} from 'vue'
+import {computed,onMounted,ref} from 'vue'
 import {contexts} from '../data.js'
 import ExplorationReport from './ExplorationReport.vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number,selection:{type:Object,required:true}})
+const pageHeading=ref(null)
+onMounted(()=>pageHeading.value?.focus({preventScroll:true}))
 const emit=defineEmits(['update:selection','relation','navigate','action'])
 const contextId=computed({get:()=>props.selection.contextId,set:v=>emit('update:selection',{...props.selection,contextId:v})})
 const topicId=computed({get:()=>props.selection.topicId,set:v=>emit('update:selection',{...props.selection,topicId:v})})
@@ -23,7 +25,7 @@ const topicSummary=t=>[
 <template>
  <section class="workspace-view functional-overview" aria-label="Functional overview">
   <header class="functional-overview-header">
-   <div><p class="eyebrow">Individual functional model · evidence workspace</p><h1>How you function</h1><p>Explore what you have reported, what you have observed and what you might want to understand. These records are not a personality type or a fitted brain model.</p></div>
+   <div><p class="eyebrow">Individual functional model · evidence workspace</p><h1 ref="pageHeading" tabindex="-1">How you function</h1><p>Explore what you have reported, what you have observed and what you might want to understand. These records are not a personality type or a fitted brain model.</p></div>
    <div class="overview-setting"><label for="overview-setting" id="overview-setting-label">Setting</label><select id="overview-setting" aria-labelledby="overview-setting-label" v-model="contextId"><option v-for="id in data.contextIds" :key="id" :value="id">{{ setting(id) }}</option></select></div>
   </header>
   <div class="overview-coverage" aria-label="Recorded evidence sources">
@@ -58,7 +60,7 @@ const topicSummary=t=>[
     <section class="dashboard-widget">
      <h3>Personal evaluations and conditions</h3>
      <p v-if="!selected.appraisalCount">No evaluation recorded for this topic and setting. No desire for change is inferred.</p>
-     <ExplorationReport v-for="entry in selected.appraisals" :key="entry.id" :entry="entry" :setting-label="setting(entry.contextId)" />
+     <ExplorationReport v-for="entry in selected.appraisals" :key="entry.id" :entry="entry" :setting-label="setting(entry.contextId)" show-version />
      <p v-if="selected.appraisalCount>selected.appraisals.length" class="widget-meta">Showing the four newest of {{ selected.appraisalCount }} reports.</p>
      <button class="secondary" @click="emit('navigate','exploration')">Open personal exploration</button>
     </section>
