@@ -12,20 +12,19 @@ export const PHYSIOLOGY_OPERATIONS=Object.freeze([
 export function executePhysiology({state,capabilityId,input,commit,clock,newId=newAssessmentId}){
  validateContractInput(PHYSIOLOGY_OPERATIONS.find(c=>c.id===capabilityId),input);
  if(!state?.profileId)throw Error('No active profile');
- const records=loadPhysiologyRecords({physiologyRecords:state.physiologyRecords});
+ const raw=state.rawProfile&&Object.hasOwn(state.rawProfile,'physiologyRecords')?state.rawProfile.physiologyRecords:state.physiologyRecords??[];
  switch(capabilityId){
   case 'physiology.catalog':return {...physiologyDefinition(),contexts:state.availableContexts||[]};
-  case 'physiology.history':return physiologyHistory(records,input);
+  case 'physiology.history':return physiologyHistory(raw,input);
   case 'physiology.simulate-sleep':return simulateSleepPressure(input);
   case 'physiology.record':{
    if(!state.availableContexts?.some(c=>c.id===input.contextId))throw Error('Choose an available setting');
    const r=createPhysiologyRecord({...input,id:newId(),recordedAt:clock()});
-   if(records.some(x=>x.id===r.id))throw Error('Duplicate observation ID');
-   const raw=state.rawProfile?.physiologyRecords??records;
    if(!Array.isArray(raw))throw Error('Invalid stored records');
+   if(raw.some(x=>x?.id===r.id))throw Error('Duplicate observation ID');
    commit(state.profileId,{physiologyRecords:[...raw,r]});return {id:r.id};
   }
-  case 'physiology.delete':if(!records.some(r=>r.id===input.id))throw Error('Record not found');commit(state.profileId,{physiologyRecords:records.filter(r=>r.id!==input.id)});return {id:input.id};
+  case 'physiology.delete':if(!loadPhysiologyRecords({physiologyRecords:raw}).some(r=>r.id===input.id))throw Error('Record not found');commit(state.profileId,{physiologyRecords:raw.filter(r=>r?.id!==input.id)},{deleteObservationId:input.id});return {id:input.id};
   default:throw Error('Unknown physiological operation');
  }
 }

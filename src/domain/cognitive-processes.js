@@ -56,6 +56,10 @@ export function cognitivePerformance(state,{processId}={}){
   const g=groups.get(k);
   g.attempts.push({id:r.id,startedAt:r.startedAt,recordedAt:r.recordedAt,recordedAttemptOrder:g.attempts.length+1,effort:r.effort,summary:summarizeRecall(r.trials),preTask:resolvePreTaskLink(state,r.preTaskLink,r.startedAt)});
  }
- const protocols=[...groups.values()].map(g=>({...g,attemptCount:g.attempts.length,linkedCount:g.attempts.filter(a=>a.preTask.status==='explicit_pre_task_link').length,observedExactRange:range(g.attempts.map(a=>a.summary.exactTrials)),observedPositionRange:range(g.attempts.map(a=>a.summary.positionMatches)),conditionGroups:conditionGroups(g.attempts)}));
+ const protocols=[...groups.values()].map(g=>{
+  const starts=new Map();for(const a of g.attempts){const t=Date.parse(a.startedAt);starts.set(t,(starts.get(t)||0)+1);}
+  for(const a of g.attempts)if(starts.get(Date.parse(a.startedAt))>1)a.recordedAttemptOrder=null;
+  return {...g,attemptCount:g.attempts.length,linkedCount:g.attempts.filter(a=>a.preTask.status==='explicit_pre_task_link').length,observedExactRange:range(g.attempts.map(a=>a.summary.exactTrials)),observedPositionRange:range(g.attempts.map(a=>a.summary.positionMatches)),conditionGroups:conditionGroups(g.attempts)};
+ });
  return {version:COGNITION_VERSION,process,attemptCount:rows.length,protocols,status:'descriptive_protocol_specific_performance',causalClaim:false,limitations:definition.limitations};
 }

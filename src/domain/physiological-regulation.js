@@ -1,6 +1,7 @@
 /** Physiological regulation: population-level mechanisms, observed reports and
  * mathematical demonstrations are distinct. No individual biomarkers inferred. */
 import {CONTEXT_IDS} from './facet-measurement.js';
+import {inspectObservationHistory} from './observation-history.js';
 export const PHYSIOLOGY_VERSION='physiological-regulation.1';
 const ref=(id,title,url)=>({id,title,url});
 export const REFERENCES=Object.freeze([
@@ -42,14 +43,16 @@ export function createPhysiologyRecord({id,contextId,recordedAt,reports={},timin
  return {id,version:PHYSIOLOGY_VERSION,contextId,recordedAt,reports:{...reports},timing:{...timing},glucose:glucose===null?null:{...glucose},consent:true};
 }
 export function isPhysiologyRecord(r){try{if(r?.version!==PHYSIOLOGY_VERSION)return false;createPhysiologyRecord(r);return true}catch{return false}}
-export function loadPhysiologyRecords(profile){const seen=new Set();return Array.isArray(profile?.physiologyRecords)?profile.physiologyRecords.filter(r=>isPhysiologyRecord(r)&&!seen.has(r.id)&&seen.add(r.id)):[]}
+const inspectRecords=raw=>inspectObservationHistory(raw,isPhysiologyRecord,createPhysiologyRecord);
+export function loadPhysiologyRecords(profile){return inspectRecords(profile?.physiologyRecords).records}
 export function physiologyHistory(records,{contextId='all'}={}){
  if(contextId!=='all'&&!CONTEXT_IDS.includes(contextId))throw Error('Unknown setting');
- const rows=loadPhysiologyRecords({physiologyRecords:records}).filter(r=>contextId==='all'||r.contextId===contextId);
+ const inspected=inspectRecords(records);
+ const rows=inspected.records.filter(r=>contextId==='all'||r.contextId===contextId);
  const counts=Array.from({length:5},()=>Array(5).fill(0));
  let jointlyReported=0;
  for(const r of rows){const a=r.reports.hunger,b=r.reports.irritability;if(a?.startsWith('level_')&&b?.startsWith('level_')){counts[Number(a.slice(6))-1][Number(b.slice(6))-1]++;jointlyReported++}}
- return {version:PHYSIOLOGY_VERSION,contextId,recordCount:rows.length,jointlyReported,counts,labels,records:rows.slice().reverse().sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).map(createPhysiologyRecord),status:'descriptive_co_reports_only',causalClaim:false};
+ return {version:PHYSIOLOGY_VERSION,contextId,recordCount:rows.length,conflictingIds:inspected.conflictingIds,jointlyReported,counts,labels,records:rows.slice().reverse().sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).map(createPhysiologyRecord),status:'descriptive_co_reports_only',causalClaim:false};
 }
 /** Normalized homeostatic Process S: bounded exponential rise during wake,
  * exponential decay during sleep. Parameters are explicitly illustrative. */

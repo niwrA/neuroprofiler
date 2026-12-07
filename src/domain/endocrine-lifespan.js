@@ -1,5 +1,6 @@
 /** Versioned endocrine/lifespan context. No automatic stage, cycle-phase,
  * hormone concentration, disease or performance inference. */
+import {inspectObservationHistory} from './observation-history.js';
 export const ENDOCRINE_VERSION='endocrine-lifespan.1';
 const options=rows=>Object.freeze(rows.map(([id,label])=>Object.freeze({id,label})));
 export const STAGES=options([
@@ -52,11 +53,12 @@ export function createEndocrineRecord({id,recordedAt,observedDate,stage=null,ble
  return {id,version:ENDOCRINE_VERSION,recordedAt,observedDate,stage:stage?{id:stage.id,source:stage.source}:null,bleeding,hormonalContext,symptoms:{...symptoms},consent:true};
 }
 export function isEndocrineRecord(r){try{if(r?.version!==ENDOCRINE_VERSION)return false;createEndocrineRecord(r);return true}catch{return false}}
-export function loadEndocrineRecords(profile){const seen=new Set();return Array.isArray(profile?.endocrineRecords)?profile.endocrineRecords.filter(r=>isEndocrineRecord(r)&&!seen.has(r.id)&&seen.add(r.id)):[]}
+const inspectRecords=raw=>inspectObservationHistory(raw,isEndocrineRecord,createEndocrineRecord);
+export function loadEndocrineRecords(profile){return inspectRecords(profile?.endocrineRecords).records}
 export function endocrineHistory(records){
- const rows=loadEndocrineRecords({endocrineRecords:records}).map(createEndocrineRecord);
+ const inspected=inspectRecords(records),rows=inspected.records;
  const byDate=new Map();for(const r of rows.filter(r=>r.bleeding==='onset')){const ids=byDate.get(r.observedDate)||[];ids.push(r.id);byDate.set(r.observedDate,ids)}
  const onsets=[...byDate].sort(([a],[b])=>a.localeCompare(b)).map(([date,recordIds])=>({date,recordIds}));
  const intervals=onsets.slice(1).map((next,i)=>({from:onsets[i].date,to:next.date,days:(Date.parse(next.date)-Date.parse(onsets[i].date))/86400000,fromRecordIds:onsets[i].recordIds,toRecordIds:next.recordIds,status:'reported_date_gap_not_cycle_length'}));
- return {version:ENDOCRINE_VERSION,recordCount:rows.length,records:rows.reverse().sort((a,b)=>b.observedDate.localeCompare(a.observedDate)||b.recordedAt.localeCompare(a.recordedAt)),onsets,intervals,status:'descriptive_reported_history_only',causalClaim:false,setting:'not_assigned',limitations:['Onsets may be missing, duplicated or reported retrospectively. Intervals are calendar gaps between distinct reported dates, not confirmed menstrual cycles.','Reports are not propagated to intervening dates; no phase, ovulation, pregnancy or menopause inference.','No causal relationship to cognitive performance has been estimated.']};
+ return {version:ENDOCRINE_VERSION,recordCount:rows.length,conflictingIds:inspected.conflictingIds,records:rows.reverse().sort((a,b)=>b.observedDate.localeCompare(a.observedDate)||b.recordedAt.localeCompare(a.recordedAt)),onsets,intervals,status:'descriptive_reported_history_only',causalClaim:false,setting:'not_assigned',limitations:['Onsets may be missing, duplicated or reported retrospectively. Intervals are calendar gaps between distinct reported dates, not confirmed menstrual cycles.','Reports are not propagated to intervening dates; no phase, ovulation, pregnancy or menopause inference.','No causal relationship to cognitive performance has been estimated.']};
 }

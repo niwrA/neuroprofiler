@@ -30,13 +30,16 @@ export function createLocalWorkspace({repository,initialName,newProfileId,clock=
    try{repository.removeLegacy()}catch{warning='The current collection was reset, but the older legacy storage key could not be removed.'}
   }
  }
- function commitPatch(profileId,patch,{appendOnlyMoments=false}={}){
+ function commitPatch(profileId,patch,{appendOnlyMoments=false,deleteObservationId=null}={}){
   if(profileId!==raw.id)throw Error('Active profile changed');
   if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).some(k=>!patchKeys.has(k)))throw Error('Unsupported profile patch');
   for(const key of collections){
    if(!Object.hasOwn(patch,key)||raw[key]===undefined)continue;
    if((appendablePilotCollections.has(key)||(appendOnlyMoments&&key==='dynamicMoments'))&&Array.isArray(raw[key])&&Array.isArray(patch[key])&&
     patch[key].length===raw[key].length+1&&JSON.stringify(patch[key].slice(0,-1))===JSON.stringify(raw[key]))continue;
+   if(deleteObservationId!==null&&['physiologyRecords','endocrineRecords'].includes(key)&&
+    Array.isArray(raw[key])&&Array.isArray(patch[key])&&view[key].some(r=>r.id===deleteObservationId)&&
+    JSON.stringify(patch[key])===JSON.stringify(raw[key].filter(r=>r?.id!==deleteObservationId)))continue;
    if(!Array.isArray(raw[key])||raw[key].length!==view[key].length)throw Error('This collection contains excluded or duplicate records. Export the raw records before resolving the storage issue; no records were overwritten.');
   }
   const clean=clone(patch);
