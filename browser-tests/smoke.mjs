@@ -489,6 +489,24 @@ try{
   assert.notEqual(await path.getAttribute('d'),before);
   await primary('Understand').click();await visible(page.getByRole('heading',{name:'Physiological observations'}));
  });
+ await check('voluntary endocrine observations preserve reported stage, date and independent symptoms',async()=>{
+  await primary('Observe').click();await page.getByRole('button',{name:'Hormonal context',exact:true}).click();
+  const region=page.getByRole('region',{name:'Hormonal and lifespan context'});
+  await visible(region.getByRole('heading',{name:'Hormones and changing baselines'}));
+  await region.getByLabel('Observed local calendar date',{exact:true}).fill('2026-10-10');
+  await region.getByLabel('Bleeding observation',{exact:true}).selectOption('onset');
+  await region.getByRole('button',{name:'Save hormonal context'}).click();await visible(region.getByText('Hormonal context saved locally.',{exact:true}));
+  await region.getByLabel('Observed local calendar date',{exact:true}).fill('2026-11-12');
+  await region.getByLabel('Reported reproductive context',{exact:true}).selectOption('perimenopause');
+  await region.getByLabel('Source of description',{exact:true}).selectOption('self_report');
+  await region.getByLabel('Bleeding observation',{exact:true}).selectOption('onset');
+  await region.getByLabel('Disrupted sleep on the preceding night',{exact:true}).selectOption('moderate');
+  await region.getByRole('button',{name:'Save hormonal context'}).click();await visible(region.getByText('Hormonal context saved locally.',{exact:true}));
+  const saved=(await current()).endocrineRecords;
+  assert.equal(saved.length,2);assert.equal(saved[0].stage,null);assert.deepEqual(saved[1].stage,{id:'perimenopause',source:'self_report'});assert.equal(saved[1].symptoms.sleepDisruption,'moderate');
+  await region.getByText('Calendar gaps between reported onset dates',{exact:true}).click();await visible(region.getByText('2026-10-10 → 2026-11-12 · 33 days',{exact:true}));
+  await primary('Understand').click();await visible(page.getByRole('heading',{name:'Hormonal and lifespan context'}));
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

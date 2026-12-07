@@ -68,3 +68,6 @@ Independent optional appraisal/next-step reports and versioned same-outcome cond
 
 ## V26 physiological regulation
 Biological regulation and learning are explicit functional-model layers. The versioned physiological catalog separates literature-based mechanisms from observed signals and an illustrative Process S simulation. Five physiology capabilities provide voluntary, separately versioned local reports (hunger, irritability, sleepiness, estimated timing, optional existing glucose measurement with provenance), history, deletion, and mathematical demonstration. No neurochemical concentrations, personalized parameters, clinical interpretation, or causal estimate. See [V26 specification](../physiological-regulation-v26.md).
+
+## V27 endocrine and lifespan context
+Five mechanistic endocrine axes and six biological timescales make evolving baselines explicit. Optional dated reports retain self-described reproductive context/source, bleeding event, hormone-related context and independent symptoms. No sex/age-based defaults, inferred stages, cycle prediction, hormone concentrations or performance adjustment. Unassigned to real-life settings; raw export only. See [V27 specification](../endocrine-lifespan-v27.md).
