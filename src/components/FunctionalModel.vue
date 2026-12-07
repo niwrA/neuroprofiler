@@ -44,7 +44,7 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
       <h3>Other explanations to consider</h3>
       <ul><li v-for="alternative in evaluation.relation.alternatives" :key="alternative">{{ alternative }}</li></ul>
     </section>
-    <CompetingExplanations :execute="execute" :revision="revision" :relation-id="relationId" :context-id="contextId" @observe="emit('observe')" @plans="emit('plans')" />
+    <CompetingExplanations :execute="execute" :revision="revision" :relation-id="relationId" :context-id="contextId" @observe="emit('observe')" @plans="emit('plans',$event)" />
     <section class="research-alternative">
       <h2>Relevant functional self-reports</h2>
       <p>These are retrospective reports selected for topic relevance, not evidence that the candidate mechanism or relationship is present. The newest inquiry in each setting is shown separately.</p>
