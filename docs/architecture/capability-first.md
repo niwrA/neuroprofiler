@@ -62,3 +62,6 @@ Independent optional appraisal/next-step reports and versioned same-outcome cond
 
 ## V24 functional overview
 `model.overview` is a read-only scoped projection of the current instruments. It brings record counts, latest inquiry responses per setting, topic-specific appraisals and recalled occasions, unassigned recall protocols, latest momentary states, and existing candidate relationship coverage together. It does not merge scores or establish relationships. Understand now opens this overview; detailed research analysis, legacy maps and focused reports remain accessible. Selection persists across detailed navigation and resets on profile change. See [V24 overview](../functional-overview-v24.md).
+
+## V25 competing explanations
+`model.explanations` returns an inspectable, versioned conceptual graph for each of the four existing candidate relationships, with forward, reverse, shared-condition/context-dependent and no-reproducible-association alternatives. The existing pairing/stratification implementation is reused for forward and reverse descriptive contrasts and exact additional-starting-field strata. No inferred causal edges, probabilities, rankings, or automatic observation plans. The original model and plan contracts remain unchanged. The definition is exportable without personal data.
