@@ -485,7 +485,7 @@ onMounted(()=>{
         <EvidenceView v-else :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       </section>
 
-      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :initial-relation="initialFunctionalRelation" :initial-context="initialFunctionalContext" @back="go('functional-overview')" @explore="go('exploration')" />
+      <FunctionalModel v-else-if="screen === 'functional-model'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :initial-relation="initialFunctionalRelation" :initial-context="initialFunctionalContext" @back="go('functional-overview')" @explore="go('exploration')" @observe="openObservation('moment')" @plans="openResearch('plans')" />
       <ProfileComparisonView v-else-if="screen==='compare'" :profile-list="profileList" :comparison-profiles="comparisonProfiles" :compare-profile-ids="compareProfileIds" @toggle="toggleComparedProfile" @create="openCreateProfile" @open="openComparedProfile" />
 
       <ContextMapView v-else-if="screen==='worlds'" :key="activeProfileId" :projection="legacyProjection" :active-profile="{completed:activeProfile.completed}" :context-setup-completed="contextSetupCompleted" :context-weights="contextWeights" :context-scores="contextScores" v-model:compare-context="compareContext" :last-completed-context-id="lastCompletedContextId" @navigate="go" @assess="beginAssessment" @assess-context="startContextAssessment" @checkin="openResearchCheckin" @weight="setContextWeight" />

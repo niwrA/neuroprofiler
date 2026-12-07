@@ -1,0 +1,28 @@
+/* V25 explanatory presentation; dashed conceptual links never indicate strength. */
+.competing-explanations{display:grid;gap:.85rem}
+.competing-explanations>h2,.competing-explanations>.eyebrow,.competing-explanations>p{margin:0}
+.explanation-selector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.explanation-option{display:grid;gap:.4rem;text-align:left;padding:.85rem 1rem;min-height:62px;border:1px solid var(--line);border-radius:var(--radius-control,11px);background:var(--card);color:var(--ink);cursor:pointer}
+.explanation-option small{color:var(--muted);font-size:.8rem}
+.explanation-option[aria-pressed=true]{background:var(--accent-soft,#e6f4f1);border-color:var(--green);box-shadow:inset 3px 0 var(--green)}
+.explanation-detail{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card,18px);padding:clamp(.85rem,2vw,1.3rem)}
+.explanation-detail h3{margin:0 0 .65rem}
+.hypothesis-graph{margin:1rem 0;background:var(--surface-subtle);border:1px solid var(--line);border-radius:14px;padding:1rem;display:grid;gap:.75rem}
+.hypothesis-path{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:center;gap:.5rem}
+.hypothesis-node{display:grid;gap:.35rem;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.85rem;text-align:center;overflow-wrap:anywhere}
+.hypothesis-node small{color:var(--muted);font-size:.78rem}
+.hypothesis-link{text-align:center;color:var(--green);font-size:2rem;font-weight:650}
+.hypothesis-shared{display:grid;justify-items:center;gap:.3rem}
+.hypothesis-shared>.hypothesis-node{width:min(270px,100%)}
+.hypothesis-fork{width:72%;display:flex;justify-content:space-between;font-size:1.75rem;color:var(--green)}
+.hypothesis-graph figcaption{font-size:.82rem;color:var(--muted);line-height:1.5;display:grid;gap:.2rem}
+.explanation-boundary{border-top:1px solid var(--line);padding:.6rem 0}
+.explanation-boundary summary,.explanation-detail summary{cursor:pointer;font-weight:600;line-height:1.5}
+.explanation-counts{padding:.75rem 0;border-bottom:1px solid var(--line)}
+.explanation-counts h5{font-size:.95rem;margin:.5rem 0}
+.explanation-table-scroll{max-width:100%;overflow:auto}
+.explanation-table{border-collapse:collapse;width:100%;font-size:.84rem}
+.explanation-table caption{text-align:left;margin-bottom:.5rem}
+.explanation-table td,.explanation-table th{border:1px solid var(--line);padding:.4rem;text-align:center}
+.app-shell[data-contrast=strong] .explanation-option[aria-pressed=true]{outline:2px solid currentColor}
+@media(max-width:600px){.explanation-selector{grid-template-columns:1fr}.hypothesis-path{grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr);gap:.25rem}.hypothesis-node{padding:.65rem .4rem}.hypothesis-graph{padding:.65rem}.hypothesis-link{font-size:1.5rem}}
