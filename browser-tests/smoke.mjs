@@ -434,7 +434,7 @@ try{
   await visible(region.getByRole('heading',{name:'Forward temporal association'}));
   await region.getByRole('button',{name:/^Reverse temporal association/}).click();
   await visible(region.getByRole('heading',{name:'Reverse temporal association'}));
-  await visible(region.getByText('Lower starting usable energy may precede an increase in reported mental effort.',{exact:true}));
+  await visible(region.getByText('Higher starting usable energy may precede a decrease in reported mental effort more frequently than lower starting energy.',{exact:true}));
   await region.getByRole('button',{name:/^Shared conditions or context dependence/}).click();
   await visible(region.getByRole('heading',{name:'Shared conditions or context dependence'}));
   await visible(region.locator('.hypothesis-shared').getByText('Fatigue',{exact:true}));
