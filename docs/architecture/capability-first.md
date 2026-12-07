@@ -59,3 +59,6 @@ A separate versioned questionnaire replaces score-centric onboarding as the pref
 
 ## V23 personal context exploration
 Independent optional appraisal/next-step reports and versioned same-outcome condition contrasts are administered through five exploration capabilities. The original inquiry remains unchanged. No causal effect or difference score is computed from unmatched retrospective conditions. Related existing research questions are navigable only as optional topic-relevant questions, not inferred mechanisms. See [V23 protocol](../personal-context-exploration-v23.md).
+
+## V24 functional overview
+`model.overview` is a read-only scoped projection of the current instruments. It brings record counts, latest inquiry responses per setting, topic-specific appraisals and recalled occasions, unassigned recall protocols, latest momentary states, and existing candidate relationship coverage together. It does not merge scores or establish relationships. Understand now opens this overview; detailed research analysis, legacy maps and focused reports remain accessible. Selection persists across detailed navigation and resets on profile change. See [V24 overview](../functional-overview-v24.md).

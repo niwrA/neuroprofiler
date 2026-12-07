@@ -1,14 +1,16 @@
 <script setup>
-import { computed,ref } from 'vue'
+import { computed,onMounted,ref } from 'vue'
 import PersonalModelLearning from './PersonalModelLearning.vue'
 import ExplorationReport from './ExplorationReport.vue'
 import { contexts } from '../data.js'
 import { CANDIDATE_RELATIONS,MODEL_LAYERS,PAIR_POLICY } from '../domain/functional-model.js'
 import {downloadJson} from '../adapters/browser-export.js'
-const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},initialRelation:{type:String,default:''}})
+const props=defineProps({execute:{type:Function,required:true},revision:{type:Number,required:true},initialRelation:{type:String,default:''},initialContext:{type:String,default:'all'}})
+const pageHeading=ref(null)
+onMounted(()=>pageHeading.value?.focus({preventScroll:true}))
 const emit=defineEmits(['back','explore'])
 const relationId=ref(CANDIDATE_RELATIONS.some(r=>r.id===props.initialRelation)?props.initialRelation:CANDIDATE_RELATIONS[0].id)
-const contextId=ref('all')
+const contextId=ref(contexts.some(c=>c.id===props.initialContext)?props.initialContext:'all')
 const exploration=computed(()=>{props.revision;return props.execute('exploration.evidence',{relationId:relationId.value,contextId:contextId.value})})
 const inquiry=computed(()=>{props.revision;return props.execute('inquiry.evidence',{relationId:relationId.value,contextId:contextId.value})})
 const evaluation=computed(()=>{props.revision;return props.execute('model.evaluate',{relationId:relationId.value,contextId:contextId.value})})
@@ -19,7 +21,7 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
 <template>
   <section class="functional-model-page">
     <button class="back-link" @click="emit('back')">← Understand</button>
-    <div class="page-intro"><p class="eyebrow">Individual functional model · exploratory</p><h1>Understand your <em>changing experience.</em></h1><p>This model brings together different kinds of information without assigning you a type or deciding what you should change.</p></div>
+    <div class="page-intro"><p class="eyebrow">Individual functional model · exploratory</p><h1 ref="pageHeading" tabindex="-1">Understand your <em>changing experience.</em></h1><p>This model brings together different kinds of information without assigning you a type or deciding what you should change.</p></div>
     <div class="functional-grid">
       <article v-for="layer in MODEL_LAYERS" :key="layer.id" class="research-alternative">
         <h3>{{ layer.label }}</h3><p>{{ layer.role }}</p><small>Source: {{ layer.source }}</small>

@@ -13,7 +13,10 @@ const chartPoints=computed(()=>{
  return points.map((p,i)=>({...p,key:i,x:range?112+(Date.parse(p.recordedAt)-first)/range*385:304,y:p.kind==='ordinal'?24+(5-Number(p.responseId.slice(6)))*25:157}))
 })
 const coverageRows=computed(()=>[
- ['General questionnaire',props.data.summary.generalReported?'Reported':'Not fully answered'],
+ ['Functional inquiries',props.data.summary.inquiryCount],
+ ['Personal explorations',props.data.summary.explorationCount],
+ ['Interactive task attempts',props.data.summary.recallCount],
+ ['Original questionnaire',props.data.summary.generalReported?'Reported':'Not fully answered'],
  ['Reported contexts',props.data.summary.contextCount],
  ['Momentary check-ins',props.data.summary.momentCount],
  ['Recent experiences',props.data.summary.experienceCount],
