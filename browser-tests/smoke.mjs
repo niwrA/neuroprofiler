@@ -417,6 +417,8 @@ try{
   await region.getByRole('button',{name:/^Attention/}).click();
   await visible(region.getByText('Too variable for one answer',{exact:true}));
   await page.setViewportSize({width:390,height:844});
+  await region.getByLabel('Select functional topic',{exact:true}).selectOption('memory');
+  await visible(region.getByRole('heading',{name:'Interactive recall task performance'}));
   const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));
   assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});

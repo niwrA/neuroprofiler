@@ -37,7 +37,7 @@ const topicSummary=t=>[
   <div class="overview-topic-layout">
    <aside class="dashboard-widget overview-topic-list">
     <h2>Functional topics</h2><p>Select a topic to inspect its evidence.</p>
-    <label class="overview-mobile-topic">Select functional topic<select v-model="topicId"><option v-for="t in data.topics" :key="t.id" :value="t.id">{{ t.label }} — {{ topicSummary(t) }}</option></select></label>
+    <div class="overview-mobile-topic"><label for="overview-topic-mobile">Select functional topic</label><select id="overview-topic-mobile" v-model="topicId"><option v-for="t in data.topics" :key="t.id" :value="t.id">{{ t.label }} — {{ topicSummary(t) }}</option></select></div>
     <div class="overview-desktop-topics" role="group" aria-label="Select functional topic">
      <button v-for="t in data.topics" :key="t.id" type="button" class="overview-topic" :aria-pressed="t.id===topicId" @click="topicId=t.id"><b>{{ t.label }}</b><small>{{ topicSummary(t) }}</small></button>
     </div>

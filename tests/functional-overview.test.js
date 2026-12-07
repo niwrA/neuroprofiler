@@ -44,3 +44,10 @@ test('overview candidate relationship coverage uses existing raw moment exclusio
  const conflicting={...first,responses:first.responses.map(r=>r.fieldId==='energy'?{...r,responseId:'level_1'}:r)};
  const conflicted=buildFunctionalOverview({moments:[first,second],rawProfile:{dynamicMoments:[first,conflicting,second]}},{topicId:'focus',contextId:'self'});assert.equal(conflicted.questions.find(q=>q.id==='effort-energy').usableEpisodes,0);
 });
+
+test('overview whitelists appraisal and recall administration fields rather than forwarding historical extensions',()=>{
+ const appraisal={...createExploration({contextId:'self',topicId:'memory',appraisal:'mixed',goal:'none',contrast:null,consent:true,id:'a',recordedAt:at}),note:'private-extra-appraisal'};
+ const record=attempt('b',RECALL_VARIANTS[0],at);record.administration.note='private-extra-task';
+ const d=buildFunctionalOverview({explorationRecords:[appraisal],recallRecords:[record]},{topicId:'memory',contextId:'all'});
+ assert.equal(d.selected.appraisals.length,1);assert.equal(d.selected.taskProtocols[0].count,1);assert.ok(!JSON.stringify(d).includes('private-extra'));
+});

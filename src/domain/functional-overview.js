@@ -8,6 +8,9 @@ import {recordedResponseLabel} from './pilot-response.js';
 import {CANDIDATE_RELATIONS,evaluateRelation} from './functional-model.js';
 export const OVERVIEW_VERSION='functional-overview.1';
 const recent=rows=>rows.slice().sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt)||a.id.localeCompare(b.id));
+// Whitelist the public read model even when a historical record contains unknown fields.
+const appraisalView=r=>({id:r.id,topicId:r.topicId,topicLabel:r.topicLabel,contextId:r.contextId,version:r.version,recordedAt:r.recordedAt,appraisal:r.appraisal,appraisalLabel:r.appraisalLabel,goal:r.goal,goalLabel:r.goalLabel,comparison:r.comparison,relatedQuestions:r.relatedQuestions,evidence:r.evidence,causalClaim:false});
+const administrationView=a=>({renderer:a.renderer,responseMethod:a.responseMethod,...(typeof a.voice==='string'?{voice:a.voice}:{}),...(typeof a.language==='string'?{language:a.language}:{})});
 const matches=contextId=>r=>contextId==='all'||r.contextId===contextId;
 const counts=items=>({ordinal:items.filter(i=>i.status==='ordinal').length,variable:items.filter(i=>i.status==='variable').length,missing:items.filter(i=>i.status==='missing').length,notAdministered:items.filter(i=>i.status==='not_administered').length});
 const latestBy=(rows,key)=>{const seen=new Set();return recent(rows).filter(r=>!seen.has(key(r))&&seen.add(key(r)))};
@@ -28,9 +31,9 @@ export function buildFunctionalOverview(state,{contextId='all',topicId='focus'}=
  const selected={
   id:topicId,label:topic.label,
   inquiry:inquiry.groups.map(g=>({id:g.id,contextId:g.contextId,recordedAt:g.recordedAt,version:g.version,items:g.items.filter(i=>i.topicId===topicId)})),
-  appraisalCount:topicAppraisals.length,appraisals:topicAppraisals.slice(0,4),
-  occasionCount:topicFacets.length,occasions:topicFacets.slice(0,4).map(r=>{const t=FACET_TOPICS.find(t=>t.id===r.topicId);return {id:r.id,contextId:r.contextId,occasionDate:r.occasionDate,recordedAt:r.recordedAt,instrumentVersion:r.instrumentVersion,label:t.label,responses:r.responses.map(a=>{const i=t.items.find(i=>i.itemId===a.itemId||i.id===a.itemId);return {id:a.itemId,label:i.label,question:i.question,kind:a.responseKind,responseId:a.responseId,responseLabel:recordedResponseLabel(i.options,a.responseId)}}),conditions:CONDITION_FIELDS.map(f=>({id:f.id,label:f.label,value:r.conditions[f.id]??'unknown'}))}}),
-  taskProtocols:topicId==='memory'&&contextId==='all'?RECALL_VARIANTS.map(v=>{const rows=recent(recall.filter(r=>r.variantId===v.id));const r=rows[0];return {id:v.id,label:v.label,responseOrder:v.responseOrder,modality:v.modality,count:rows.length,latest:r?{id:r.id,recordedAt:r.recordedAt,version:r.version,effort:r.effort,administration:r.administration,summary:summarizeRecall(r.trials)}:null}}):[],
+  appraisalCount:topicAppraisals.length,appraisals:topicAppraisals.slice(0,4).map(appraisalView),
+  occasionCount:topicFacets.length,occasions:topicFacets.slice(0,4).map(r=>{const t=FACET_TOPICS.find(t=>t.id===r.topicId);return {id:r.id,contextId:r.contextId,occasionDate:r.occasionDate,recordedAt:r.recordedAt,instrumentVersion:r.instrumentVersion,label:t.label,responses:r.responses.map(a=>{const i=t.items.find(i=>i.id===a.itemId);return {id:a.itemId,label:i.label,question:i.question,kind:a.responseKind,responseId:a.responseId,responseLabel:recordedResponseLabel(i.options,a.responseId)}}),conditions:CONDITION_FIELDS.map(f=>({id:f.id,label:f.label,value:r.conditions[f.id]??'unknown'}))}}),
+  taskProtocols:topicId==='memory'&&contextId==='all'?RECALL_VARIANTS.map(v=>{const rows=recent(recall.filter(r=>r.variantId===v.id));const r=rows[0];return {id:v.id,label:v.label,responseOrder:v.responseOrder,modality:v.modality,count:rows.length,latest:r?{id:r.id,recordedAt:r.recordedAt,version:r.version,effort:r.effort,administration:administrationView(r.administration),summary:summarizeRecall(r.trials)}:null}}):[],
  };
  return {version:OVERVIEW_VERSION,status:'descriptive_evidence_overview',causalClaim:false,contextId,topicId,
   contextIds:['all',...CONTEXT_IDS],coverage:{inquiries:inquiryRecords.length,inquirySettings:inquiry.groups.length,explorations:explorations.length,occasions:facets.length,moments:moments.length,unassignedTaskAttempts:recall.length},
