@@ -450,6 +450,22 @@ try{
   assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
  });
+ await check('physiology records hunger and irritability independently and offers illustrative sleep dynamics',async()=>{
+  await primary('Observe').click();await page.getByRole('button',{name:'Physiology',exact:true}).click();
+  const region=page.getByRole('region',{name:'Physiological regulation'});
+  await visible(region.getByRole('heading',{name:'Body, brain and experience'}));
+  await region.getByLabel('Hunger',{exact:true}).selectOption('level_4');
+  await region.getByLabel('Irritability',{exact:true}).selectOption('level_3');
+  await region.getByLabel('Estimated time asleep during previous 24 hours (minutes)',{exact:true}).fill('420');
+  await region.getByRole('button',{name:'Save physiological observation'}).click();
+  await visible(region.getByText('Physiological observation saved locally.',{exact:true}));
+  const saved=(await current()).physiologyRecords.at(-1);assert.equal(saved.reports.hunger,'level_4');assert.equal(saved.reports.irritability,'level_3');assert.equal(saved.timing.sleepMinutes24h,420);assert.equal(saved.glucose,null);
+  await visible(region.getByText('1 of 1 observations contain both ordinal reports.',{exact:true}));
+  const path=region.locator('.sleep-pressure-plot path').last(),before=await path.getAttribute('d');
+  await region.getByRole('slider',{name:/Illustrative wake duration/}).fill('12');
+  assert.notEqual(await path.getAttribute('d'),before);
+  await primary('Understand').click();await visible(page.getByRole('heading',{name:'Physiological observations'}));
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

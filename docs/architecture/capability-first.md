@@ -65,3 +65,6 @@ Independent optional appraisal/next-step reports and versioned same-outcome cond
 
 ## V25 competing explanations
 `model.explanations` returns an inspectable, versioned conceptual graph for each of the four existing candidate relationships, with forward, reverse, shared-condition/context-dependent and no-reproducible-association alternatives. The existing pairing/stratification implementation is reused for forward and reverse descriptive contrasts and exact additional-starting-field strata. No inferred causal edges, probabilities, rankings, or automatic observation plans. The original model and plan contracts remain unchanged. The definition is exportable without personal data.
+
+## V26 physiological regulation
+Biological regulation and learning are explicit functional-model layers. The versioned physiological catalog separates literature-based mechanisms from observed signals and an illustrative Process S simulation. Five physiology capabilities provide voluntary, separately versioned local reports (hunger, irritability, sleepiness, estimated timing, optional existing glucose measurement with provenance), history, deletion, and mathematical demonstration. No neurochemical concentrations, personalized parameters, clinical interpretation, or causal estimate. See [V26 specification](../physiological-regulation-v26.md).
