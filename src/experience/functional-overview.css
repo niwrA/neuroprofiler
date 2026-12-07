@@ -31,3 +31,5 @@
 .app-shell[data-contrast=strong] .overview-topic[aria-pressed=true]{border:2px solid currentColor}
 @media(max-width:850px){.overview-topic-layout{grid-template-columns:1fr}.overview-topic-list{position:static;max-height:260px}.overview-questions{grid-template-columns:1fr}}
 @media(max-width:560px){.functional-overview-header{display:block}.functional-overview-header label{display:block;margin-top:1rem}.overview-responses>div{grid-template-columns:1fr;gap:.3rem}.overview-responses dd{text-align:left}.overview-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.overview-mobile-topic{display:none}.overview-mobile-topic select{display:block;width:100%;margin-top:.5rem;padding:.7rem;border:1px solid var(--line);border-radius:var(--radius-control,10px);background:var(--card);color:var(--ink)}@media(max-width:850px){.overview-mobile-topic{display:block}.overview-desktop-topics{display:none}.overview-topic-list{max-height:none;overflow:visible}}
