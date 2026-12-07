@@ -7,7 +7,7 @@ export const DASHBOARD_WIDGETS=Object.freeze([
  {id:'experiences',title:'Recent experiences',capability:'experience.recent',action:'observe.facet'},
  {id:'questions',title:'Possible explanations',capability:'model.questions',action:'understand.model'},
  {id:'plans',title:'My observation plans',capability:'research.plans',action:'research.plans'},
- {id:'summary',title:'Observation coverage',capability:'workspace.summary',action:'profile.map'},
+ {id:'summary',title:'Observation coverage',capability:'workspace.summary',action:'understand.model'},
 ].map(Object.freeze));
 export function composeDashboard(preferences){
  const p=normalizeDashboardPreferences(preferences);

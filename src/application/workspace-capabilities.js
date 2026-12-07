@@ -11,6 +11,9 @@ import {PROFILE_OPERATIONS,executeProfileOperation} from './profile-operations.j
 import {SESSION_OPERATIONS,createAssessmentSessionController} from './assessment-session.js';
 import {RECALL_OPERATIONS,createRecallController} from './recall-session.js';
 import {INQUIRY_OPERATIONS,createInquiryController} from './inquiry-session.js';
+import {loadInquiryRecords} from '../domain/functional-inquiry.js';
+import {loadExplorationRecords} from '../domain/personal-context-exploration.js';
+import {loadRecallRecords} from '../domain/sequence-recall.js';
 import {EXPLORATION_OPERATIONS,executeExploration} from './exploration-operations.js';
 import {contextIntakeFields} from '../data.js';
 import {availableContextsFor,validateContextIntake} from './profile-lifecycle.js';
@@ -85,7 +88,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   switch(capabilityId){
    case 'observation.instrument':return {fields:fields(),activities:[...ACTIVITY_OPTIONS],contexts:asList(state.availableContexts)};
    case 'profile.context-setup':return {fields:contextIntakeFields,intake:state.assessmentProfile?.contextIntake||{},completed:Boolean(state.assessmentProfile?.contextSetupCompleted)};
-   case 'workspace.summary':{const projection=state.assessmentProfile?legacyProfileProjection(state.assessmentProfile):null;return {generalReported:projection?projection.hasGeneralEvidence:Boolean(state.generalReported),contextCount:projection?projection.measuredContexts.length:asList(state.measuredContexts).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};}
+   case 'workspace.summary':{const projection=state.assessmentProfile?legacyProfileProjection(state.assessmentProfile):null;return {generalReported:projection?projection.hasGeneralEvidence:Boolean(state.generalReported),contextCount:projection?projection.measuredContexts.length:asList(state.measuredContexts).length,inquiryCount:loadInquiryRecords({inquiryRecords:state.inquiryRecords}).length,explorationCount:loadExplorationRecords({explorationRecords:state.explorationRecords}).length,recallCount:loadRecallRecords({recallRecords:state.recallRecords}).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};}
    case 'observation.latest':{const m=sortRecent(moments)[0];return {moment:m?responseView(m):null,evidence:'momentary_self_report'};}
    case 'observation.timeline':return {fieldId:'energy',points:observedTimeline(moments,{fieldId:'energy'}).slice(-12).map(({recordedAt,contextId,activity,kind,label,responseId})=>({recordedAt,contextId,activity,kind,label,responseId})),evidence:'momentary_self_report',interpolated:false};
    case 'experience.recent':return {experiences:sortRecent(loadFacetSessions({facetSessions:state.experiences})).slice(0,3).map(s=>{

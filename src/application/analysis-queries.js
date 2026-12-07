@@ -6,6 +6,7 @@ import {researchSummary} from '../domain/personal-research.js';
 import {auditPersonalData,validationReport,evidenceOverview,CONSTRUCT_REGISTRY} from '../domain/validation.js';
 import {summarizeObservations} from '../domain/context-model.js';
 import {evaluateRelation,functionalModelDefinition} from '../domain/functional-model.js';
+import {buildFunctionalOverview} from '../domain/functional-overview.js';
 import {evaluatePersonalModels,personalLearningDefinition} from '../domain/personal-model-learning.js';
 import {designOptions,reviewObservationPlan,observationDesignDefinition} from '../domain/personal-research-design.js';
 import {createProtocolDraft,ITEM_DICTIONARY,STUDY_PROTOCOLS,verifyItemDictionary} from '../domain/research-protocol.js';
@@ -32,6 +33,7 @@ export const ANALYSIS_QUERIES=Object.freeze([
  query('research.summary','Focused observation summary',['questionId','factor']),
  query('research.design-options','Observed comparison coverage',['relationId']),
  query('research.review-plans','Review saved plans'),
+ query('model.overview','Read functional evidence overview',['contextId','topicId']),
  query('model.evaluate','Evaluate candidate relationship',['relationId','contextId']),
  query('model.learn','Compare personal prediction models',['relationId','contextId']),
  query('evidence.audit','Audit observation provenance'),
@@ -49,6 +51,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
  const p=state.assessmentProfile, moments=state.moments||[], focused=state.focused||[], experiences=state.experiences||[], plans=state.plans||[];
  const sourceMoments=Array.isArray(state.rawProfile?.dynamicMoments)?state.rawProfile.dynamicMoments:moments;
  switch(capabilityId){
+  case 'model.overview':return buildFunctionalOverview(state,input);
   case 'research.catalog':return {questions:RESEARCH_QUESTIONS};
   case 'evidence.catalog':return {validationEvidence:evidenceOverview(),validationConstructs:CONSTRUCT_REGISTRY.length,researchProtocolStudies:STUDY_PROTOCOLS,researchItemAudit:verifyItemDictionary(ITEM_DICTIONARY),itemReviews:ITEM_REVIEWS,itemReviewMethod:REVIEW_METHOD,itemReviewSummary:reviewSummary(),itemArchiveComparison:compareInstrumentSource()};
   case 'profile.projection':if(!contexts.some(c=>c.id===input.compareContext)||!contexts.some(c=>c.id===input.visualContext))throw RangeError('Unknown context');return legacyReadModel(p,input.compareContext,input.visualContext);
