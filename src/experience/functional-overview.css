@@ -1,5 +1,8 @@
 /* Functional evidence overview — presentation of scoped semantic evidence. */
-.functional-overview{display:grid;gap:1.2rem;max-width:1380px;margin:0 auto}
+.functional-overview{display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;max-width:1380px;margin:0 auto}
+/* Dashboard cards use a different grid; do not generate implicit columns here. */
+.functional-overview .dashboard-widget{grid-column:auto}
+.functional-overview .secondary,.functional-overview .widget-action{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .functional-overview-header{display:flex;align-items:flex-end;justify-content:space-between;gap:1.25rem}
 .functional-overview-header h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.08;letter-spacing:-.05em;margin:.4rem 0}
 .functional-overview-header p:not(.eyebrow){max-width:70ch;line-height:1.55}
@@ -16,7 +19,7 @@
 .overview-topic{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;width:100%;min-height:44px;background:var(--card);color:var(--ink);border:1px solid transparent;text-align:left;border-radius:10px;padding:.65rem;margin:.15rem 0;cursor:pointer}
 .overview-topic small{color:var(--muted);font-size:.77rem;line-height:1.35}
 .overview-topic[aria-pressed=true]{background:var(--accent-soft,#e6f4f1);border-color:var(--green);box-shadow:inset 3px 0 var(--green)}
-.overview-topic-detail{display:grid;min-width:0;gap:1rem}
+.overview-topic-detail{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:1rem}
 .overview-topic-detail h2{font-size:1.7rem;margin:.3rem 0 1rem}
 .overview-topic-detail h3{margin:.5rem 0 .8rem;font-size:1.1rem}
 .functional-overview details{margin:.7rem 0;padding:.6rem 0;border-bottom:1px solid var(--line)}
@@ -29,7 +32,7 @@
 .overview-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 .overview-questions .research-alternative{margin:0;min-width:0}
 .app-shell[data-contrast=strong] .overview-topic[aria-pressed=true]{border:2px solid currentColor}
-@media(max-width:850px){.overview-topic-layout{grid-template-columns:1fr}.overview-topic-list{position:static;max-height:260px}.overview-questions{grid-template-columns:1fr}}
+@media(max-width:850px){.overview-topic-layout{grid-template-columns:minmax(0,1fr)}.overview-topic-list{position:static;max-height:260px}.overview-questions{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.functional-overview-header{display:block}.functional-overview-header .overview-setting{display:block;margin-top:1rem}.overview-responses>div{grid-template-columns:1fr;gap:.3rem}.overview-responses dd{text-align:left}.overview-coverage{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .overview-mobile-topic{display:none}.overview-mobile-topic select{display:block;width:100%;margin-top:.5rem;padding:.7rem;border:1px solid var(--line);border-radius:var(--radius-control,10px);background:var(--card);color:var(--ink)}@media(max-width:850px){.overview-mobile-topic{display:block}.overview-desktop-topics{display:none}.overview-topic-list{max-height:none;overflow:visible}}
