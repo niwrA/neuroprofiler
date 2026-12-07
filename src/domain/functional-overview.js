@@ -6,6 +6,7 @@ import {DYNAMIC_FIELDS,loadMoments} from './individual-dynamics.js';
 import {RECALL_VARIANTS,loadRecallRecords,summarizeRecall} from './sequence-recall.js';
 import {recordedResponseLabel} from './pilot-response.js';
 import {loadPhysiologyRecords} from './physiological-regulation.js';
+import {loadEndocrineRecords} from './endocrine-lifespan.js';
 import {CANDIDATE_RELATIONS,evaluateRelation} from './functional-model.js';
 export const OVERVIEW_VERSION='functional-overview.1';
 // Stable timestamp sort. By default, later appends win equal timestamps.
@@ -39,7 +40,7 @@ export function buildFunctionalOverview(state,{contextId='all',topicId='focus'}=
   taskProtocols:topicId==='memory'&&contextId==='all'?RECALL_VARIANTS.map(v=>{const rows=recent(recall.filter(r=>r.variantId===v.id));const r=rows[0];return {id:v.id,label:v.label,responseOrder:v.responseOrder,modality:v.modality,count:rows.length,latest:r?{id:r.id,recordedAt:r.recordedAt,version:r.version,effort:r.effort,administration:administrationView(r.administration),summary:summarizeRecall(r.trials)}:null}}):[],
  };
  return {version:OVERVIEW_VERSION,status:'descriptive_evidence_overview',causalClaim:false,contextId,topicId,
-  contextIds:['all',...CONTEXT_IDS],coverage:{inquiries:inquiryRecords.length,inquirySettings:inquiry.groups.length,explorations:explorations.length,occasions:facets.length,moments:moments.length,physiology:loadPhysiologyRecords({physiologyRecords:state.physiologyRecords}).filter(inSetting).length,unassignedTaskAttempts:recall.length},
+  contextIds:['all',...CONTEXT_IDS],coverage:{inquiries:inquiryRecords.length,inquirySettings:inquiry.groups.length,explorations:explorations.length,occasions:facets.length,moments:moments.length,physiology:loadPhysiologyRecords({physiologyRecords:state.physiologyRecords}).filter(inSetting).length,unassignedTaskAttempts:recall.length,unassignedEndocrineReports:loadEndocrineRecords({endocrineRecords:state.endocrineRecords}).length},
   topics:topicRows,selected,
   recentMoments:latestBy(moments,r=>r.contextId).map(r=>({id:r.id,contextId:r.contextId,recordedAt:r.recordedAt,activity:r.activity,instrumentVersion:r.instrumentVersion,responses:r.responses.map(a=>{const f=DYNAMIC_FIELDS.find(f=>f.id===a.fieldId);return {fieldId:f.id,label:f.label,kind:a.kind,responseId:a.responseId,responseLabel:recordedResponseLabel(f.options,a.responseId)}})})),
   questions:CANDIDATE_RELATIONS.map(r=>{const e=evaluateRelation(rawMoments,{relationId:r.id,contextId});return {id:r.id,title:r.title,prediction:r.prediction,hypothesisStatus:e.hypothesisStatus,usableEpisodes:e.usableEpisodes,displayableStrata:e.displayableStrata,status:e.status,causalClaim:false}}),

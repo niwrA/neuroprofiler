@@ -19,6 +19,7 @@ import ProfileMapView from './components/ProfileMapView.vue'
 import FunctionalInquiryView from './components/FunctionalInquiryView.vue'
 import PersonalExplorationView from './components/PersonalExplorationView.vue'
 import PhysiologyView from './components/PhysiologyView.vue'
+import EndocrineView from './components/EndocrineView.vue'
 import RecallPilotView from './components/RecallPilotView.vue'
 import ProfileComparisonView from './components/ProfileComparisonView.vue'
 import ContextMapView from './components/ContextMapView.vue'
@@ -98,6 +99,7 @@ function saveDashboardPreferences(value){
 function dashboardAction(action){
   switch(action){
     case 'observe.moment':openObservation('moment');break
+    case 'observe.endocrine':openObservation('endocrine');break
     case 'observe.physiology':openObservation('physiology');break
     case 'observe.facet':openObservation('facet');break
     case 'observe.linked':openObservation('linked');break
@@ -194,7 +196,7 @@ const navItems = [
   { id:'research', label:'Research', screens:['research','method','about'] },
 ]
 const profilePages=[{id:'inquiry',label:'Functional inquiry'},{id:'exploration',label:'Personal exploration'},{id:'map',label:'Original map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'}]
-const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
+const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'endocrine',label:'Hormonal context'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
 const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
 
 const profileList=computed(()=>activeProfile.value?executeCapability('profiles.list').profiles:[])
@@ -480,6 +482,7 @@ onMounted(()=>{
         <nav class="workspace-subnav" aria-label="Observation instrument"><button v-for="page in observePages" :key="page.id" :class="{active:observeMode===page.id}" :aria-pressed="observeMode===page.id" @click="observeMode=page.id">{{ page.label }}</button><button @click="go('rhythms')">Wearable exploration</button></nav>
         <MomentObservation v-if="observeMode==='moment'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" @notice="savedNotice=$event" />
         <PhysiologyView v-else-if="observeMode==='physiology'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
+        <EndocrineView v-else-if="observeMode==='endocrine'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
         <FacetObservation v-else-if="observeMode==='facet'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" @notice="savedNotice=$event" />
         <FocusedObservation v-else-if="observeMode==='linked'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" v-model:question-id="researchQuestionId" :initial-context="focusedInitialContext" @notice="savedNotice=$event" @export="exportResearchRecords" />
         <div class="workspace-privacy"><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></div>
