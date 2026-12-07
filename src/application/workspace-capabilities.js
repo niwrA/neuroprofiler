@@ -10,6 +10,7 @@ import {legacyProfileProjection} from '../domain/legacy-profile-projection.js';
 import {PROFILE_OPERATIONS,executeProfileOperation} from './profile-operations.js';
 import {SESSION_OPERATIONS,createAssessmentSessionController} from './assessment-session.js';
 import {RECALL_OPERATIONS,createRecallController} from './recall-session.js';
+import {RESPONSE_OPERATIONS,createResponseController} from './response-session.js';
 import {INQUIRY_OPERATIONS,createInquiryController} from './inquiry-session.js';
 import {loadInquiryRecords} from '../domain/functional-inquiry.js';
 import {loadExplorationRecords} from '../domain/personal-context-exploration.js';
@@ -35,7 +36,7 @@ export const CAPABILITIES=Object.freeze([
  {id:'observation.record-moment',version:CAPABILITY_VERSION,label:'Record a current moment',description:'Save a voluntary present-state self-report in the active local profile. Omitted answers remain unanswered.',kind:'command',
   input:{type:'object',required:['contextId','answers','consent'],additionalProperties:false,properties:{contextId:{type:'string',description:'An available setting in the active profile'},activity:{type:'string',enum:[...ACTIVITY_OPTIONS]},answers:{type:'object',additionalProperties:false,properties:Object.fromEntries(DYNAMIC_FIELDS.map(f=>[f.id,{type:'string',enum:f.options.map(o=>o.id)}]))},note:{type:'string',maxLength:1000},consent:{const:true}}},
   output:{type:'object',description:'Saved observation ID and device UTC timestamp.'},interaction:{sideEffects:true,requiresConfirmation:true,confirmation:'Explicit affirmative consent to local recording',previewSupported:false},authorization:{subject:'active_local_profile'},lifecycle:{asynchronous:false,idempotencySupported:false},privacy:{localOnly:true},errors:['no_active_profile','invalid_input','storage_failed']},
- ...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,...RECALL_OPERATIONS,...INQUIRY_OPERATIONS,...EXPLORATION_OPERATIONS,...PHYSIOLOGY_OPERATIONS,...ENDOCRINE_OPERATIONS,
+ ...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,...RECALL_OPERATIONS,...RESPONSE_OPERATIONS,...INQUIRY_OPERATIONS,...EXPLORATION_OPERATIONS,...PHYSIOLOGY_OPERATIONS,...ENDOCRINE_OPERATIONS,
 ]);
 const asList=value=>Array.isArray(value)?value:[];
 const fields=()=>DYNAMIC_FIELDS.map(f=>({id:f.id,label:f.label,question:f.question,kind:f.kind,options:f.options.map(o=>({...o}))}));
@@ -53,6 +54,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
  if(typeof readActive!=='function'||typeof persistMoments!=='function'||typeof clock!=='function')throw TypeError('Capability ports required');
  const sessions=createAssessmentSessionController();
  const recall=createRecallController();
+ const response=createResponseController();
  const inquiry=createInquiryController();
  function run(capabilityId,input={}){
   const contract=CAPABILITIES.find(c=>c.id===capabilityId);
@@ -61,7 +63,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   if(PROFILE_OPERATIONS.some(c=>c.id===capabilityId)){
    const previous=typeof readCollection==='function'?readCollection()?.activeProfileId:null;
    const result=executeProfileOperation({capabilityId,input,readCollection,commitCollection,newProfileId,clock});
-   if(result.activeProfileId!==previous||capabilityId==='profiles.reset'){sessions.invalidate();recall.invalidate();inquiry.invalidate();}
+   if(result.activeProfileId!==previous||capabilityId==='profiles.reset'){sessions.invalidate();recall.invalidate();inquiry.invalidate();response.invalidate();}
    return result;
   }
   const state=readActive();
@@ -71,6 +73,11 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   if(ENDOCRINE_OPERATIONS.some(c=>c.id===capabilityId))return executeEndocrine({state,capabilityId,input,commit:commitProfilePatch,clock});
   if(PHYSIOLOGY_OPERATIONS.some(c=>c.id===capabilityId))return executePhysiology({state,capabilityId,input,commit:commitProfilePatch,clock});
   if(EXPLORATION_OPERATIONS.some(c=>c.id===capabilityId))return executeExploration({state,capabilityId,input,commit:commitProfilePatch,clock});
+  if(['inquiry.start','recall.start','assessment.start','assessment.complete'].includes(capabilityId)&&response.hasSession())throw Error('Finish or discard the current response task first');
+  if(RESPONSE_OPERATIONS.some(c=>c.id===capabilityId)){
+   if(capabilityId==='response.start'&&(sessions.hasSession(state.profileId)||recall.hasSession()||inquiry.hasSession()))throw Error('Finish or discard the current task first');
+   return response.execute({state,capabilityId,input,commit:commitProfilePatch,clock});
+  }
   if(INQUIRY_OPERATIONS.some(c=>c.id===capabilityId)){
    if(capabilityId==='inquiry.start'&&(sessions.hasSession(state.profileId)||recall.hasSession()))throw Error('Finish or discard the current assessment first');
    return inquiry.execute({state,capabilityId,input,commit:commitProfilePatch,clock});

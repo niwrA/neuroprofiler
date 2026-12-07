@@ -11,6 +11,7 @@ import {competingExplanationDefinition,inspectCompetingExplanations} from '../do
 import {physiologyDefinition} from '../domain/physiological-regulation.js';
 import {endocrineDefinition} from '../domain/endocrine-lifespan.js';
 import {cognitiveDefinition,cognitivePerformance} from '../domain/cognitive-processes.js';
+import {responseDefinition} from '../domain/response-speed.js';
 import {preTaskOptions} from '../domain/pre-task-context.js';
 import {evaluatePersonalModels,personalLearningDefinition} from '../domain/personal-model-learning.js';
 import {designOptions,reviewObservationPlan,observationDesignDefinition} from '../domain/personal-research-design.js';
@@ -52,7 +53,7 @@ export const ANALYSIS_QUERIES=Object.freeze([
  query('export.raw','Prepare sensitive raw records',['confirmed'],['confirmed'],true),
 ]);
 const clone=v=>JSON.parse(JSON.stringify(v));
-const definitions={cognition:cognitiveDefinition,endocrine:endocrineDefinition,physiology:physiologyDefinition,explanations:competingExplanationDefinition,moment:dynamicsInstrumentDraft,facet:facetInstrumentDraft,functional:functionalModelDefinition,learning:personalLearningDefinition,design:observationDesignDefinition,protocol:createProtocolDraft,itemReview:createItemReviewReport};
+const definitions={response:responseDefinition,cognition:cognitiveDefinition,endocrine:endocrineDefinition,physiology:physiologyDefinition,explanations:competingExplanationDefinition,moment:dynamicsInstrumentDraft,facet:facetInstrumentDraft,functional:functionalModelDefinition,learning:personalLearningDefinition,design:observationDesignDefinition,protocol:createProtocolDraft,itemReview:createItemReviewReport};
 export function executeAnalysisQuery({state,capabilityId,input,clock}){
  const c=ANALYSIS_QUERIES.find(q=>q.id===capabilityId);if(!c)throw RangeError('Unknown analysis query');
  validateContractInput(c,input);
@@ -88,7 +89,7 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
    if(!Object.hasOwn(definitions,input.definitionId))throw RangeError('Unknown definition');
    return definitions[input.definitionId]();
   }
-  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans,recallRecords:raw.recallRecords??state.recallRecords??[],inquiryRecords:raw.inquiryRecords??state.inquiryRecords??[],explorationRecords:raw.explorationRecords??state.explorationRecords??[],physiologyRecords:raw.physiologyRecords??state.physiologyRecords??[],endocrineRecords:raw.endocrineRecords??state.endocrineRecords??[]});}
+  case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans,recallRecords:raw.recallRecords??state.recallRecords??[],responseRecords:raw.responseRecords??state.responseRecords??[],inquiryRecords:raw.inquiryRecords??state.inquiryRecords??[],explorationRecords:raw.explorationRecords??state.explorationRecords??[],physiologyRecords:raw.physiologyRecords??state.physiologyRecords??[],endocrineRecords:raw.endocrineRecords??state.endocrineRecords??[]});}
   case 'export.summary':{
    const v=legacyProfileProjection(p);
    return {$schema:'https://example.org/neuroprofile/schema/0.1/profile.json',schemaVersion:'0.1.0',createdDate:clock().slice(0,10),locale:'en',displayName:p.name||null,

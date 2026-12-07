@@ -2,7 +2,7 @@
 import {computed,ref,watch,nextTick,onMounted,onBeforeUnmount} from 'vue'
 import {localEnglishVoices,speakDigit} from '../adapters/spoken-digits.js'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
-const emit=defineEmits(['cognition'])
+const emit=defineEmits(['cognition','response'])
 const catalog=props.execute('recall.catalog')
 const linkOptions=ref(props.execute('cognition.pre-task-options')),linkEnabled=ref(false),momentId=ref(''),physiologyId=ref('')
 function refreshLinks(){linkOptions.value=props.execute('cognition.pre-task-options');momentId.value='';physiologyId.value=''}
@@ -113,7 +113,7 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
      <label for="recall-pre-physiology">Earlier physiological observation</label><select id="recall-pre-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in linkOptions.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select>
      <p v-if="linkConflict" role="status">Choose observations from the same reported setting, or link just one.</p><p v-if="!linkOptions.moments.length&&!linkOptions.physiology.length">No available recent reports. You can continue without linking.</p>
     </template></details>
-   <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button>
+   <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button><button class="secondary" @click="emit('response')">Try response speed tasks</button>
   </div>
   <div v-else class="dashboard-widget recall-task" @keydown="editResponseKey">
    <p role="status">{{ session.practice?'Practice':'Trial '+(session.trial-1)+' of '+(session.totalTrials-1) }} · {{ label(session.variantId) }}</p>
