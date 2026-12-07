@@ -21,6 +21,7 @@ import PersonalExplorationView from './components/PersonalExplorationView.vue'
 import PhysiologyView from './components/PhysiologyView.vue'
 import EndocrineView from './components/EndocrineView.vue'
 import RecallPilotView from './components/RecallPilotView.vue'
+import CognitiveProcessesView from './components/CognitiveProcessesView.vue'
 import ProfileComparisonView from './components/ProfileComparisonView.vue'
 import ContextMapView from './components/ContextMapView.vue'
 import AssessmentView from './components/AssessmentView.vue'
@@ -192,7 +193,7 @@ const navItems = [
   { id:'home', label:'Overview', screens:['home'] },
   { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment','interactive','inquiry','exploration'] },
   { id:'observe', label:'Observe', screens:['observe','rhythms'] },
-  { id:'functional-overview', label:'Understand', screens:['functional-overview','patterns','functional-model'] },
+  { id:'functional-overview', label:'Understand', screens:['functional-overview','patterns','functional-model','cognition'] },
   { id:'research', label:'Research', screens:['research','method','about'] },
 ]
 const profilePages=[{id:'inquiry',label:'Functional inquiry'},{id:'exploration',label:'Personal exploration'},{id:'map',label:'Original map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'}]
@@ -471,9 +472,10 @@ onMounted(()=>{
 
       <FunctionalInquiryView v-else-if="screen==='inquiry'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="go('functional-overview')" @explore="go('exploration')" />
       <PersonalExplorationView v-else-if="screen==='exploration'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="openFunctionalRelation" />
-      <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
+      <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" />
       <ProfileMapView v-else-if="screen==='map'" :key="activeProfileId" :projection="legacyProjection" v-model:visual-context="visualContext" @navigate="go" @assess="beginAssessment" @export="exportProfile" @detail="openStat" />
 
+      <CognitiveProcessesView v-else-if="screen==='cognition'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @navigate="go" />
       <FunctionalOverview v-else-if="screen==='functional-overview'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" v-model:selection="overviewSelection" @relation="openFunctionalRelation" @navigate="go" @action="dashboardAction" />
       <PatternView v-else-if="screen==='patterns'" :key="activeProfileId" :projection="legacyProjection" :completed="activeProfile.completed" :questions="researchQuestions" :inspection="researchInspection" v-model:question-id="researchQuestionId" @navigate="go" @assess="startJourney" @assess-context="startContextAssessment" @research="openResearch" />
 

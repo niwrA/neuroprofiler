@@ -2,7 +2,14 @@
 import {computed,ref,watch,nextTick,onMounted,onBeforeUnmount} from 'vue'
 import {localEnglishVoices,speakDigit} from '../adapters/spoken-digits.js'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
+const emit=defineEmits(['cognition'])
 const catalog=props.execute('recall.catalog')
+const linkOptions=ref(props.execute('cognition.pre-task-options')),linkEnabled=ref(false),momentId=ref(''),physiologyId=ref('')
+function refreshLinks(){linkOptions.value=props.execute('cognition.pre-task-options');momentId.value='';physiologyId.value=''}
+const momentChoice=computed(()=>linkOptions.value.moments.find(r=>r.id===momentId.value))
+const physiologyChoice=computed(()=>linkOptions.value.physiology.find(r=>r.id===physiologyId.value))
+const linkConflict=computed(()=>momentChoice.value&&physiologyChoice.value&&momentChoice.value.contextId!==physiologyChoice.value.contextId)
+const reportLabel=r=>new Date(r.recordedAt).toLocaleString()+' · '+r.contextId+' · '+Math.round(r.minutesBefore)+' min before options loaded'
 const history=computed(()=>{props.revision;return props.execute('recall.history').records})
 const variantId=ref(catalog.variants[0].id),variant=computed(()=>catalog.variants.find(v=>v.id===variantId.value))
 const instrumentId=ref(catalog.instruments[0].id)
@@ -31,7 +38,8 @@ function call(id,input){error.value='';try{return props.execute(id,input)}catch(
 function start(){
  const voice=voices.value.find(v=>v.voiceURI===voiceId.value)
  const administration={renderer:'vue-digit-recall-v1',responseMethod:responseMethod.value,...(variant.value.modality==='auditory'?{voice:voice?.voiceURI||'',language:voice?.lang||''}:{})}
- const next=call('recall.start',{variantId:variantId.value,administration,confirmed:true})
+ const preTaskLink=linkEnabled.value&&(momentId.value||physiologyId.value)?{version:linkOptions.value.version,momentId:momentId.value||null,physiologyId:physiologyId.value||null}:null
+ const next=call('recall.start',{variantId:variantId.value,administration,confirmed:true,...(preTaskLink?{preTaskLink}:{})})
  if(next){sessionVoice=variant.value.modality==='auditory'?voice:null;session.value=next;response.value=[];effort.value='not_reported';notice.value='';played.value=false;deliveryFailed.value=false}
 }
 function action(id,extra={}){
@@ -80,7 +88,7 @@ function cancel(){
 }
 function finish(){
  const result=call('recall.finish',{sessionId:session.value.id,effort:effort.value,consent:true})
- if(result){notice.value='Recall pilot saved locally.';sessionVoice=null;session.value=null}
+ if(result){notice.value='Recall pilot saved locally.';sessionVoice=null;session.value=null;linkEnabled.value=false;refreshLinks()}
 }
 function remove(id){if(window.confirm('Delete this saved recall attempt?'))call('recall.delete',{id,confirmed:true})}
 const label=id=>catalog.variants.find(v=>v.id===id)?.label||id
@@ -99,7 +107,13 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
    <p v-if="variant.modality==='visual'">If you rely on spoken output to perceive digits, choose the spoken protocol instead. Changing the stimulus modality changes the protocol.</p>
    <div v-else><label>Local English speech voice<select v-model="voiceId"><option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }} ({{ v.lang }})</option></select></label><p v-if="!voices.length" role="status">No local English speech voice is available in this browser. You can try another device or choose visual digits if accessible to you.</p><p v-else>Use a comfortable listening volume. Audio comes from the browser's local voice; the application does not record your voice.</p></div>
    <label>Planned response method<select v-model="responseMethod"><option value="not_reported">Not reported</option><option value="keyboard">Keyboard</option><option value="touch">Touch</option><option value="mouse">Mouse</option><option value="mixed">Mixed</option><option value="other">Other</option></select></label>
-   <button ref="startButton" class="primary" :disabled="variant.modality==='auditory'&&!voiceId" @click="start">Start practice</button>
+   <details class="research-alternative"><summary>Optional pre-task physiological context</summary><p>You can explicitly link recent reports that describe your conditions before this task. Nothing is selected automatically. Links retain source identifiers, not copies of observations. Reports must be from the preceding {{ linkOptions.windowMinutes }} minutes at task start.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label>
+    <template v-if="linkEnabled"><button type="button" class="secondary" @click="refreshLinks">Refresh available observations</button>
+     <label for="recall-pre-moment">Earlier momentary check-in</label><select id="recall-pre-moment" v-model="momentId"><option value="">Do not link</option><option v-for="r in linkOptions.moments" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select>
+     <label for="recall-pre-physiology">Earlier physiological observation</label><select id="recall-pre-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in linkOptions.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select>
+     <p v-if="linkConflict" role="status">Choose observations from the same reported setting, or link just one.</p><p v-if="!linkOptions.moments.length&&!linkOptions.physiology.length">No available recent reports. You can continue without linking.</p>
+    </template></details>
+   <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button>
   </div>
   <div v-else class="dashboard-widget recall-task" @keydown="editResponseKey">
    <p role="status">{{ session.practice?'Practice':'Trial '+(session.trial-1)+' of '+(session.totalTrials-1) }} · {{ label(session.variantId) }}</p>
