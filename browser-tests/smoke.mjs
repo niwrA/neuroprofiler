@@ -507,6 +507,28 @@ try{
   await region.getByText('Calendar gaps between reported onset dates',{exact:true}).click();await visible(region.getByText('2026-10-10 → 2026-11-12 · 33 days',{exact:true}));
   await primary('Understand').click();await visible(page.getByRole('heading',{name:'Hormonal and lifespan context'}));
  });
+ await check('cognitive process view preserves explicitly linked pre-task observations and historical attempts',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  const recall=page.getByRole('region',{name:'Interactive recall pilot'});
+  await recall.getByText('Optional pre-task physiological context',{exact:true}).click();
+  await recall.getByRole('checkbox',{name:'Link existing observations'}).check();
+  const source=(await current()).physiologyRecords.at(-1);
+  await recall.getByLabel('Earlier physiological observation',{exact:true}).selectOption(source.id);
+  await recall.getByRole('button',{name:'Start practice'}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await recall.getByRole('button',{name:'Next digit',exact:true}).click()}
+   for(const digit of digits)await recall.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await recall.getByRole('button',{name:'Submit sequence'}).click();
+   if(await recall.getByRole('button',{name:'Continue',exact:true}).isVisible())await recall.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await recall.getByRole('button',{name:'Save local result'}).click();await visible(recall.getByText('Recall pilot saved locally.',{exact:true}));
+  assert.equal((await current()).recallRecords.at(-1).preTaskLink.physiologyId,source.id);
+  await recall.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
+  const region=page.getByRole('region',{name:'Cognitive processes and performance'});await visible(region.getByRole('heading',{name:'Repeated performance'}));
+  await visible(region.getByText('No explicit pre-task link. No physiological condition inferred.',{exact:true}).first());
+  await visible(region.getByText(/Linked physiological report/).first());
+  await region.getByRole('button',{name:/^Pattern recognition/}).click();await visible(region.getByText('No implemented direct task for this process yet.',{exact:false}));
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

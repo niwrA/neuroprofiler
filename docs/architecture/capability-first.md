@@ -71,3 +71,6 @@ Biological regulation and learning are explicit functional-model layers. The ver
 
 ## V27 endocrine and lifespan context
 Five mechanistic endocrine axes and six biological timescales make evolving baselines explicit. Optional dated reports retain self-described reproductive context/source, bleeding event, hormone-related context and independent symptoms. No sex/age-based defaults, inferred stages, cycle prediction, hormone concentrations or performance adjustment. Unassigned to real-life settings; raw export only. See [V27 specification](../endocrine-lifespan-v27.md).
+
+## V28 cognitive processes and pre-task context
+Eleven cognitive processes are independently catalogued, with partial coverage from existing forward/reverse recall only. Optional explicit links to unique prior physiological and momentary reports (preceding hour) are validated at start and stored as separately versioned references; old results remain unlinked. A read-only performance capability separates administration groups, attempt order, observed ranges and exact linked-condition categories, including counts of distinct source observations. Deletion or conflicting source IDs do not trigger substitution or inference. No changes to recall stimuli, scoring, or legacy profile scores. See [V28 specification](../cognitive-processes-v28.md).
