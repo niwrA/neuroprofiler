@@ -529,6 +529,21 @@ try{
   await visible(region.getByText(/Linked physiological report/).first());
   await region.getByRole('button',{name:/^Pattern recognition/}).click();await visible(region.getByText('No implemented direct task for this process yet.',{exact:false}));
  });
+ await check('response speed task records explicit timing and accuracy separately from recall',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Response speed',exact:true}).click();
+  const region=page.getByRole('region',{name:'Response speed tasks'});
+  await region.getByRole('button',{name:'Start response practice'}).click();
+  for(let i=0;i<14;i++){
+   await visible(region.locator('[data-response-phase="stimulus"]'));
+   await page.waitForTimeout(140);await page.keyboard.press('Space');
+   if(i<13)await region.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await visible(region.getByRole('heading',{name:'Observed response performance'}));
+  await region.getByRole('button',{name:'Save response result'}).click();await visible(region.getByText('Response task saved locally.',{exact:true}));
+  const r=(await current()).responseRecords.at(-1);assert.equal(r.trials.length,14);assert.equal(r.trials.filter(t=>!t.practice&&t.outcome==='correct').length,12);
+  await region.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
+  const c=page.getByRole('region',{name:'Cognitive processes and performance'});await c.getByRole('button',{name:/^Processing speed/}).click();await visible(c.getByRole('heading',{name:'Repeated response performance'}));await visible(c.getByText('12/12 correct',{exact:false}));
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
