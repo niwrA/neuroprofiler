@@ -15,7 +15,7 @@ export const PROCESSES=Object.freeze([
  p('executive','Executive control','Selection, inhibition, switching and planning of actions.',['Rule-specific errors','Switching cost','Completion'],'Rule switching with separate repeat trials'),
  p('learning','Learning','Changes in performance through experience, retention and transfer.',['Acquisition trajectory','Retention','Transfer'],'Repeated equivalent task forms'),
  p('perception','Perceptual processing','Discrimination and integration of sensory information.',['Discrimination accuracy','Latency','Interference'],'Modality-specific discrimination tasks'),
- p('metacognition','Metacognition','Monitoring and evaluation of one's own performance.',['Confidence','Accuracy','Calibration'],'Confidence reports alongside measured outcomes')
+ p('metacognition','Metacognition','Monitoring and evaluation of personal performance.',['Confidence','Accuracy','Calibration'],'Confidence reports alongside measured outcomes')
 ]);
 const variantProcess=v=>v.responseOrder==='forward'?'short-term-memory':'working-memory';
 export function cognitiveDefinition(){
