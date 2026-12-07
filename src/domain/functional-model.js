@@ -6,6 +6,8 @@ import { CONTEXT_IDS } from './facet-measurement.js';
 
 export const FUNCTIONAL_MODEL_VERSION='functional-model-v10.1';
 export const MODEL_LAYERS=Object.freeze([
+  {id:'physiology',label:'Physiological regulation',source:'V26 mechanistic catalog and separate physiological observations',role:'Biological regulation constrains functional processes. General mechanisms, reported physiological history and measured signals remain distinct; no individual neurochemical state is estimated.'},
+  {id:'learning',label:'Learning and acquired strategies',source:'Reported experience and future task learning observations',role:'Experience-dependent plasticity, habits, skills and strategies interact with physiology and context; not inferred independently from behavior.'},
   {id:'profile',label:'Reported tendencies and preferences',source:'V22 functional inquiry, legacy general/context assessment and v8 facet reports',role:'Hypothesis context only. Not a latent trait estimate or numeric model parameter.'},
   {id:'state',label:'Reported momentary state',source:'v9 momentary instrument',role:'Energy, fatigue, stress, motivation and effort; ordinal self-reports.'},
   {id:'conditions',label:'Reported conditions',source:'v9 momentary instrument',role:'Setting, sensory load, time pressure. Conditions between check-ins are unknown.'},

@@ -33,6 +33,7 @@ const topicSummary=t=>[
    <div class="dashboard-widget"><h2>Personal evaluations</h2><strong>{{ data.coverage.explorations }}</strong><p>Appraisals, intentions and optional contrasts</p><button class="widget-action" @click="emit('navigate','exploration')">Explore what matters →</button></div>
    <div class="dashboard-widget"><h2>Momentary check-ins</h2><strong>{{ data.coverage.moments }}</strong><p>Reported states and conditions</p><button class="widget-action" @click="emit('action','observe.moment')">Open log →</button></div>
    <div class="dashboard-widget"><h2>Recalled occasions</h2><strong>{{ data.coverage.occasions }}</strong><p>Separate reports of behavior, effort and after-effects</p><button class="widget-action" @click="emit('action','observe.facet')">Open experiences →</button></div>
+   <div class="dashboard-widget"><h2>Physiological observations</h2><strong>{{ data.coverage.physiology }}</strong><p>Sleep history, hunger, irritability and optional measured signals</p><button class="widget-action" @click="emit('action','observe.physiology')">Open physiology →</button></div>
    <div class="dashboard-widget"><h2>Interactive tasks</h2><strong>{{ data.coverage.unassignedTaskAttempts }}</strong><p>All saved attempts; real-life setting not recorded</p><button class="widget-action" @click="emit('navigate','interactive')">Open tasks →</button></div>
   </div>
   <p class="widget-meta">Counts describe records, not ability, importance or completeness. The setting filter applies to reports with a recorded setting only.</p>

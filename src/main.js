@@ -6,5 +6,6 @@ import './experience/dashboard-editor.css'
 import './experience/assessment-layout.css'
 import './experience/functional-overview.css'
 import './experience/competing-explanations.css'
+import './experience/physiology.css'
 
 createApp(App).mount('#app')
