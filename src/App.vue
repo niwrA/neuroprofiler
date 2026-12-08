@@ -24,6 +24,7 @@ import RecallPilotView from './components/RecallPilotView.vue'
 import ResponseSpeedView from './components/ResponseSpeedView.vue'
 import PatternTaskView from './components/PatternTaskView.vue'
 import LearningTaskView from './components/LearningTaskView.vue'
+import LongitudinalView from './components/LongitudinalView.vue'
 import CognitiveProcessesView from './components/CognitiveProcessesView.vue'
 import ProfileComparisonView from './components/ProfileComparisonView.vue'
 import ContextMapView from './components/ContextMapView.vue'
@@ -197,7 +198,7 @@ const navItems = [
   { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment','interactive','response-speed','pattern-task','learning-task','inquiry','exploration'] },
   { id:'observe', label:'Observe', screens:['observe','rhythms'] },
   { id:'functional-overview', label:'Understand', screens:['functional-overview','patterns','functional-model','cognition'] },
-  { id:'research', label:'Research', screens:['research','method','about'] },
+  { id:'research', label:'Research', screens:['research','longitudinal','method','about'] },
 ]
 const profilePages=[{id:'inquiry',label:'Functional inquiry'},{id:'exploration',label:'Personal exploration'},{id:'map',label:'Original map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'},{id:'response-speed',label:'Response speed'},{id:'pattern-task',label:'Pattern tasks'},{id:'learning-task',label:'Learning and memory'}]
 const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'endocrine',label:'Hormonal context'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
@@ -496,9 +497,10 @@ onMounted(()=>{
         <div class="workspace-privacy"><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></div>
       </section>
 
+      <LongitudinalView v-else-if="screen==='longitudinal'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @navigate="go" />
       <section v-else-if="screen === 'research'" class="workspace-view">
         <div class="page-intro"><p class="eyebrow">Research · optional personal inquiry</p><h1>Follow the questions<br><em>that matter to you.</em></h1><p>Choose what you want to understand. Collecting additional information is optional and is never a condition for using your profile.</p></div>
-        <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id;planScope=null">{{ page.label }}</button><button @click="go('method')">Methods and privacy</button></nav>
+        <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id;planScope=null">{{ page.label }}</button><button @click="go('longitudinal')">Measurement programmes</button><button @click="go('method')">Methods and privacy</button></nav>
         <ObservationDesign v-if="researchMode === 'plans'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :contexts="availableContexts" :initial-scope="planScope" :storage-error="planError" @save="saveObservationPlan" @stop="endObservationPlan" @delete="deleteObservationPlan" @observe="openObservation('moment')" />
         <EvidenceView v-else :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       </section>
