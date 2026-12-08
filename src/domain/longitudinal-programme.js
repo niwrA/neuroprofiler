@@ -44,7 +44,9 @@ export const nominalCount=request=>request.weeks*request.weekdays.length*request
 export function calendar(request){
  const r=normalizeSchedule(request),occurrences=[];
  for(let i=0;i<r.weeks*7;i++){const date=addDays(r.startDate,i),weekday=new Date(date+'T00:00:00Z').getUTCDay()||7;if(!r.weekdays.includes(weekday))continue;
- for(const time of r.localTimes){const x=resolveCivil({date,time,zone:r.zone});occurrences.push({id:date+'T'+time,plannedLocalTime:date+'T'+time,zone:r.zone,resolution:x.status,plannedUtc:x.status==='unique'?x.candidates[0]:null,links:[],skippedAt:null})}}
+ for(const time of r.localTimes){const x=resolveCivil({date,time,zone:r.zone});occurrences.push({id:date+'T'+time,plannedLocalTime:date+'T'+time,zone:r.zone,resolution:x.status,plannedUtc:x.status==='unique'?x.candidates[0]:null,links:[],skippedAt:null,skipTransitionCount:null})}}
+ const uniqueSlots=occurrences.filter(o=>o.plannedUtc);
+ for(let i=1;i<uniqueSlots.length;i++)if(Date.parse(uniqueSlots[i].plannedUtc)-Date.parse(uniqueSlots[i-1].plannedUtc)<=2*r.windowMinutes*MINUTE)throw Error('Scheduled UTC windows overlap at a timezone transition');
  return occurrences;
 }
 export function createProgramme({id,createdAt,request}){
@@ -75,6 +77,8 @@ export function transitionProgramme(p,{type,now,confirmed}){
 }
 function statusAt(p,t){let status='active';for(const x of p.transitions){if(Date.parse(x.at)>t)break;status=x.type==='pause'?'paused':x.type==='resume'?'active':'stopped'}return status}
 function bounds(p,o){const t=Date.parse(o.plannedUtc),w=p.request.windowMinutes*MINUTE;return [t-w,t+w]}
+function activeInterval(p,start,end){return statusAt(p,start)==='active'&&statusAt(p,end)==='active'&&!p.transitions.some(x=>Date.parse(x.at)>start&&Date.parse(x.at)<end&&x.type==='pause')}
+function eligibleInterval(p,o,start,end){const [open]=bounds(p,o);return start>=Math.max(open,Date.parse(p.createdAt))&&end>=start&&end<nextCutoff(p,o)&&activeInterval(p,start,end)&&(end<Date.parse(o.plannedUtc)||statusAt(p,Date.parse(o.plannedUtc))==='active')}
 function nextCutoff(p,o){const i=p.occurrences.findIndex(x=>x.id===o.id),next=p.occurrences.slice(i+1).find(x=>x.plannedUtc);return next?bounds(p,next)[0]:bounds(p,o)[1]+DAY}
 export function occurrenceView(p,o,refs,now){
  const t=nowMs(now),resolved=o.links.filter(l=>refs.some(r=>matches(r,l.record))),unresolved=o.links.length-resolved.length;
@@ -102,14 +106,14 @@ export function attachAnchor(p,{occurrenceId,kind,recordId,now,confirmed},refs,a
  const anchor=p.anchors.find(a=>a.id===record.variantId&&a.kind===record.kind&&a.version===record.version);
  if(!anchor||o.links.some(l=>l.record.variantId===record.variantId))throw Error('Anchor does not match or already attached');
  const started=Date.parse(record.startedAt),ended=Date.parse(record.recordedAt),[open,close]=bounds(p,o);
- if(!Number.isFinite(started)||!Number.isFinite(ended)||started<Date.parse(p.createdAt)||started<open||ended<started||ended>t||ended>=nextCutoff(p,o)||statusAt(p,started)!=='active'||statusAt(p,ended)!=='active'||statusAt(p,Date.parse(o.plannedUtc))!=='active')throw Error('Record outside eligible programme interval');
- const link={record:{...record},linkedAt:now,timing:started<=close&&ended<=close?'on-time':'late'};
+ if(!Number.isFinite(started)||!Number.isFinite(ended)||ended>t||!eligibleInterval(p,o,started,ended))throw Error('Record outside eligible programme interval');
+ const link={record:{...record},linkedAt:now,transitionCount:p.transitions.length,timing:started<=close&&ended<=close?'on-time':'late'};
  return {...p,occurrences:p.occurrences.map(x=>x.id===o.id?{...x,links:[...x.links,link]}:x)};
 }
 export function skipOccurrence(p,{occurrenceId,now,confirmed}){
  const t=nowMs(now),o=p.occurrences.find(x=>x.id===occurrenceId);
  if(confirmed!==true||p.status!=='active'||t<latestTime(p)||!o?.plannedUtc||o.skippedAt||o.links.length||statusAt(p,Date.parse(o.plannedUtc))!=='active'||t>bounds(p,o)[1])throw Error('Occurrence cannot be skipped');
- return {...p,occurrences:p.occurrences.map(x=>x.id===o.id?{...x,skippedAt:now}:x)};
+ return {...p,occurrences:p.occurrences.map(x=>x.id===o.id?{...x,skippedAt:now,skipTransitionCount:p.transitions.length}:x)};
 }
 export function isProgramme(p){
  try{
@@ -124,10 +128,14 @@ export function isProgramme(p){
   const o=p.occurrences[i],g=generated.occurrences[i];
   for(const key of ['id','plannedLocalTime','zone','resolution','plannedUtc'])if(o[key]!==g[key])return false;
   if(!Array.isArray(o.links)||o.skippedAt!==null&&!iso(o.skippedAt)||o.skippedAt&&o.links.length||!o.plannedUtc&&(o.links.length||o.skippedAt))return false;
+  const historyPrefix=(count,at)=>{if(!Number.isInteger(count)||count<0||count>p.transitions.length)throw Error('Invalid transition prefix');if(count&&Date.parse(p.transitions[count-1].at)>Date.parse(at)||count<p.transitions.length&&Date.parse(p.transitions[count].at)<Date.parse(at))throw Error('Invalid event ordering');return {...p,transitions:p.transitions.slice(0,count)}};
+  if(o.skippedAt){const past=historyPrefix(o.skipTransitionCount,o.skippedAt),t=Date.parse(o.skippedAt);if(t<Date.parse(p.createdAt)||t>bounds(p,o)[1]||statusAt(past,t)!=='active'||statusAt(past,Date.parse(o.plannedUtc))!=='active')return false}
+  else if(o.skipTransitionCount!==null)return false;
   const variants=new Set();for(const l of o.links){const r=l.record;
    if(!r||typeof r.recordId!=='string'||!r.recordId||!iso(l.linkedAt)||!iso(r.startedAt)||!iso(r.recordedAt)||Date.parse(r.startedAt)<Date.parse(p.createdAt)||Date.parse(r.recordedAt)<Date.parse(r.startedAt)||Date.parse(l.linkedAt)<Date.parse(r.recordedAt)||!p.anchors.some(a=>a.id===r.variantId&&a.version===r.version&&a.kind===r.kind)||!['on-time','late'].includes(l.timing)||seen.has(refKey(r))||variants.has(r.variantId))return false;
    const [open,close]=bounds(p,o),start=Date.parse(r.startedAt),end=Date.parse(r.recordedAt);
-   if(start<open||end>=nextCutoff(p,o)||l.timing!==(start<=close&&end<=close?'on-time':'late')||statusAt(p,start)!=='active'||statusAt(p,end)!=='active'||statusAt(p,Date.parse(o.plannedUtc))!=='active')return false;
+   const past=historyPrefix(l.transitionCount,l.linkedAt);
+   if(!eligibleInterval(past,o,start,end)||l.timing!==(start<=close&&end<=close?'on-time':'late')||statusAt(past,Date.parse(l.linkedAt))!=='active')return false;
    seen.add(refKey(r));variants.add(r.variantId);
   }
  }
