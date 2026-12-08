@@ -1,7 +1,7 @@
 /** Portable, data-minimized person-model projection. NOT anonymous or validated.
  * Only explicit allowlisted semantic values leave the local workspace. */
-import {cognitiveDefinition,cognitivePerformance} from './cognitive-processes.js';
-import {INQUIRY_VERSION,TOPICS,RESPONSES,isInquiryRecord,responseFor} from './functional-inquiry.js';
+import {cognitiveDefinition,cognitivePerformance,LEARNING_PROCESSES} from './cognitive-processes.js';
+import {INQUIRY_VERSION,TOPICS,isInquiryRecord,responseFor} from './functional-inquiry.js';
 import {EXPLORATION_VERSION,APPRAISALS,GOALS,isExplorationRecord} from './personal-context-exploration.js';
 export const PORTABLE_VERSION='1.0.0';
 export const PORTABLE_MODES=['cognitive','contextual','combined'];
@@ -22,13 +22,16 @@ function portableCognition(state){
     metrics=[metric('correct-responses','count/12',ss.map(s=>s.correct)),metric('median-correct-latency','ms',ss.map(s=>s.medianCorrectMs),50),metric('mad-correct-latency','ms',ss.map(s=>s.madCorrectMs),50)];
    }else if(p.id==='pattern-recognition'){
     metrics=[metric('correct-rule-identifications','count/2',ss.map(s=>s.identification.correct)),metric('correct-instructed-applications','count/12',ss.map(s=>s.application.correct))];
+   }else if(LEARNING_PROCESSES.includes(p.id)){
+    metrics=g.phase==='delayed'?[metric('delayed-cued-recall','count/6',ss.map(s=>s.delayed.recall.correct)),metric('delayed-recognition','count/6',ss.map(s=>s.delayed.recognition.correct))]:[1,2,3].map(round=>metric('acquisition-round-'+round,'count/6',ss.map(s=>s.rounds[round-1].correct)));
    }else{
     metrics=[metric('exact-sequences','count/6',ss.map(s=>s.exactTrials)),metric('matching-positions','count/24',ss.map(s=>s.positionMatches))];
    }
    const method=a.responseMethod??a.inputMethod;
    return {protocolId:g.variantId,protocolVersion:g.version,protocolLabel:g.label,responseMethod:methods.includes(method)?method:'not_reported',attemptCountBand:counts(g.attemptCount),metrics,
     ...(p.id==='processing-speed'?{deviceContext:['same_device','other_device','not_reported'].includes(a.deviceContext)?a.deviceContext:'not_reported'}:{}),
-    ...(p.id==='pattern-recognition'?{ruleOrder:g.ruleOrder.filter(r=>['shape','quantity','both','one'].includes(r))}:{})};
+    ...(p.id==='pattern-recognition'?{ruleOrder:g.ruleOrder.filter(r=>['shape','quantity','both','one'].includes(r))}:{}),
+    ...(LEARNING_PROCESSES.includes(p.id)?{formId:g.formId,phase:g.phase,...(g.phase==='delayed'?{delayBand:g.delayBand,acquisitionResponseMethod:a.acquisitionResponseMethod}:{})}:{})};
   });
   return {id:p.id,label:p.label,description:p.description,status:groups.length?'observed_exploratory_performance':p.availableProtocols.length?'no_eligible_records':'not_measured_by_current_protocols',groups};
  });
@@ -76,6 +79,6 @@ export function buildPortablePersonModel(state,{mode='cognitive'}={}){
   evidenceStatus:'unvalidated_exploratory',privacy:{directIdentifiersIncluded:false,recordIdentifiersIncluded:false,exactTimestampsIncluded:false,freeTextIncluded:false,rawTaskResponsesIncluded:false,biologicalReportsIncluded:false,anonymityGuaranteed:false},
   ...(mode!=='contextual'?{cognitiveProcesses:portableCognition(state)}:{}),
   ...(mode!=='cognitive'?{contextualSelfReports:portableContext(state)}:{}),
-  interpretation:{purpose:'Voluntary personal self-understanding and exploratory adaptation',causalClaim:false,diagnostic:false,populationNorms:false,limitations:['A portable snapshot of selected observations, not a fitted model of innate ability or health.','Missing or unmeasured evidence is not a low score or absence of a trait.','Observed ranges are descriptive across eligible attempts, not confidence intervals. Latency ranges are rounded to the nearest 50 ms; null means unavailable.','Each group preserves its original administration stratum, but detailed device, renderer, voice and language identifiers are intentionally withheld. Do not pool groups or assume equal difficulty.','Context reports are the latest unambiguous substantive responses per setting/topic; dates and followups are withheld. They may be stale and are not objective performance measures.','Do not use for diagnosis, hiring, insurance or other consequential decisions. This data can remain identifying and sensitive even without direct identifiers.']},
+  interpretation:{purpose:'Voluntary personal self-understanding and exploratory adaptation',causalClaim:false,diagnostic:false,populationNorms:false,limitations:['A portable snapshot of selected observations, not a fitted model of innate ability or health.','Missing or unmeasured evidence is not a low score or absence of a trait.','Observed ranges are descriptive across eligible attempts, not confidence intervals. Latency ranges are rounded to the nearest 50 ms; null means unavailable.','Each group preserves its original administration stratum, but detailed device, renderer, voice and language identifiers are intentionally withheld. Do not pool groups or assume equal difficulty.','Association and learning share the same acquisition evidence; do not count them as independent observations. Delayed retrieval depends on interval, language and prior exposure, and delay bands are not validated thresholds.','Context reports are the latest unambiguous substantive responses per setting/topic; dates and followups are withheld. They may be stale and are not objective performance measures.','Do not use for diagnosis, hiring, insurance or other consequential decisions. This data can remain identifying and sensitive even without direct identifiers.']},
  };
 }
