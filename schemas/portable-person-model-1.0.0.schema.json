@@ -144,7 +144,12 @@
                           "correct-rule-identifications",
                           "correct-instructed-applications",
                           "exact-sequences",
-                          "matching-positions"
+                          "matching-positions",
+                          "acquisition-round-1",
+                          "acquisition-round-2",
+                          "acquisition-round-3",
+                          "delayed-cued-recall",
+                          "delayed-recognition"
                         ]
                       },
                       "unit": {
@@ -207,6 +212,37 @@
                   "minItems": 2,
                   "maxItems": 2,
                   "uniqueItems": true
+                },
+                "formId": {
+                  "enum": [
+                    "form-a",
+                    "form-b"
+                  ]
+                },
+                "phase": {
+                  "enum": [
+                    "acquisition",
+                    "delayed"
+                  ]
+                },
+                "delayBand": {
+                  "enum": [
+                    "5-29_minutes",
+                    "30-119_minutes",
+                    "2-24_hours",
+                    "1-3_days",
+                    "3+_days"
+                  ]
+                },
+                "acquisitionResponseMethod": {
+                  "enum": [
+                    "keyboard",
+                    "touch",
+                    "mouse",
+                    "mixed",
+                    "other",
+                    "not_reported"
+                  ]
                 }
               },
               "required": [
