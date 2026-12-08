@@ -2313,6 +2313,43 @@
           "note": "Refined V39 specification; independent runtime adapter verification required."
         }
       ]
+    },
+    {
+      "id": "np.SkipRequest",
+      "name": "Skip occurrence request",
+      "description": "Explicitly skip an empty future or due slot.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "now": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "occurrenceId",
+          "now",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "note": "Observed source, normalized specification."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -3478,7 +3515,8 @@
       ],
       "criteria": [
         "Minimum four weeks; default eight; stable occurrences, DST and travel handling; no backdating.",
-        "Allocate ID and creation time explicitly; reject backdated first unique slot; retain DST unavailable occurrences."
+        "Allocate ID and creation time explicitly; reject backdated first unique slot; retain DST unavailable occurrences.",
+        "Reject overlapping civil or UTC time windows; retain unavailable DST slots and named timezone."
       ],
       "scenarios": [],
       "effects": "none",
@@ -3486,17 +3524,24 @@
         "longitudinal.nominal-count",
         "longitudinal.resolve-civil"
       ],
-      "status": "draft",
+      "status": "observed",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
           "revision": "89bde6b87cb028997959465e99eb2034f369f505",
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
+        },
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "symbol": "longitudinal.create / longitudinal.preview",
+          "note": "Observed first calendar slice, normalized Programme projection; storage action separately exposed."
         }
       ],
       "openQuestions": [
-        "Calendar exceptions, daylight-saving handling, late/missed slot transitions and actual completion storage require independently executable contracts."
+        "Calendar exceptions, user-selected replacement slots, append-only extension and cross-device timezone-database change handling remain future work."
       ]
     },
     {
@@ -3531,13 +3576,20 @@
       "scenarios": [],
       "effects": "write",
       "children": [],
-      "status": "draft",
+      "status": "observed",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
           "revision": "89bde6b87cb028997959465e99eb2034f369f505",
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
+        },
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "symbol": "longitudinal.attach",
+          "note": "Actual runtime resolves record reference by kind/recordId inside local profile; normalized expected outcome is not literal runtime return."
         }
       ],
       "action": {
@@ -3562,7 +3614,7 @@
         "idempotency": "required"
       },
       "openQuestions": [
-        "Runtime lookup and programme-wide uniqueness must be enforced independently of user-supplied reference; projection adapter not yet bound."
+        "Runtime lookup and uniqueness now enforced. Normalized expected refusal/result wrapper remains an adapter gap. Task completion is manually linked in this first slice."
       ]
     },
     {
@@ -3589,14 +3641,24 @@
       "scenarios": [],
       "effects": "none",
       "children": [],
-      "status": "draft",
+      "status": "observed",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
           "revision": "89bde6b87cb028997959465e99eb2034f369f505",
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
+        },
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "symbol": "longitudinal.exposures",
+          "note": "Partial observed slice: only completed saved anchors. Preview, aborted, unsaved and outside exposures remain unobserved."
         }
+      ],
+      "openQuestions": [
+        "Instrument-start durable exposure hooks and prior-item exposure, including aborted and preview exposures, remain outstanding. No adjusted estimates from the saved-only series."
       ]
     },
     {
@@ -5588,13 +5650,20 @@
       ],
       "effects": "none",
       "children": [],
-      "status": "draft",
+      "status": "observed",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
           "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Refined V39 specification; independent runtime adapter verification required."
+        },
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/domain/longitudinal-programme.js",
+          "symbol": "resolveCivil",
+          "note": "Actual independent pure function; runtime preview uses it. Model scenarios tested directly."
         }
       ]
     },
@@ -5733,18 +5802,26 @@
         }
       ],
       "criteria": [
-        "Stop is terminal; reject invalid or unconfirmed transition; no retroactive schedule rewrite."
+        "Stop is terminal; reject invalid or unconfirmed transition; no retroactive schedule rewrite.",
+        "Earlier linked records survive later pause/stop, including transitions before nominal time; active interval must not cross a pause."
       ],
       "scenarios": [],
       "effects": "write",
       "children": [],
-      "status": "draft",
+      "status": "observed",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
           "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Refined V39 specification; independent runtime adapter verification required."
+        },
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "symbol": "longitudinal.transition",
+          "note": "Lifecycle persistence and explicit time; actual controller returns reviewed programme."
         }
       ],
       "action": {
@@ -5800,15 +5877,84 @@
       "scenarios": [],
       "effects": "read",
       "children": [],
-      "status": "draft",
+      "status": "observed",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
           "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Refined V39 specification; independent runtime adapter verification required."
+        },
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "symbol": "longitudinal.history",
+          "note": "Actual runtime returns reviewed programme list and eligible records; normalized per-programme projection."
         }
       ]
+    },
+    {
+      "id": "longitudinal.skip",
+      "name": "Skip a planned occurrence",
+      "description": "Record explicit skip without creating a performance score.",
+      "category": "Longitudinal/Calendar",
+      "input": [
+        {
+          "name": "before",
+          "type": "np.Programme"
+        },
+        {
+          "name": "request",
+          "type": "np.SkipRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "after",
+          "type": "np.Programme"
+        },
+        {
+          "name": "result",
+          "type": "np.OperationResult"
+        }
+      ],
+      "criteria": [
+        "Requires confirmation, active programme and empty available slot; skipped is not missed or scored."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "note": "Observed source, normalized specification."
+        }
+      ],
+      "action": {
+        "effect": "Record explicit skip without creating a performance score.",
+        "transitions": [
+          {
+            "resource": "measurement programme",
+            "before": "before",
+            "after": "after",
+            "changesWhen": {
+              "source": {
+                "from": "external",
+                "key": "result"
+              },
+              "path": [
+                "status"
+              ],
+              "equals": "saved"
+            }
+          }
+        ],
+        "idempotency": "not-guaranteed"
+      }
     }
   ],
   "journeys": [
@@ -6319,7 +6465,10 @@
         }
       ],
       "status": "draft",
-      "scenarios": []
+      "scenarios": [],
+      "openQuestions": [
+        "Analysis is a future separate phase; current implementation only creates/reviews programmes and reports saved exposure."
+      ]
     },
     {
       "id": "daily-play",
@@ -7056,7 +7205,7 @@
       "outcomes": [
         "Explicit recorded occurrence status and links"
       ],
-      "status": "draft",
+      "status": "observed",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
@@ -7064,7 +7213,10 @@
           "path": "docs/longitudinal-measurement-v32.md"
         }
       ],
-      "scenarios": []
+      "scenarios": [],
+      "openQuestions": [
+        "Explicit manual link only; guided multi-task orchestration and pre-task context remain future work."
+      ]
     },
     {
       "id": "adaptive-play",
@@ -7399,6 +7551,61 @@
           }
         }
       ]
+    },
+    {
+      "id": "review-programme",
+      "name": "Review a measurement programme",
+      "goal": "Inspect participation, missingness and saved evidence without inferring cyclic variation.",
+      "external": [
+        {
+          "name": "programme",
+          "type": "np.Programme"
+        },
+        {
+          "name": "clock",
+          "type": "np.Clock"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "longitudinal.review",
+          "bindings": {
+            "programme": {
+              "from": "external",
+              "key": "programme"
+            },
+            "clock": {
+              "from": "external",
+              "key": "clock"
+            },
+            "evidence": {
+              "from": "external",
+              "key": "evidence"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Descriptive coverage and unresolved links"
+      ],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "45d072f239241e6697f7d33a3f6854c01f9a69b2",
+          "path": "src/application/longitudinal-operations.js",
+          "note": "Observed source, normalized specification."
+        }
+      ],
+      "roleIds": [
+        "participant"
+      ],
+      "scenarios": []
     }
   ],
   "profiles": [
@@ -7468,7 +7675,8 @@
         "selected-puzzle",
         "reflect-opportunity",
         "verify-coverage",
-        "verify-schedule-size"
+        "verify-schedule-size",
+        "review-programme"
       ],
       "profiles": [
         "standard",
@@ -7731,6 +7939,12 @@
                 "label": "Inspect proposed snapshot burden",
                 "kind": "command",
                 "journey": "verify-schedule-size"
+              },
+              {
+                "id": "journey-review-programme",
+                "label": "Review a measurement programme",
+                "kind": "command",
+                "journey": "review-programme"
               }
             ]
           },
