@@ -8,5 +8,6 @@ import './experience/functional-overview.css'
 import './experience/competing-explanations.css'
 import './experience/physiology.css'
 import './experience/response-speed.css'
+import './experience/pattern-task.css'
 
 createApp(App).mount('#app')
