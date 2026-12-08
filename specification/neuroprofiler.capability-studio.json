@@ -3003,6 +3003,9 @@
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
         }
+      ],
+      "openQuestions": [
+        "Calendar exceptions, daylight-saving handling, late/missed slot transitions and actual completion storage require independently executable contracts."
       ]
     },
     {
@@ -3328,6 +3331,9 @@
           "path": "docs/adaptive-exploration-v34.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
         }
+      ],
+      "openQuestions": [
+        "A selected puzzle must be resolved from its immutable offer before starting; ties, neither and skip are separate interaction paths. No end-to-end choice-to-play implementation claimed."
       ]
     },
     {
@@ -6140,6 +6146,427 @@
         }
       ],
       "scenarios": []
+    },
+    {
+      "id": "profile-management",
+      "name": "Manage my local profile",
+      "goal": "Inspect local profiles and switch explicitly to a selected scope.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        }
+      ],
+      "steps": [
+        {
+          "id": "list",
+          "capability": "profile.list",
+          "bindings": {}
+        },
+        {
+          "id": "switch",
+          "capability": "profile.switch",
+          "bindings": {
+            "scope": {
+              "from": "external",
+              "key": "scope"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Active scope explicitly selected; old sessions invalidated"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/profile-operations.js"
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "scheduled-snapshot",
+      "name": "Complete a scheduled snapshot",
+      "goal": "Associate actual observations with a selected planned occurrence; no zero score on missed slot.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "occurrence",
+          "type": "np.Occurrence"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        }
+      ],
+      "steps": [
+        {
+          "id": "link",
+          "capability": "longitudinal.link",
+          "bindings": {
+            "occurrence": {
+              "from": "external",
+              "key": "occurrence"
+            },
+            "evidence": {
+              "from": "external",
+              "key": "evidence"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Explicit recorded occurrence status and links"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/longitudinal-measurement-v32.md"
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "adaptive-play",
+      "name": "Play an adaptive challenge",
+      "goal": "Choose a suitable challenge and solve a genuinely selected puzzle; record mode separately.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "preferences",
+          "type": "np.Preferences"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        }
+      ],
+      "steps": [
+        {
+          "id": "adapt",
+          "capability": "play.adapt",
+          "bindings": {
+            "preferences": {
+              "from": "external",
+              "key": "preferences"
+            },
+            "evidence": {
+              "from": "external",
+              "key": "evidence"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Difficulty proposal, subject to acceptance or override"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/adaptive-exploration-v34.md"
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "selected-puzzle",
+      "name": "Solve my selected puzzle",
+      "goal": "Play the accepted puzzle after the choice opportunity.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "puzzle",
+          "type": "np.Puzzle"
+        },
+        {
+          "name": "choice",
+          "type": "np.Choice"
+        }
+      ],
+      "steps": [
+        {
+          "id": "solve",
+          "capability": "play.solve",
+          "bindings": {
+            "puzzle": {
+              "from": "external",
+              "key": "puzzle"
+            },
+            "choice": {
+              "from": "external",
+              "key": "choice"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Known exposure and outcome, separate from anchor measurements"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/adaptive-exploration-v34.md"
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "reflect-opportunity",
+      "name": "Reflect on an activity I tried",
+      "goal": "Compare the experienced value of an activity with a personal goal.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "goal",
+          "type": "np.Goal"
+        },
+        {
+          "name": "experience",
+          "type": "np.StrategyExperience"
+        }
+      ],
+      "steps": [
+        {
+          "id": "reflect",
+          "capability": "opportunity.reflect",
+          "bindings": {
+            "goal": {
+              "from": "external",
+              "key": "goal"
+            },
+            "experience": {
+              "from": "external",
+              "key": "experience"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Tentative fit evidence and possible tradeoffs"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/person-model-foundation-v36.md"
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "verify-coverage",
+      "name": "Inspect evidence coverage independently",
+      "goal": "Count supplied observations without personal inference.",
+      "roleIds": [
+        "research-reviewer"
+      ],
+      "external": [
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        }
+      ],
+      "steps": [
+        {
+          "id": "count",
+          "capability": "evidence.coverage",
+          "bindings": {
+            "evidence": {
+              "from": "external",
+              "key": "evidence"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Coverage only"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/functional-overview-v24.md"
+        }
+      ],
+      "scenarios": [
+        {
+          "name": "No observations",
+          "external": {
+            "evidence": {
+              "observations": []
+            }
+          },
+          "expected": {
+            "count": {
+              "state": "simulated",
+              "output": {
+                "coverage": {
+                  "observationCount": 0,
+                  "hasEvidence": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "One supplied observation",
+          "external": {
+            "evidence": {
+              "observations": [
+                {
+                  "id": "synthetic-1",
+                  "kind": "task",
+                  "context": {
+                    "setting": "unassigned",
+                    "activity": "synthetic"
+                  },
+                  "sourceVersion": "test.1",
+                  "recordedAt": "2026-01-01T10:00:00Z",
+                  "outcomes": [],
+                  "status": "observed"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "count": {
+              "state": "simulated",
+              "output": {
+                "coverage": {
+                  "observationCount": 1,
+                  "hasEvidence": true
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "verify-schedule-size",
+      "name": "Inspect proposed snapshot burden",
+      "goal": "Calculate nominal scheduled count before calendar generation.",
+      "roleIds": [
+        "participant",
+        "research-reviewer"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.ScheduleRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "count",
+          "capability": "longitudinal.nominal-count",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Nominal planned count, not actual adherence"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/longitudinal-measurement-v32.md"
+        }
+      ],
+      "scenarios": [
+        {
+          "name": "Eight weeks, four days, three times",
+          "external": {
+            "request": {
+              "weeks": 8,
+              "zone": "Europe/Amsterdam",
+              "weekdays": [
+                1,
+                3,
+                5,
+                7
+              ],
+              "localTimes": [
+                "08:00",
+                "13:00",
+                "20:00"
+              ],
+              "windowMinutes": 30,
+              "protocolIds": [
+                "recall"
+              ]
+            }
+          },
+          "expected": {
+            "count": {
+              "state": "simulated",
+              "output": {
+                "size": {
+                  "nominalCount": 96
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Four weeks, two days, one time",
+          "external": {
+            "request": {
+              "weeks": 4,
+              "zone": "Europe/Amsterdam",
+              "weekdays": [
+                1,
+                5
+              ],
+              "localTimes": [
+                "08:00"
+              ],
+              "windowMinutes": 30,
+              "protocolIds": [
+                "recall"
+              ]
+            }
+          },
+          "expected": {
+            "count": {
+              "state": "simulated",
+              "output": {
+                "size": {
+                  "nominalCount": 8
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ],
   "profiles": [
@@ -6202,7 +6629,14 @@
         "review-trial",
         "opportunities",
         "predict",
-        "portable"
+        "portable",
+        "profile-management",
+        "scheduled-snapshot",
+        "adaptive-play",
+        "selected-puzzle",
+        "reflect-opportunity",
+        "verify-coverage",
+        "verify-schedule-size"
       ],
       "profiles": [
         "standard",
@@ -6283,6 +6717,12 @@
                 "label": "Take my model with me",
                 "kind": "command",
                 "journey": "portable"
+              },
+              {
+                "id": "journey-profile-management",
+                "label": "Manage my local profile",
+                "kind": "command",
+                "journey": "profile-management"
               }
             ]
           },
@@ -6344,6 +6784,18 @@
                 "label": "Learn what motivates me",
                 "kind": "command",
                 "journey": "motivation"
+              },
+              {
+                "id": "journey-adaptive-play",
+                "label": "Play an adaptive challenge",
+                "kind": "command",
+                "journey": "adaptive-play"
+              },
+              {
+                "id": "journey-selected-puzzle",
+                "label": "Solve my selected puzzle",
+                "kind": "command",
+                "journey": "selected-puzzle"
               }
             ]
           },
@@ -6435,6 +6887,18 @@
                 "label": "Understand repeated performance",
                 "kind": "command",
                 "journey": "longitudinal"
+              },
+              {
+                "id": "journey-scheduled-snapshot",
+                "label": "Complete a scheduled snapshot",
+                "kind": "command",
+                "journey": "scheduled-snapshot"
+              },
+              {
+                "id": "journey-verify-schedule-size",
+                "label": "Inspect proposed snapshot burden",
+                "kind": "command",
+                "journey": "verify-schedule-size"
               }
             ]
           },
@@ -6508,6 +6972,12 @@
                 "label": "Test and refine my model",
                 "kind": "command",
                 "journey": "predict"
+              },
+              {
+                "id": "journey-verify-coverage",
+                "label": "Inspect evidence coverage independently",
+                "kind": "command",
+                "journey": "verify-coverage"
               }
             ]
           },
@@ -6569,6 +7039,12 @@
                 "label": "Find fitting activities and support",
                 "kind": "command",
                 "journey": "opportunities"
+              },
+              {
+                "id": "journey-reflect-opportunity",
+                "label": "Reflect on an activity I tried",
+                "kind": "command",
+                "journey": "reflect-opportunity"
               }
             ]
           },
