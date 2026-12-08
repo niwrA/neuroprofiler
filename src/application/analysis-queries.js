@@ -13,6 +13,7 @@ import {endocrineDefinition} from '../domain/endocrine-lifespan.js';
 import {cognitiveDefinition,cognitivePerformance} from '../domain/cognitive-processes.js';
 import {responseDefinition} from '../domain/response-speed.js';
 import {patternDefinition} from '../domain/pattern-recognition.js';
+import {buildPortablePersonModel} from '../domain/portable-person-model.js';
 import {preTaskOptions} from '../domain/pre-task-context.js';
 import {evaluatePersonalModels,personalLearningDefinition} from '../domain/personal-model-learning.js';
 import {designOptions,reviewObservationPlan,observationDesignDefinition} from '../domain/personal-research-design.js';
@@ -51,6 +52,8 @@ export const ANALYSIS_QUERIES=Object.freeze([
  query('assessment.history','Repeated contextual observations',['contextId']),
  query('export.definition','Export instrument or method definition',['definitionId']),
  query('export.summary','Export exploratory profile summary'),
+ query('export.portable-preview','Preview data-minimized portable person model',['mode']),
+ query('export.portable','Prepare data-minimized portable person model',['mode','confirmed'],['mode','confirmed'],true),
  query('export.raw','Prepare sensitive raw records',['confirmed'],['confirmed'],true),
 ]);
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -91,6 +94,8 @@ export function executeAnalysisQuery({state,capabilityId,input,clock}){
    return definitions[input.definitionId]();
   }
   case 'export.raw':{const raw=state.rawProfile||{};return clone({schemaVersion:1,profileId:state.profileId,observations:raw.observations??p.observations,contextSessions:raw.contextSessions??p.contextSessions,assessmentAdministrations:raw.assessmentAdministrations??[],researchSessions:raw.researchSessions??focused,facetSessions:raw.facetSessions??experiences,dynamicMoments:raw.dynamicMoments??moments,observationPlans:raw.observationPlans??plans,recallRecords:raw.recallRecords??state.recallRecords??[],responseRecords:raw.responseRecords??state.responseRecords??[],patternRecords:raw.patternRecords??state.patternRecords??[],inquiryRecords:raw.inquiryRecords??state.inquiryRecords??[],explorationRecords:raw.explorationRecords??state.explorationRecords??[],physiologyRecords:raw.physiologyRecords??state.physiologyRecords??[],endocrineRecords:raw.endocrineRecords??state.endocrineRecords??[]});}
+  case 'export.portable-preview':
+  case 'export.portable':return buildPortablePersonModel(state,input);
   case 'export.summary':{
    const v=legacyProfileProjection(p);
    return {$schema:'https://example.org/neuroprofile/schema/0.1/profile.json',schemaVersion:'0.1.0',createdDate:clock().slice(0,10),locale:'en',displayName:p.name||null,
