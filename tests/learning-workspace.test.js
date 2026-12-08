@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
-const at='2026-12-08T10:00:00Z',later='2026-12-08T10:10:00Z';
+const at='2026-12-08T10:00:00.000Z',later='2026-12-08T10:10:00.000Z';
 const admin={renderer:'vue-verbal-pairs-v1',responseMethod:'keyboard'};
 function fixture(){
  const bytes=new Map();let n=0,now=at,fail=false;
