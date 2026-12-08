@@ -1,0 +1,23 @@
+# V39 — First longitudinal core implementation (V32)
+
+This is the first functional slice of the V32 research design, developed specification-first in the V38 Capability Studio workspace. It is not a validated cognitive assessment or fitted individual model.
+
+## User workflow
+Research → Measurement programmes. Choose start date, 4–12 weeks (default 8), named IANA timezone, weekdays, local times, symmetric window (5–120 minutes), and fixed required anchors. Preview the actual calendar, then explicitly save locally. The default four weekdays and three times give 96 nominal occurrences in eight weeks. The first unique scheduled instant cannot be in the past. No automatic reminder, booking or network transfer.
+
+Select a saved programme and occurrence, open an anchor task, return, then explicitly attach its saved result. Current anchors are visual forward/reverse digit recall and simple/two-choice visual response. Protocol IDs and versions are frozen at creation; administration details remain in original records. No equivalence between protocols or device/renderer contexts is implied. Programme review reports counts, not a cognitive score. A snapshot is complete only if every required anchor is linked and still resolvable. Deleted or ambiguous duplicate source records make a link unresolved.
+
+## Calendar and state semantics
+- Stable civil occurrence IDs scoped to programme; exact UTC instant retained for unique times. Nonexistent or ambiguous times (e.g. DST) are explicitly unavailable. Overlapping civil or resolved UTC windows are refused. No silently shifted or replacement slots. Named programme timezone remains fixed during travel.
+- Programme lifecycle: active, paused, stopped (terminal). No automatic completion transition yet. Pause/resume/stop history is append-only. Already valid linked records survive subsequent state changes, even before nominal slot time. Explicit skip records an empty occurrence without a score.
+- Link requires an eligible saved record from the active profile, exact anchor variant/version, actual start after programme creation and window opening, completion no later than evaluation time, and before the next unique slot window opens (or at most 24 hours after the last window closes). Late status is based on actual task timestamps. A task may not span a pause. A record is linked at most once across the profile's programmes; same link retry is idempotent. Explicit manual attachment is not a complete guided snapshot workflow.
+- Private raw export includes programme data; portable v1 intentionally excludes exact schedule and record IDs. There is no new external disclosure.
+- Existing records are not automatically assigned. Invalid persisted programme collections are withheld from normalized views and cannot be overwritten by commands; raw export retains the originals. Current timezone rules come from the runtime's Intl database; if those rules change, a historical programme may fail strict revalidation. A migration/review mechanism for timezone database drift is future work. The local adapter is not a multi-tab transaction lock.
+
+## Exposure and analysis
+The initial exposure projection reads saved completed eligible anchor records, including practice and scored trial counts and administration. It intentionally reports completeExposureHistory=false. Aborted, preview, unsaved and outside exposures are not observed; source deletion removes them from the projection. A durable instrument-start exposure ledger, actual local-time/offset/device and time-since-waking, item/form exposure, and explicit pre-task-context snapshot orchestration remain to be implemented.
+
+No estimation of practice, daily or weekly effects is performed yet. The initial result is an adherence/coverage view with source links. Next: independent immutable exposure events; descriptive strata and raw outcome series; simulated recovery under confounding/missingness; only then adjusted estimates and held-out predictions. Four weeks is a design minimum, not a scientific guarantee.
+
+## Specification and verification
+The Capability Studio workspace now includes civil-time resolution, nominal count, completion decision, lifecycle, explicit linking and review contracts, and source references for the implemented slice. Runtime capability IDs and source-anchored contracts are checked in the existing model test. The pure civil-time examples are compared to the actual independent domain implementation; additional domain and workspace tests exercise persistence, DST, pause, deletion, and duplicate references. Model ports are normalized semantic projections, not literal wire signatures. Full Studio import/semantic validation remains separate. Scientific and manual accessibility validation are pending.
