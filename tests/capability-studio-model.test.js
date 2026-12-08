@@ -143,7 +143,14 @@ const mapping={
  'profile.erase':['profiles.delete','profiles.reset'],
  'research.inspect':['research.review-plans'],
  'research.audit':['evidence.audit'],
- 'export.private':['export.raw']
+ 'export.private':['export.raw'],
+ 'longitudinal.plan':['longitudinal.create','longitudinal.preview'],
+ 'longitudinal.link':['longitudinal.attach'],
+ 'longitudinal.transition':['longitudinal.transition'],
+ 'longitudinal.review':['longitudinal.history'],
+ 'longitudinal.exposures':['longitudinal.exposures'],
+ 'longitudinal.resolve-civil':['longitudinal.preview'],
+ 'longitudinal.skip':['longitudinal.skip']
 };
 test('observed specification slices resolve to actual registered capability IDs, not inferred implementation conformance',()=>{
  const ids=new Set(workspace().describe().map(c=>c.id));
