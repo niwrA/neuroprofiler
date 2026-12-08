@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
 const port=process.env.NEURO_SMOKE_PORT||'4173';
 const origin='http://127.0.0.1:'+port;
 const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
@@ -527,7 +528,7 @@ try{
   const region=page.getByRole('region',{name:'Cognitive processes and performance'});await visible(region.getByRole('heading',{name:'Repeated performance'}));
   await visible(region.getByText('No explicit pre-task link. No physiological condition inferred.',{exact:true}).first());
   await visible(region.getByText(/Linked physiological report/).first());
-  await region.getByRole('button',{name:/^Long-term memory/}).click();await visible(region.getByText('No implemented direct task for this process yet.',{exact:false}));
+  await region.getByRole('button',{name:/^Long-term memory/}).click();await visible(region.getByRole('button',{name:'Open learning and memory tasks'}));await visible(region.getByText('No saved attempts for this phase.',{exact:true}));
  });
  await check('response speed task records explicit timing and accuracy separately from recall',async()=>{
   await primary('Profile').click();await page.getByRole('button',{name:'Response speed',exact:true}).click();
@@ -568,6 +569,35 @@ try{
   await region.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
   const c=page.getByRole('region',{name:'Cognitive processes and performance'});await c.getByRole('button',{name:/^Pattern recognition/}).click();await visible(c.getByRole('heading',{name:'Repeated pattern performance'}));
   await visible(c.getByText('Rule identification: 0/2 correct · 2 unsure',{exact:true}));
+ });
+ await check('learning acquisition and portable export are independently available',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Learning and memory',exact:true}).click();
+  const region=page.getByRole('region',{name:'Associative learning and delayed retrieval'});
+  await region.getByRole('button',{name:'Start acquisition'}).click();
+  for(let round=0;round<3;round++){
+   await region.getByRole('button',{name:'Begin recall'}).click();
+   for(let i=0;i<6;i++){
+    await region.getByRole('button',{name:'Not sure',exact:true}).click();
+    await region.getByRole('button',{name:'Continue',exact:true}).click();
+   }
+  }
+  await visible(region.getByRole('heading',{name:'Acquisition complete'}));
+  await region.getByRole('button',{name:'Save acquisition'}).click();
+  await visible(region.getByText('Waiting for delay',{exact:true}));
+  const saved=await current();assert.equal(saved.learningRecords.at(-1).rounds.length,3);assert.equal(saved.learningRecords.at(-1).delayed,null);
+  await page.getByRole('button',{name:'Portable profile',exact:true}).click();
+  const portable=page.getByRole('region',{name:'Take your model with you'});
+  await visible(portable);
+  await portable.getByRole('radio',{name:'Both',exact:true}).check();
+  await portable.getByText('Inspect the complete export before sharing',{exact:true}).click();
+  const preview=JSON.parse(await portable.locator('pre').innerText());
+  assert.equal(preview.format,'neuroprofiler.portable-person-model');assert.equal(preview.privacy.anonymityGuaranteed,false);
+  assert.ok(preview.cognitiveProcesses.find(x=>x.id==='learning').groups.length>0);
+  assert.ok(!JSON.stringify(preview).includes(saved.id));assert.ok(!JSON.stringify(preview).includes(saved.learningRecords.at(-1).id));
+  const downloading=page.waitForEvent('download');await portable.getByRole('button',{name:'Download selected configuration'}).click();const download=await downloading;
+  assert.equal(download.suggestedFilename(),'neuroprofiler-portable-person-model.json');assert.deepEqual(JSON.parse(await readFile(await download.path(),'utf8')),preview);
+  await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
+  await page.setViewportSize({width:1440,height:1000});
  });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
