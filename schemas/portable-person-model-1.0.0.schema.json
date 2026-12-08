@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:neuroprofiler:portable-person-model:1.0.0",
+  "title": "Neuroprofiler portable person model 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "neuroprofiler.portable-person-model"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "mode": {
+      "enum": [
+        "cognitive",
+        "contextual",
+        "combined"
+      ]
+    },
+    "evidenceStatus": {
+      "const": "unvalidated_exploratory"
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "directIdentifiersIncluded": {
+          "const": false
+        },
+        "recordIdentifiersIncluded": {
+          "const": false
+        },
+        "exactTimestampsIncluded": {
+          "const": false
+        },
+        "freeTextIncluded": {
+          "const": false
+        },
+        "rawTaskResponsesIncluded": {
+          "const": false
+        },
+        "biologicalReportsIncluded": {
+          "const": false
+        },
+        "anonymityGuaranteed": {
+          "const": false
+        }
+      },
+      "required": [
+        "directIdentifiersIncluded",
+        "recordIdentifiersIncluded",
+        "exactTimestampsIncluded",
+        "freeTextIncluded",
+        "rawTaskResponsesIncluded",
+        "biologicalReportsIncluded",
+        "anonymityGuaranteed"
+      ]
+    },
+    "cognitiveProcesses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "processing-speed",
+              "short-term-memory",
+              "working-memory",
+              "long-term-memory",
+              "pattern-recognition",
+              "association",
+              "attention",
+              "executive",
+              "learning",
+              "perception",
+              "metacognition"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "observed_exploratory_performance",
+              "no_eligible_records",
+              "not_measured_by_current_protocols"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocolId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "protocolVersion": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "protocolLabel": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "responseMethod": {
+                  "enum": [
+                    "keyboard",
+                    "touch",
+                    "mouse",
+                    "mixed",
+                    "other",
+                    "not_reported"
+                  ]
+                },
+                "attemptCountBand": {
+                  "enum": [
+                    "1",
+                    "2-4",
+                    "5-9",
+                    "10-19",
+                    "20+"
+                  ]
+                },
+                "metrics": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "enum": [
+                          "correct-responses",
+                          "median-correct-latency",
+                          "mad-correct-latency",
+                          "correct-rule-identifications",
+                          "correct-instructed-applications",
+                          "exact-sequences",
+                          "matching-positions"
+                        ]
+                      },
+                      "unit": {
+                        "enum": [
+                          "count/12",
+                          "ms",
+                          "count/2",
+                          "count/6",
+                          "count/24"
+                        ]
+                      },
+                      "resolution": {
+                        "enum": [
+                          1,
+                          50
+                        ]
+                      },
+                      "observedRange": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "unit",
+                      "resolution",
+                      "observedRange"
+                    ]
+                  }
+                },
+                "deviceContext": {
+                  "enum": [
+                    "same_device",
+                    "other_device",
+                    "not_reported"
+                  ]
+                },
+                "ruleOrder": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "shape",
+                      "quantity",
+                      "both",
+                      "one"
+                    ]
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "protocolId",
+                "protocolVersion",
+                "protocolLabel",
+                "responseMethod",
+                "attemptCountBand",
+                "metrics"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "description",
+          "status",
+          "groups"
+        ]
+      }
+    },
+    "contextualSelfReports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "referencePeriod": {
+          "const": "last_four_weeks_at_time_of_report"
+        },
+        "inquiryVersion": {
+          "const": "functional-inquiry.1"
+        },
+        "appraisalVersion": {
+          "const": "personal-context-exploration.1"
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "enum": [
+                  "self",
+                  "work",
+                  "learning",
+                  "home",
+                  "friends",
+                  "partner",
+                  "holiday"
+                ]
+              },
+              "topics": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "reported": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "statement": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "response": {
+                              "enum": [
+                                "never",
+                                "sometimes",
+                                "often",
+                                "almost_always",
+                                "varies"
+                              ]
+                            },
+                            "responseLabel": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "statement",
+                            "response",
+                            "responseLabel"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "personalAppraisal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "enum": [
+                                "valuable",
+                                "neutral",
+                                "unwanted",
+                                "mixed",
+                                "depends"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "label"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preferredGoal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "enum": [
+                                "keep",
+                                "understand",
+                                "conditions",
+                                "strategy",
+                                "experience",
+                                "none"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "label"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "reported",
+                    "personalAppraisal",
+                    "preferredGoal"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "topics"
+            ]
+          }
+        }
+      },
+      "required": [
+        "referencePeriod",
+        "inquiryVersion",
+        "appraisalVersion",
+        "settings"
+      ]
+    },
+    "interpretation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "causalClaim": {
+          "const": false
+        },
+        "diagnostic": {
+          "const": false
+        },
+        "populationNorms": {
+          "const": false
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "purpose",
+        "causalClaim",
+        "diagnostic",
+        "populationNorms",
+        "limitations"
+      ]
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "mode",
+    "evidenceStatus",
+    "privacy",
+    "interpretation"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "cognitive"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "cognitiveProcesses"
+        ],
+        "not": {
+          "required": [
+            "contextualSelfReports"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "contextual"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "contextualSelfReports"
+        ],
+        "not": {
+          "required": [
+            "cognitiveProcesses"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "combined"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "cognitiveProcesses",
+          "contextualSelfReports"
+        ]
+      }
+    }
+  ]
+}
