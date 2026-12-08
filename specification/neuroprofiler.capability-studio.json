@@ -633,7 +633,8 @@
         "properties": {
           "weeks": {
             "type": "integer",
-            "minimum": 4
+            "minimum": 4,
+            "maximum": 12
           },
           "zone": {
             "type": "string",
@@ -653,23 +654,34 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 1
+              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
             },
             "minItems": 1,
-            "uniqueItems": true
+            "uniqueItems": true,
+            "maxItems": 6
           },
           "windowMinutes": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 5,
+            "maximum": 120
           },
           "protocolIds": {
             "type": "array",
             "items": {
-              "type": "string",
-              "minLength": 1
+              "enum": [
+                "digit-recall.visual.self-paced.v1",
+                "digit-recall.visual.reverse.self-paced.v1",
+                "simple-visual.v1",
+                "choice-visual.v1"
+              ]
             },
             "minItems": 1,
-            "uniqueItems": true
+            "uniqueItems": true,
+            "maxItems": 4
+          },
+          "startDate": {
+            "type": "string",
+            "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$"
           }
         },
         "required": [
@@ -678,7 +690,8 @@
           "weekdays",
           "localTimes",
           "windowMinutes",
-          "protocolIds"
+          "protocolIds",
+          "startDate"
         ],
         "additionalProperties": false
       },
@@ -707,10 +720,15 @@
           "status": {
             "enum": [
               "planned",
+              "unavailable",
+              "due",
+              "partial",
               "completed",
+              "late",
               "skipped",
               "missed",
-              "late"
+              "paused",
+              "stopped"
             ]
           },
           "recordIds": {
@@ -719,6 +737,24 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "plannedUtc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "enum": [
+              "unique",
+              "nonexistent",
+              "ambiguous"
+            ]
           }
         },
         "required": [
@@ -726,7 +762,9 @@
           "plannedLocalTime",
           "zone",
           "status",
-          "recordIds"
+          "recordIds",
+          "plannedUtc",
+          "resolution"
         ],
         "additionalProperties": false
       },
@@ -758,16 +796,24 @@
             "enum": [
               "active",
               "paused",
-              "stopped",
-              "completed"
+              "stopped"
             ]
+          },
+          "request": {
+            "$ref": "urn:capability-studio:term:np.ScheduleRequest"
+          },
+          "createdAt": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
           "id",
           "version",
           "occurrences",
-          "status"
+          "status",
+          "request",
+          "createdAt"
         ],
         "additionalProperties": false
       },
@@ -1828,6 +1874,445 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "id": "np.CivilSlot",
+      "name": "Civil-time slot",
+      "description": "One planned date and clock time in the programme's named timezone.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time": {
+            "type": "string",
+            "minLength": 1
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "date",
+          "time",
+          "zone"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.ResolvedSlot",
+      "name": "Resolved civil-time slot",
+      "description": "Explicitly unique, nonexistent or ambiguous; never silently shift.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "unique",
+              "nonexistent",
+              "ambiguous"
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "status",
+          "candidates"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.Clock",
+      "name": "Explicit evaluation time",
+      "description": "UTC ISO timestamp supplied by trusted runtime adapter.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "now"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.ProgrammeIdentity",
+      "name": "Programme identity",
+      "description": "Allocated local programme ID and creation instant.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.ProgrammeCommand",
+      "name": "Programme lifecycle command",
+      "description": "Pause, resume or stop with explicit time and confirmation.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "pause",
+              "resume",
+              "stop"
+            ]
+          },
+          "now": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "now",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.TaskReference",
+      "name": "Explicit anchor record reference",
+      "description": "A persisted completed recall or response record with local identity.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "recall",
+              "response"
+            ]
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variantId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startedAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recordedAt": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "kind",
+          "recordId",
+          "variantId",
+          "version",
+          "startedAt",
+          "recordedAt"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.OccurrenceLink",
+      "name": "Explicit occurrence link request",
+      "description": "Selected record and occurrence; no inferred matching.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "record": {
+            "$ref": "urn:capability-studio:term:np.TaskReference"
+          },
+          "now": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "occurrenceId",
+          "record",
+          "now",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.ProgrammeReview",
+      "name": "Programme review",
+      "description": "Counts of planned, unavailable, due, partial, on-time, late, skipped, missed, paused and stopped occurrences.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "object",
+            "properties": {
+              "planned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unavailable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "due": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "partial": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "late": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skipped": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "missed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "paused": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stopped": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "planned",
+              "unavailable",
+              "due",
+              "partial",
+              "completed",
+              "late",
+              "skipped",
+              "missed",
+              "paused",
+              "stopped"
+            ],
+            "additionalProperties": false
+          },
+          "nominalCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unresolvedLinks": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "counts",
+          "nominalCount",
+          "unresolvedLinks"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.OccurrenceState",
+      "name": "Occurrence decision inputs",
+      "description": "Explicit evaluated state of one occurrence; window and status are not cognitive scores.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "planned",
+              "unavailable",
+              "due",
+              "partial",
+              "completed",
+              "late",
+              "skipped",
+              "missed",
+              "paused",
+              "stopped"
+            ]
+          },
+          "allAnchorsPresent": {
+            "type": "boolean"
+          },
+          "allLinksResolved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "allAnchorsPresent",
+          "allLinksResolved"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.OccurrenceComplete",
+      "name": "Completion decision",
+      "description": "True only with all required anchors and resolvable links.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "complete"
+        ],
+        "additionalProperties": false
+      },
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -2979,6 +3464,10 @@
         {
           "name": "request",
           "type": "np.ScheduleRequest"
+        },
+        {
+          "name": "identity",
+          "type": "np.ProgrammeIdentity"
         }
       ],
       "output": [
@@ -2988,12 +3477,14 @@
         }
       ],
       "criteria": [
-        "Minimum four weeks; default eight; stable occurrences, DST and travel handling; no backdating."
+        "Minimum four weeks; default eight; stable occurrences, DST and travel handling; no backdating.",
+        "Allocate ID and creation time explicitly; reject backdated first unique slot; retain DST unavailable occurrences."
       ],
       "scenarios": [],
       "effects": "none",
       "children": [
-        "longitudinal.nominal-count"
+        "longitudinal.nominal-count",
+        "longitudinal.resolve-civil"
       ],
       "status": "draft",
       "evidence": [
@@ -3015,25 +3506,30 @@
       "description": "Explicitly associate eligible task evidence with a planned occurrence.",
       "input": [
         {
-          "name": "occurrence",
-          "type": "np.Occurrence"
+          "name": "before",
+          "type": "np.Programme"
         },
         {
-          "name": "evidence",
-          "type": "np.EvidenceSet"
+          "name": "link",
+          "type": "np.OccurrenceLink"
         }
       ],
       "output": [
         {
-          "name": "updated",
-          "type": "np.Occurrence"
+          "name": "after",
+          "type": "np.Programme"
+        },
+        {
+          "name": "result",
+          "type": "np.OperationResult"
         }
       ],
       "criteria": [
-        "No duplicate assignment; late and missed are separate; historical unlinked not assigned."
+        "No duplicate assignment; late and missed are separate; historical unlinked not assigned.",
+        "Require exact variant/version; reject pre-creation, future, reused or overlapping records; missing source stays unresolved; late link before next planned unique slot only."
       ],
       "scenarios": [],
-      "effects": "none",
+      "effects": "write",
       "children": [],
       "status": "draft",
       "evidence": [
@@ -3043,6 +3539,30 @@
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
         }
+      ],
+      "action": {
+        "effect": "Attach verified saved anchor reference to selected occurrence",
+        "transitions": [
+          {
+            "resource": "measurement programme",
+            "before": "before",
+            "after": "after",
+            "changesWhen": {
+              "source": {
+                "from": "external",
+                "key": "result"
+              },
+              "path": [
+                "status"
+              ],
+              "equals": "saved"
+            }
+          }
+        ],
+        "idempotency": "required"
+      },
+      "openQuestions": [
+        "Runtime lookup and programme-wide uniqueness must be enforced independently of user-supplied reference; projection adapter not yet bound."
       ]
     },
     {
@@ -3063,7 +3583,8 @@
         }
       ],
       "criteria": [
-        "Record form/version, do not treat discarded practice as absent; unknown external exposure explicit."
+        "Record form/version, do not treat discarded practice as absent; unknown external exposure explicit.",
+        "Initial slice only counts completed saved anchor records and their recorded practice trials. Aborted, preview and external exposures are not yet observable; never treat count as complete."
       ],
       "scenarios": [],
       "effects": "none",
@@ -4434,7 +4955,8 @@
               "windowMinutes": 30,
               "protocolIds": [
                 "recall"
-              ]
+              ],
+              "startDate": "2027-01-04"
             }
           },
           "expected": {
@@ -4459,7 +4981,8 @@
               "windowMinutes": 30,
               "protocolIds": [
                 "recall"
-              ]
+              ],
+              "startDate": "2027-01-04"
             }
           },
           "expected": {
@@ -4987,6 +5510,305 @@
       "openQuestions": [
         "Separate raw backup payload semantic type from operation status in a later refinement."
       ]
+    },
+    {
+      "id": "longitudinal.resolve-civil",
+      "name": "Resolve civil date and time",
+      "category": "Longitudinal/Calendar",
+      "description": "Resolve local civil time to every corresponding UTC instant using the named IANA zone.",
+      "input": [
+        {
+          "name": "slot",
+          "type": "np.CivilSlot"
+        }
+      ],
+      "output": [
+        {
+          "name": "resolved",
+          "type": "np.ResolvedSlot"
+        }
+      ],
+      "criteria": [
+        "Unique instant only usable; spring gap and autumn overlap are unavailable; never silently shift."
+      ],
+      "scenarios": [
+        {
+          "name": "Amsterdam spring gap",
+          "input": {
+            "slot": {
+              "date": "2027-03-28",
+              "time": "02:30",
+              "zone": "Europe/Amsterdam"
+            }
+          },
+          "expected": {
+            "resolved": {
+              "status": "nonexistent",
+              "candidates": []
+            }
+          }
+        },
+        {
+          "name": "Amsterdam autumn overlap",
+          "input": {
+            "slot": {
+              "date": "2027-10-31",
+              "time": "02:30",
+              "zone": "Europe/Amsterdam"
+            }
+          },
+          "expected": {
+            "resolved": {
+              "status": "ambiguous",
+              "candidates": [
+                "2027-10-31T00:30:00.000Z",
+                "2027-10-31T01:30:00.000Z"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Amsterdam ordinary day",
+          "input": {
+            "slot": {
+              "date": "2027-01-04",
+              "time": "08:00",
+              "zone": "Europe/Amsterdam"
+            }
+          },
+          "expected": {
+            "resolved": {
+              "status": "unique",
+              "candidates": [
+                "2027-01-04T07:00:00.000Z"
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
+    },
+    {
+      "id": "longitudinal.complete-check",
+      "name": "Check whether snapshot is complete",
+      "category": "Longitudinal/Calendar",
+      "description": "An occurrence counts as complete only when all anchors exist and every linked source remains available.",
+      "input": [
+        {
+          "name": "occurrence",
+          "type": "np.OccurrenceState"
+        }
+      ],
+      "output": [
+        {
+          "name": "completion",
+          "type": "np.OccurrenceComplete"
+        }
+      ],
+      "criteria": [
+        "Missing or deleted evidence cannot count as completed."
+      ],
+      "scenarios": [
+        {
+          "name": "All anchors",
+          "input": {
+            "occurrence": {
+              "status": "completed",
+              "allAnchorsPresent": true,
+              "allLinksResolved": true
+            }
+          },
+          "expected": {
+            "completion": {
+              "complete": true
+            }
+          }
+        },
+        {
+          "name": "Partial",
+          "input": {
+            "occurrence": {
+              "status": "partial",
+              "allAnchorsPresent": false,
+              "allLinksResolved": true
+            }
+          },
+          "expected": {
+            "completion": {
+              "complete": false
+            }
+          }
+        },
+        {
+          "name": "Deleted anchor",
+          "input": {
+            "occurrence": {
+              "status": "partial",
+              "allAnchorsPresent": true,
+              "allLinksResolved": false
+            }
+          },
+          "expected": {
+            "completion": {
+              "complete": false
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ],
+      "decision": {
+        "condition": {
+          "all": [
+            {
+              "source": {
+                "from": "external",
+                "key": "occurrence"
+              },
+              "path": [
+                "allAnchorsPresent"
+              ],
+              "equals": true
+            },
+            {
+              "source": {
+                "from": "external",
+                "key": "occurrence"
+              },
+              "path": [
+                "allLinksResolved"
+              ],
+              "equals": true
+            }
+          ]
+        },
+        "result": {
+          "port": "completion",
+          "property": "complete"
+        }
+      }
+    },
+    {
+      "id": "longitudinal.transition",
+      "name": "Transition measurement programme",
+      "category": "Longitudinal/Calendar",
+      "description": "Pause, resume or stop explicitly; preserve existing links and exclude paused windows from adherence.",
+      "input": [
+        {
+          "name": "before",
+          "type": "np.Programme"
+        },
+        {
+          "name": "command",
+          "type": "np.ProgrammeCommand"
+        }
+      ],
+      "output": [
+        {
+          "name": "after",
+          "type": "np.Programme"
+        },
+        {
+          "name": "result",
+          "type": "np.OperationResult"
+        }
+      ],
+      "criteria": [
+        "Stop is terminal; reject invalid or unconfirmed transition; no retroactive schedule rewrite."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ],
+      "action": {
+        "effect": "Persist programme lifecycle transition",
+        "transitions": [
+          {
+            "resource": "measurement programme",
+            "before": "before",
+            "after": "after",
+            "changesWhen": {
+              "source": {
+                "from": "external",
+                "key": "result"
+              },
+              "path": [
+                "status"
+              ],
+              "equals": "saved"
+            }
+          }
+        ],
+        "idempotency": "not-guaranteed"
+      }
+    },
+    {
+      "id": "longitudinal.review",
+      "name": "Review planned and actual coverage",
+      "category": "Longitudinal/Calendar",
+      "description": "Derive occurrence status at explicit evaluation time and resolve source references.",
+      "input": [
+        {
+          "name": "programme",
+          "type": "np.Programme"
+        },
+        {
+          "name": "clock",
+          "type": "np.Clock"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        }
+      ],
+      "output": [
+        {
+          "name": "review",
+          "type": "np.ProgrammeReview"
+        }
+      ],
+      "criteria": [
+        "Missing, partial, unavailable, paused and stopped distinct; no fabricated task scores; no causal claim."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "b60d1fb028b88a32a971083d739df7ad32b86a93",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Refined V39 specification; independent runtime adapter verification required."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -5423,6 +6245,10 @@
         {
           "name": "evidence",
           "type": "np.EvidenceSet"
+        },
+        {
+          "name": "identity",
+          "type": "np.ProgrammeIdentity"
         }
       ],
       "steps": [
@@ -5443,6 +6269,10 @@
             "request": {
               "from": "external",
               "key": "request"
+            },
+            "identity": {
+              "from": "external",
+              "key": "identity"
             }
           }
         },
@@ -6199,12 +7029,12 @@
       ],
       "external": [
         {
-          "name": "occurrence",
-          "type": "np.Occurrence"
+          "name": "programme",
+          "type": "np.Programme"
         },
         {
-          "name": "evidence",
-          "type": "np.EvidenceSet"
+          "name": "link",
+          "type": "np.OccurrenceLink"
         }
       ],
       "steps": [
@@ -6212,13 +7042,13 @@
           "id": "link",
           "capability": "longitudinal.link",
           "bindings": {
-            "occurrence": {
+            "before": {
               "from": "external",
-              "key": "occurrence"
+              "key": "programme"
             },
-            "evidence": {
+            "link": {
               "from": "external",
-              "key": "evidence"
+              "key": "link"
             }
           }
         }
@@ -6522,7 +7352,8 @@
               "windowMinutes": 30,
               "protocolIds": [
                 "recall"
-              ]
+              ],
+              "startDate": "2027-01-04"
             }
           },
           "expected": {
@@ -6552,7 +7383,8 @@
               "windowMinutes": 30,
               "protocolIds": [
                 "recall"
-              ]
+              ],
+              "startDate": "2027-01-04"
             }
           },
           "expected": {
