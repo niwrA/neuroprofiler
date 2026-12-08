@@ -645,14 +645,18 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 7
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "localTimes": {
             "type": "array",
             "items": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "windowMinutes": {
             "type": "integer",
@@ -663,7 +667,9 @@
             "items": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -1656,6 +1662,172 @@
         "additionalProperties": false
       },
       "status": "draft"
+    },
+    {
+      "id": "np.RecordSelection",
+      "name": "Record selection",
+      "description": "Local record identity to delete; never exported as portable data.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "np.Permission",
+      "name": "Purpose-specific permission",
+      "description": "Boolean result of a declared consent check; not authorization by itself.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "np.ExportOutcome",
+      "name": "Portable export outcome",
+      "description": "Explicit preparation outcome; a refusal contains no model.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "prepared"
+              },
+              "model": {
+                "$ref": "urn:capability-studio:term:np.PortableModel"
+              }
+            },
+            "required": [
+              "status",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "rejected"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "np.ScheduleSize",
+      "name": "Planned nominal count",
+      "description": "Number of planned occurrences before DST, schedule exceptions or actual participation.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "nominalCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "nominalCount"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "np.ProfileRequest",
+      "name": "Local profile request",
+      "description": "User-supplied display name for local profile; not a portable identifier.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "np.ProfileList",
+      "name": "Local profile list",
+      "description": "Local profile selection metadata; no personal observations.",
+      "synonyms": [],
+      "status": "draft",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "activeId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "profiles",
+          "activeId"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "capabilities": [
@@ -1730,6 +1902,33 @@
             "coverage": {
               "observationCount": 0,
               "hasEvidence": false
+            }
+          }
+        },
+        {
+          "name": "One supplied observation",
+          "input": {
+            "evidence": {
+              "observations": [
+                {
+                  "id": "synthetic-1",
+                  "kind": "task",
+                  "context": {
+                    "setting": "unassigned",
+                    "activity": "synthetic"
+                  },
+                  "sourceVersion": "test.1",
+                  "recordedAt": "2026-01-01T10:00:00Z",
+                  "outcomes": [],
+                  "status": "observed"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "coverage": {
+              "observationCount": 1,
+              "hasEvidence": true
             }
           }
         }
@@ -1833,7 +2032,95 @@
       "criteria": [
         "Reject missing consent or scope mismatch; failed persistence leaves committed state unchanged."
       ],
-      "scenarios": [],
+      "scenarios": [
+        {
+          "name": "Declined recording leaves state unchanged",
+          "input": {
+            "before": {
+              "profileId": "synthetic-profile",
+              "observations": []
+            },
+            "input": {
+              "observation": {
+                "id": "synthetic-1",
+                "kind": "task",
+                "context": {
+                  "setting": "unassigned",
+                  "activity": "synthetic"
+                },
+                "sourceVersion": "test.1",
+                "recordedAt": "2026-01-01T10:00:00Z",
+                "outcomes": [],
+                "status": "observed"
+              },
+              "consent": {
+                "purpose": "record",
+                "confirmed": false
+              }
+            }
+          },
+          "expected": {
+            "after": {
+              "profileId": "synthetic-profile",
+              "observations": []
+            },
+            "result": {
+              "status": "rejected",
+              "reason": "consent declined"
+            }
+          }
+        },
+        {
+          "name": "Accepted recording appends evidence",
+          "input": {
+            "before": {
+              "profileId": "synthetic-profile",
+              "observations": []
+            },
+            "input": {
+              "observation": {
+                "id": "synthetic-1",
+                "kind": "task",
+                "context": {
+                  "setting": "unassigned",
+                  "activity": "synthetic"
+                },
+                "sourceVersion": "test.1",
+                "recordedAt": "2026-01-01T10:00:00Z",
+                "outcomes": [],
+                "status": "observed"
+              },
+              "consent": {
+                "purpose": "record",
+                "confirmed": true
+              }
+            }
+          },
+          "expected": {
+            "after": {
+              "profileId": "synthetic-profile",
+              "observations": [
+                {
+                  "id": "synthetic-1",
+                  "kind": "task",
+                  "context": {
+                    "setting": "unassigned",
+                    "activity": "synthetic"
+                  },
+                  "sourceVersion": "test.1",
+                  "recordedAt": "2026-01-01T10:00:00Z",
+                  "outcomes": [],
+                  "status": "observed"
+                }
+              ]
+            },
+            "result": {
+              "status": "saved",
+              "reason": "recorded"
+            }
+          }
+        }
+      ],
       "effects": "write",
       "children": [],
       "status": "observed",
@@ -1884,6 +2171,10 @@
         {
           "name": "consent",
           "type": "np.Consent"
+        },
+        {
+          "name": "selection",
+          "type": "np.RecordSelection"
         }
       ],
       "output": [
@@ -1917,13 +2208,23 @@
           {
             "resource": "local evidence",
             "before": "before",
-            "after": "after"
+            "after": "after",
+            "changesWhen": {
+              "source": {
+                "from": "external",
+                "key": "result"
+              },
+              "path": [
+                "status"
+              ],
+              "equals": "saved"
+            }
           }
         ],
         "idempotency": "unspecified"
       },
       "openQuestions": [
-        "Record-specific selection and dependency invalidation contracts require refinement."
+        "Dependency invalidation and deletion result semantics need implementation refinement."
       ]
     },
     {
@@ -2691,7 +2992,9 @@
       ],
       "scenarios": [],
       "effects": "none",
-      "children": [],
+      "children": [
+        "longitudinal.nominal-count"
+      ],
       "status": "draft",
       "evidence": [
         {
@@ -3465,16 +3768,79 @@
       ],
       "output": [
         {
-          "name": "exported",
-          "type": "np.PortableModel"
+          "name": "outcome",
+          "type": "np.ExportOutcome"
         }
       ],
       "criteria": [
-        "No automatic sharing, no external service dependency; confirmed current selection."
+        "No automatic sharing, no external service dependency; confirmed current selection.",
+        "A refused export returns a typed rejection with no model."
       ],
-      "scenarios": [],
+      "scenarios": [
+        {
+          "name": "Confirmed export",
+          "input": {
+            "model": {
+              "format": "neuroprofiler.portable-person-model",
+              "schemaVersion": "1.0.0",
+              "mode": "cognitive",
+              "evidenceStatus": "unvalidated_exploratory",
+              "anonymityGuaranteed": false,
+              "includedSections": [
+                "cognitiveProcesses"
+              ]
+            },
+            "consent": {
+              "purpose": "export",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "prepared",
+              "model": {
+                "format": "neuroprofiler.portable-person-model",
+                "schemaVersion": "1.0.0",
+                "mode": "cognitive",
+                "evidenceStatus": "unvalidated_exploratory",
+                "anonymityGuaranteed": false,
+                "includedSections": [
+                  "cognitiveProcesses"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "Declined export",
+          "input": {
+            "model": {
+              "format": "neuroprofiler.portable-person-model",
+              "schemaVersion": "1.0.0",
+              "mode": "cognitive",
+              "evidenceStatus": "unvalidated_exploratory",
+              "anonymityGuaranteed": false,
+              "includedSections": [
+                "cognitiveProcesses"
+              ]
+            },
+            "consent": {
+              "purpose": "export",
+              "confirmed": false
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "rejected",
+              "reason": "consent declined"
+            }
+          }
+        }
+      ],
       "effects": "interaction",
-      "children": [],
+      "children": [
+        "consent.export"
+      ],
       "status": "observed",
       "evidence": [
         {
@@ -3484,6 +3850,10 @@
           "symbol": "export.portable",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
         }
+      ],
+      "openQuestions": [
+        "Current runtime throws for missing confirmation; this normalized expected-outcome adapter is not yet implemented.",
+        "PortableModel is an envelope projection, not the complete wire schema."
       ]
     },
     {
@@ -3591,6 +3961,1025 @@
           "path": "docs/person-model-foundation-v36.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
         }
+      ]
+    },
+    {
+      "id": "consent.record",
+      "name": "Check record consent",
+      "category": "Governance/Consent",
+      "description": "Check permission to record local personal evidence.",
+      "input": [
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "permission",
+          "type": "np.Permission"
+        }
+      ],
+      "criteria": [
+        "Explicit positive consent for this exact purpose only."
+      ],
+      "scenarios": [
+        {
+          "name": "Correct purpose",
+          "input": {
+            "consent": {
+              "purpose": "record",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": true
+            }
+          }
+        },
+        {
+          "name": "Declined",
+          "input": {
+            "consent": {
+              "purpose": "record",
+              "confirmed": false
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        },
+        {
+          "name": "Other purpose",
+          "input": {
+            "consent": {
+              "purpose": "export",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/person-model-foundation-v36.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "decision": {
+        "condition": {
+          "all": [
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "purpose"
+              ],
+              "equals": "record"
+            },
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "confirmed"
+              ],
+              "equals": true
+            }
+          ]
+        },
+        "result": {
+          "port": "permission",
+          "property": "allowed"
+        }
+      }
+    },
+    {
+      "id": "consent.export",
+      "name": "Check export consent",
+      "category": "Governance/Consent",
+      "description": "Check permission to generate the selected export.",
+      "input": [
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "permission",
+          "type": "np.Permission"
+        }
+      ],
+      "criteria": [
+        "Explicit positive consent for this exact purpose only."
+      ],
+      "scenarios": [
+        {
+          "name": "Correct purpose",
+          "input": {
+            "consent": {
+              "purpose": "export",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": true
+            }
+          }
+        },
+        {
+          "name": "Declined",
+          "input": {
+            "consent": {
+              "purpose": "export",
+              "confirmed": false
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        },
+        {
+          "name": "Other purpose",
+          "input": {
+            "consent": {
+              "purpose": "record",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/person-model-foundation-v36.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "decision": {
+        "condition": {
+          "all": [
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "purpose"
+              ],
+              "equals": "export"
+            },
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "confirmed"
+              ],
+              "equals": true
+            }
+          ]
+        },
+        "result": {
+          "port": "permission",
+          "property": "allowed"
+        }
+      }
+    },
+    {
+      "id": "consent.choice-research",
+      "name": "Check choice-research consent",
+      "category": "Governance/Consent",
+      "description": "Check permission to retain research observations of voluntary choices.",
+      "input": [
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "permission",
+          "type": "np.Permission"
+        }
+      ],
+      "criteria": [
+        "Explicit positive consent for this exact purpose only."
+      ],
+      "scenarios": [
+        {
+          "name": "Correct purpose",
+          "input": {
+            "consent": {
+              "purpose": "choice-research",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": true
+            }
+          }
+        },
+        {
+          "name": "Declined",
+          "input": {
+            "consent": {
+              "purpose": "choice-research",
+              "confirmed": false
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        },
+        {
+          "name": "Other purpose",
+          "input": {
+            "consent": {
+              "purpose": "record",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/person-model-foundation-v36.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "decision": {
+        "condition": {
+          "all": [
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "purpose"
+              ],
+              "equals": "choice-research"
+            },
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "confirmed"
+              ],
+              "equals": true
+            }
+          ]
+        },
+        "result": {
+          "port": "permission",
+          "property": "allowed"
+        }
+      }
+    },
+    {
+      "id": "consent.external-ai",
+      "name": "Check external-ai consent",
+      "category": "Governance/Consent",
+      "description": "Check permission for specifically approved external AI disclosure; actual data preview separate.",
+      "input": [
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "permission",
+          "type": "np.Permission"
+        }
+      ],
+      "criteria": [
+        "Explicit positive consent for this exact purpose only."
+      ],
+      "scenarios": [
+        {
+          "name": "Correct purpose",
+          "input": {
+            "consent": {
+              "purpose": "external-ai",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": true
+            }
+          }
+        },
+        {
+          "name": "Declined",
+          "input": {
+            "consent": {
+              "purpose": "external-ai",
+              "confirmed": false
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        },
+        {
+          "name": "Other purpose",
+          "input": {
+            "consent": {
+              "purpose": "record",
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "permission": {
+              "allowed": false
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/person-model-foundation-v36.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "decision": {
+        "condition": {
+          "all": [
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "purpose"
+              ],
+              "equals": "external-ai"
+            },
+            {
+              "source": {
+                "from": "external",
+                "key": "consent"
+              },
+              "path": [
+                "confirmed"
+              ],
+              "equals": true
+            }
+          ]
+        },
+        "result": {
+          "port": "permission",
+          "property": "allowed"
+        }
+      }
+    },
+    {
+      "id": "longitudinal.nominal-count",
+      "name": "Calculate nominal schedule size",
+      "category": "Longitudinal/Calendar",
+      "description": "Multiply weeks by selected weekdays and daily local times; not a generated calendar.",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.ScheduleRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "size",
+          "type": "np.ScheduleSize"
+        }
+      ],
+      "criteria": [
+        "Count planned slots only; duplicate days or times are rejected by schedule validation, not this arithmetic."
+      ],
+      "scenarios": [
+        {
+          "name": "Eight weeks, four days, three times",
+          "input": {
+            "request": {
+              "weeks": 8,
+              "zone": "Europe/Amsterdam",
+              "weekdays": [
+                1,
+                3,
+                5,
+                7
+              ],
+              "localTimes": [
+                "08:00",
+                "13:00",
+                "20:00"
+              ],
+              "windowMinutes": 30,
+              "protocolIds": [
+                "recall"
+              ]
+            }
+          },
+          "expected": {
+            "size": {
+              "nominalCount": 96
+            }
+          }
+        },
+        {
+          "name": "Four weeks, two days, one time",
+          "input": {
+            "request": {
+              "weeks": 4,
+              "zone": "Europe/Amsterdam",
+              "weekdays": [
+                1,
+                5
+              ],
+              "localTimes": [
+                "08:00"
+              ],
+              "windowMinutes": 30,
+              "protocolIds": [
+                "recall"
+              ]
+            }
+          },
+          "expected": {
+            "size": {
+              "nominalCount": 8
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/longitudinal-measurement-v32.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "derivation": {
+        "pattern": "calculation",
+        "outputs": {
+          "size": {
+            "op": "object",
+            "fields": {
+              "nominalCount": {
+                "op": "multiply",
+                "left": {
+                  "op": "read",
+                  "port": "request",
+                  "path": [
+                    "weeks"
+                  ]
+                },
+                "right": {
+                  "op": "multiply",
+                  "left": {
+                    "op": "count",
+                    "items": {
+                      "op": "read",
+                      "port": "request",
+                      "path": [
+                        "weekdays"
+                      ]
+                    }
+                  },
+                  "right": {
+                    "op": "count",
+                    "items": {
+                      "op": "read",
+                      "port": "request",
+                      "path": [
+                        "localTimes"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "profile.list",
+      "name": "List local profiles",
+      "category": "Core/Profile",
+      "description": "Read available local profiles and active selection.",
+      "input": [],
+      "output": [
+        {
+          "name": "profiles",
+          "type": "np.ProfileList"
+        }
+      ],
+      "criteria": [
+        "Local scope only; no raw evidence in profile list."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/profile-operations.js",
+          "symbol": "profiles.list",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ]
+    },
+    {
+      "id": "profile.create",
+      "name": "Create local profile",
+      "category": "Core/Profile",
+      "description": "Create an independent empty profile; no fabricated measurements.",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.ProfileRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        }
+      ],
+      "criteria": [
+        "New scope invalidates active tasks; no inherited data or default observations."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/profile-operations.js",
+          "symbol": "profiles.create",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ]
+    },
+    {
+      "id": "profile.switch",
+      "name": "Switch active local profile",
+      "category": "Core/Profile",
+      "description": "Switch selected scope and invalidate old transient sessions.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        }
+      ],
+      "output": [
+        {
+          "name": "active",
+          "type": "np.ProfileScope"
+        }
+      ],
+      "criteria": [
+        "No cross-profile mixing; local boundary is not authentication."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/profile-operations.js",
+          "symbol": "profiles.switch",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ]
+    },
+    {
+      "id": "profile.erase",
+      "name": "Erase local profile",
+      "category": "Core/Profile",
+      "description": "Explicitly delete selected local data or reset with confirmation.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        },
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "result",
+          "type": "np.OperationResult"
+        }
+      ],
+      "criteria": [
+        "No silent deletion; dependent claims removed; raw backups outside app not revoked."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/profile-operations.js",
+          "symbol": "profiles.delete / profiles.reset",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "openQuestions": [
+        "Separate delete vs reset contracts and consent purpose still need refinement."
+      ]
+    },
+    {
+      "id": "model.needs",
+      "name": "Explore needs and values",
+      "category": "Core/Needs and values",
+      "description": "Collect self-described priorities and needs; propose questions rather than infer needs from clicks.",
+      "input": [
+        {
+          "name": "context",
+          "type": "np.Context"
+        },
+        {
+          "name": "goal",
+          "type": "np.Goal"
+        }
+      ],
+      "output": [
+        {
+          "name": "claims",
+          "type": "np.ClaimSet"
+        }
+      ],
+      "criteria": [
+        "Ambivalence and no change allowed; needs distinct from ability and interests."
+      ],
+      "scenarios": [],
+      "effects": "interaction",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/person-model-foundation-v36.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ]
+    },
+    {
+      "id": "measure.attention",
+      "name": "Measure selective/sustained attention",
+      "category": "Measurement/Cognitive",
+      "description": "Future protocol family, requires explicit stimulus, response and validation specification.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        },
+        {
+          "name": "protocol",
+          "type": "np.Protocol"
+        },
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "observation",
+          "type": "np.Observation"
+        }
+      ],
+      "criteria": [
+        "Target detection, omissions, errors and time-on-task; avoid equating with diagnosis.",
+        "No test yet; retain unknown coverage and accessibility variants."
+      ],
+      "scenarios": [],
+      "effects": "interaction",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/cognitive-processes-v28.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "openQuestions": [
+        "Select and calibrate a specific instrument; define trials, scoring, alternate forms and timing before implementation."
+      ]
+    },
+    {
+      "id": "measure.executive",
+      "name": "Measure inhibition and switching",
+      "category": "Measurement/Cognitive",
+      "description": "Future protocol family, requires explicit stimulus, response and validation specification.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        },
+        {
+          "name": "protocol",
+          "type": "np.Protocol"
+        },
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "observation",
+          "type": "np.Observation"
+        }
+      ],
+      "criteria": [
+        "Separate switch cost, response inhibition, accuracy and baseline speed.",
+        "No test yet; retain unknown coverage and accessibility variants."
+      ],
+      "scenarios": [],
+      "effects": "interaction",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/cognitive-processes-v28.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "openQuestions": [
+        "Select and calibrate a specific instrument; define trials, scoring, alternate forms and timing before implementation."
+      ]
+    },
+    {
+      "id": "measure.perception",
+      "name": "Measure sensory discrimination",
+      "category": "Measurement/Cognitive",
+      "description": "Future protocol family, requires explicit stimulus, response and validation specification.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        },
+        {
+          "name": "protocol",
+          "type": "np.Protocol"
+        },
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "observation",
+          "type": "np.Observation"
+        }
+      ],
+      "criteria": [
+        "Separate modality-specific thresholds and administration, no general sensory sensitivity inference.",
+        "No test yet; retain unknown coverage and accessibility variants."
+      ],
+      "scenarios": [],
+      "effects": "interaction",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/cognitive-processes-v28.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "openQuestions": [
+        "Select and calibrate a specific instrument; define trials, scoring, alternate forms and timing before implementation."
+      ]
+    },
+    {
+      "id": "measure.metacognition",
+      "name": "Measure self-monitoring",
+      "category": "Measurement/Cognitive",
+      "description": "Future protocol family, requires explicit stimulus, response and validation specification.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        },
+        {
+          "name": "protocol",
+          "type": "np.Protocol"
+        },
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "observation",
+          "type": "np.Observation"
+        }
+      ],
+      "criteria": [
+        "Separate confidence, observed accuracy and calibration; not a global personality trait.",
+        "No test yet; retain unknown coverage and accessibility variants."
+      ],
+      "scenarios": [],
+      "effects": "interaction",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/cognitive-processes-v28.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "openQuestions": [
+        "Select and calibrate a specific instrument; define trials, scoring, alternate forms and timing before implementation."
+      ]
+    },
+    {
+      "id": "research.inspect",
+      "name": "Inspect observation plan",
+      "category": "Experiment/Research",
+      "description": "Review candidate relationship and comparison coverage before planning.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        }
+      ],
+      "output": [
+        {
+          "name": "claims",
+          "type": "np.ClaimSet"
+        }
+      ],
+      "criteria": [
+        "Counts and eligible strata, not demonstrated mechanism."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/analysis-queries.js",
+          "symbol": "research.review-plans",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ]
+    },
+    {
+      "id": "research.audit",
+      "name": "Audit evidence and provenance",
+      "category": "Governance/Verification",
+      "description": "Identify provenance and measurement limitations across recorded instruments.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        }
+      ],
+      "output": [
+        {
+          "name": "validation",
+          "type": "np.ValidationResult"
+        }
+      ],
+      "criteria": [
+        "An audit is not psychometric validity; retain unknowns and excluded evidence."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/analysis-queries.js",
+          "symbol": "evidence.audit",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ]
+    },
+    {
+      "id": "export.private",
+      "name": "Export private research records",
+      "category": "Interoperability/Export",
+      "description": "Prepare explicitly confirmed full raw backup independently of portable data.",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.ProfileScope"
+        },
+        {
+          "name": "consent",
+          "type": "np.Consent"
+        }
+      ],
+      "output": [
+        {
+          "name": "result",
+          "type": "np.OperationResult"
+        }
+      ],
+      "criteria": [
+        "Sensitive raw records may include precise times, answers and notes; explicit confirmation; no auto-sharing."
+      ],
+      "scenarios": [],
+      "effects": "interaction",
+      "children": [],
+      "status": "observed",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "src/application/analysis-queries.js",
+          "symbol": "export.raw",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
+      "openQuestions": [
+        "Separate raw backup payload semantic type from operation status in a later refinement."
       ]
     }
   ],
@@ -4031,6 +5420,16 @@
         }
       ],
       "steps": [
+        {
+          "id": "nominal-count",
+          "capability": "longitudinal.nominal-count",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        },
         {
           "id": "plan",
           "capability": "longitudinal.plan",
@@ -4687,21 +6086,10 @@
               "key": "consent"
             }
           }
-        },
-        {
-          "id": "validate",
-          "capability": "export.validate",
-          "bindings": {
-            "model": {
-              "from": "step",
-              "step": "export",
-              "key": "exported"
-            }
-          }
         }
       ],
       "outcomes": [
-        "Independent semantic configuration; no external sharing implied"
+        "Selected portable snapshot or typed refusal; no sharing implied"
       ],
       "evidence": [
         {
@@ -4712,6 +6100,45 @@
         }
       ],
       "status": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "consume-portable",
+      "name": "Use a portable model independently",
+      "goal": "Interpret user-supplied configuration without access to Neuroprofiler or original identity.",
+      "roleIds": [
+        "external-consumer"
+      ],
+      "external": [
+        {
+          "name": "model",
+          "type": "np.PortableModel"
+        }
+      ],
+      "steps": [
+        {
+          "id": "validate",
+          "capability": "export.validate",
+          "bindings": {
+            "model": {
+              "from": "external",
+              "key": "model"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Explicit validation and limitations; no automatic import or profiling"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "revision": "89bde6b87cb028997959465e99eb2034f369f505",
+          "path": "docs/portable-person-model-v37.md",
+          "note": "Source anchor; normalized proposed semantic contract, not exact runtime signature."
+        }
+      ],
       "scenarios": []
     }
   ],
@@ -5386,7 +6813,7 @@
       "name": "Independent model consumer",
       "description": "External assistant or application using only the user-approved portable model.",
       "journeys": [
-        "portable"
+        "consume-portable"
       ],
       "profiles": [
         "agent"
@@ -5402,7 +6829,10 @@
     "Core/Evidence",
     "Core/Needs and values",
     "Core/Person model",
+    "Core/Profile",
+    "Experiment/Research",
     "Experiment/Strategies",
+    "Governance/Consent",
     "Governance/Verification",
     "Interoperability/Export",
     "Longitudinal/Analysis",
