@@ -16,17 +16,20 @@ const unique=(v,min,max,check)=>Array.isArray(v)&&v.length>=min&&v.length<=max&&
 const dateOk=d=>typeof d==='string'&&/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
 const timeOk=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);
-const formatter=zone=>new Intl.DateTimeFormat('en-GB',{timeZone:zone,calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const formatters=new Map(),resolutions=new Map();
+const createFormatter=zone=>new Intl.DateTimeFormat('en-GB',{timeZone:zone,calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function formatter(zone){if(!formatters.has(zone)){if(formatters.size>=64)formatters.clear();formatters.set(zone,createFormatter(zone))}return formatters.get(zone)}
 function civilParts(f,t){const p=Object.fromEntries(f.formatToParts(new Date(t)).map(x=>[x.type,x.value]));return {date:p.year+'-'+p.month+'-'+p.day,time:p.hour+':'+p.minute,second:p.second}}
 function validZone(zone){try{return typeof zone==='string'&&zone.length<=100&&(/^[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+$/.test(zone)||zone==='UTC')&&!!formatter(zone)}catch{return false}}
 export function resolveCivil({date,time,zone}){
  if(!dateOk(date)||!timeOk(time)||!validZone(zone))throw Error('Invalid civil slot');
+ const key=zone+'|'+date+'|'+time;if(resolutions.has(key))return structuredClone(resolutions.get(key));
  const f=formatter(zone),target=Date.parse(date+'T'+time+':00Z'),offsets=new Set();
  // Sample offsets on both sides of the target over three days; contemporary IANA
  // transitions are represented by distinct offsets. Validate exact roundtrip.
  for(let h=-36;h<=36;h+=3){const t=target+h*3600000,p=civilParts(f,t);offsets.add(Date.parse(p.date+'T'+p.time+':'+p.second+'Z')-t)}
  const candidates=[...offsets].map(o=>target-o).filter(t=>{const p=civilParts(f,t);return p.date===date&&p.time===time&&p.second==='00'}).sort((a,b)=>a-b).map(t=>new Date(t).toISOString());
- return {status:candidates.length===1?'unique':candidates.length?'ambiguous':'nonexistent',candidates};
+ const result={status:candidates.length===1?'unique':candidates.length?'ambiguous':'nonexistent',candidates};if(resolutions.size>=10000)resolutions.clear();resolutions.set(key,result);return structuredClone(result);
 }
 export function normalizeSchedule(r){
  if(!keys(r,['startDate','weeks','zone','weekdays','localTimes','windowMinutes','protocolIds'])||!dateOk(r.startDate)||!Number.isInteger(r.weeks)||r.weeks<4||r.weeks>12||!validZone(r.zone)||!unique(r.weekdays,1,7,x=>Number.isInteger(x)&&x>=1&&x<=7)||!unique(r.localTimes,1,6,timeOk)||!Number.isInteger(r.windowMinutes)||r.windowMinutes<5||r.windowMinutes>120||!unique(r.protocolIds,1,4,x=>ANCHORS.some(a=>a.id===x)))throw Error('Invalid schedule');
@@ -52,9 +55,16 @@ export function createProgramme({id,createdAt,request}){
 }
 const refKey=r=>r.kind+':'+r.recordId;
 const matches=(a,b)=>a.kind===b.kind&&a.recordId===b.recordId&&a.variantId===b.variantId&&a.version===b.version&&a.startedAt===b.startedAt&&a.recordedAt===b.recordedAt;
-function taskRefs(profile){
+function uniqueRows(raw,key,load){
+ const counts=new Map();for(const r of Array.isArray(raw[key])?raw[key]:[])if(typeof r?.id==='string')counts.set(r.id,(counts.get(r.id)||0)+1);
+ return load(raw).filter(r=>counts.get(r.id)===1);
+}
+function anchorRows(profile){
  const raw=profile?.rawProfile??profile??{};
- return [...loadRecallRecords(raw).map(r=>({...r,kind:'recall'})),...loadResponseRecords(raw).map(r=>({...r,kind:'response'}))].map(r=>({kind:r.kind,recordId:r.id,variantId:r.variantId,version:r.version,startedAt:r.startedAt,recordedAt:r.recordedAt}));
+ return [...uniqueRows(raw,'recallRecords',loadRecallRecords).map(r=>({...r,kind:'recall'})),...uniqueRows(raw,'responseRecords',loadResponseRecords).map(r=>({...r,kind:'response'}))];
+}
+function taskRefs(profile){
+ return anchorRows(profile).map(r=>({kind:r.kind,recordId:r.id,variantId:r.variantId,version:r.version,startedAt:new Date(r.startedAt).toISOString(),recordedAt:new Date(r.recordedAt).toISOString()}));
 }
 export function anchorReferences(profile){return taskRefs(profile).filter(r=>ANCHORS.some(a=>a.id===r.variantId&&a.kind===r.kind&&a.version===r.version))}
 const nowMs=now=>{if(!iso(now))throw Error('Invalid clock');return Date.parse(now)};
@@ -73,7 +83,7 @@ export function occurrenceView(p,o,refs,now){
  const [open,close]=bounds(p,o),closed=t>close,scheduledState=statusAt(p,Date.parse(o.plannedUtc));
  if(o.skippedAt)return {...base,status:'skipped',windowClosed:closed};
  if(o.links.length){const complete=resolved.length===p.anchors.length&&unresolved===0;return {...base,status:complete?(o.links.some(l=>l.timing==='late')?'late':'completed'):'partial',windowClosed:closed}}
- if(scheduledState==='stopped'||p.status==='stopped'&&t<open)return {...base,status:'stopped',windowClosed:closed};
+ if(scheduledState==='stopped'||p.transitions.some(x=>x.type==='stop'&&Date.parse(x.at)<=close&&Date.parse(x.at)<=t))return {...base,status:'stopped',windowClosed:closed};
  if(scheduledState==='paused'&&t>=open)return {...base,status:'paused',windowClosed:closed};
  if(t<open)return {...base,status:'planned',windowClosed:false};
  return {...base,status:closed?'missed':'due',windowClosed:closed};
@@ -116,6 +126,8 @@ export function isProgramme(p){
   if(!Array.isArray(o.links)||o.skippedAt!==null&&!iso(o.skippedAt)||o.skippedAt&&o.links.length||!o.plannedUtc&&(o.links.length||o.skippedAt))return false;
   const variants=new Set();for(const l of o.links){const r=l.record;
    if(!r||typeof r.recordId!=='string'||!r.recordId||!iso(l.linkedAt)||!iso(r.startedAt)||!iso(r.recordedAt)||Date.parse(r.startedAt)<Date.parse(p.createdAt)||Date.parse(r.recordedAt)<Date.parse(r.startedAt)||Date.parse(l.linkedAt)<Date.parse(r.recordedAt)||!p.anchors.some(a=>a.id===r.variantId&&a.version===r.version&&a.kind===r.kind)||!['on-time','late'].includes(l.timing)||seen.has(refKey(r))||variants.has(r.variantId))return false;
+   const [open,close]=bounds(p,o),start=Date.parse(r.startedAt),end=Date.parse(r.recordedAt);
+   if(start<open||end>=nextCutoff(p,o)||l.timing!==(start<=close&&end<=close?'on-time':'late')||statusAt(p,start)!=='active'||statusAt(p,end)!=='active'||statusAt(p,Date.parse(o.plannedUtc))!=='active')return false;
    seen.add(refKey(r));variants.add(r.variantId);
   }
  }
@@ -130,8 +142,7 @@ export function loadProgrammes(profile){
  return valid.filter(p=>p.occurrences.every(o=>o.links.every(l=>refs.get(refKey(l.record))===1)));
 }
 export function savedExposureSummary(profile){
- const raw=profile?.rawProfile??profile??{};
- const rows=[...loadRecallRecords(raw).map(r=>({...r,kind:'recall'})),...loadResponseRecords(raw).map(r=>({...r,kind:'response'}))].filter(r=>ANCHORS.some(a=>a.id===r.variantId&&a.kind===r.kind&&a.version===r.version)).sort((a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id));
+ const rows=anchorRows(profile).filter(r=>ANCHORS.some(a=>a.id===r.variantId&&a.kind===r.kind&&a.version===r.version)).sort((a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id));
  const entries=rows.map(r=>({kind:r.kind,recordId:r.id,variantId:r.variantId,version:r.version,startedAt:r.startedAt,recordedAt:r.recordedAt,administration:r.administration,practiceTrials:r.trials.filter(t=>t.practice).length,scoredTrials:r.trials.filter(t=>!t.practice).length}));
  return {entries,scope:'saved_completed_anchor_records_only',completeExposureHistory:false,limitations:['Aborted, unsaved, preview and external exposures are not observed yet.','Known saved exposure is not a calibrated learning curve.','Administration and protocol strata must not be pooled.']};
 }
