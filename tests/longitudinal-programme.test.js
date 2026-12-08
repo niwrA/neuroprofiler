@@ -69,3 +69,15 @@ test('workspace persists schedule and explicit links, refuses unconsented writes
  r.execute('recall.delete',{id:'r1',confirmed:true});assert.equal(r.execute('longitudinal.history').programmes[0].unresolvedLinks,1);
  r.execute('longitudinal.delete',{id:p.id,confirmed:true});assert.deepEqual(r.execute('longitudinal.history').programmes,[]);
 });
+
+test('early completed observation survives subsequent pause before nominal slot',()=>{
+ const p=make(),early=ref('early',id,'2027-01-04T06:40:00.000Z','2027-01-04T06:45:00.000Z');
+ const linked=attach(p,early),paused=transitionProgramme(linked,{type:'pause',now:'2027-01-04T06:50:00.000Z',confirmed:true});
+ assert.ok(isProgramme(paused));assert.equal(review(paused,[early],first).occurrences[0].status,'completed');
+});
+test('no links for a task spanning a pause or windows that overlap after DST',()=>{
+ const p=make(),paused=transitionProgramme(p,{type:'pause',now:'2027-01-04T07:01:00.000Z',confirmed:true});
+ const resumed=transitionProgramme(paused,{type:'resume',now:'2027-01-04T07:02:00.000Z',confirmed:true});
+ assert.throws(()=>attach(resumed,ref()));
+ assert.throws(()=>calendar({...req,startDate:'2027-03-22',weeks:4,weekdays:[7],localTimes:['01:30','03:30'],windowMinutes:40}),/UTC windows overlap/);
+});
