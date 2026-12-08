@@ -12,6 +12,8 @@ import {SESSION_OPERATIONS,createAssessmentSessionController} from './assessment
 import {RECALL_OPERATIONS,createRecallController} from './recall-session.js';
 import {RESPONSE_OPERATIONS,createResponseController} from './response-session.js';
 import {PATTERN_OPERATIONS,createPatternController} from './pattern-session.js';
+import {LEARNING_OPERATIONS,createLearningController} from './learning-session.js';
+import {loadLearningRecords} from '../domain/paired-associate-learning.js';
 import {loadResponseRecords} from '../domain/response-speed.js';
 import {loadPatternRecords} from '../domain/pattern-recognition.js';
 import {INQUIRY_OPERATIONS,createInquiryController} from './inquiry-session.js';
@@ -39,7 +41,7 @@ export const CAPABILITIES=Object.freeze([
  {id:'observation.record-moment',version:CAPABILITY_VERSION,label:'Record a current moment',description:'Save a voluntary present-state self-report in the active local profile. Omitted answers remain unanswered.',kind:'command',
   input:{type:'object',required:['contextId','answers','consent'],additionalProperties:false,properties:{contextId:{type:'string',description:'An available setting in the active profile'},activity:{type:'string',enum:[...ACTIVITY_OPTIONS]},answers:{type:'object',additionalProperties:false,properties:Object.fromEntries(DYNAMIC_FIELDS.map(f=>[f.id,{type:'string',enum:f.options.map(o=>o.id)}]))},note:{type:'string',maxLength:1000},consent:{const:true}}},
   output:{type:'object',description:'Saved observation ID and device UTC timestamp.'},interaction:{sideEffects:true,requiresConfirmation:true,confirmation:'Explicit affirmative consent to local recording',previewSupported:false},authorization:{subject:'active_local_profile'},lifecycle:{asynchronous:false,idempotencySupported:false},privacy:{localOnly:true},errors:['no_active_profile','invalid_input','storage_failed']},
- ...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,...RECALL_OPERATIONS,...RESPONSE_OPERATIONS,...PATTERN_OPERATIONS,...INQUIRY_OPERATIONS,...EXPLORATION_OPERATIONS,...PHYSIOLOGY_OPERATIONS,...ENDOCRINE_OPERATIONS,
+ ...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,...RECALL_OPERATIONS,...RESPONSE_OPERATIONS,...PATTERN_OPERATIONS,...LEARNING_OPERATIONS,...INQUIRY_OPERATIONS,...EXPLORATION_OPERATIONS,...PHYSIOLOGY_OPERATIONS,...ENDOCRINE_OPERATIONS,
 ]);
 const asList=value=>Array.isArray(value)?value:[];
 const fields=()=>DYNAMIC_FIELDS.map(f=>({id:f.id,label:f.label,question:f.question,kind:f.kind,options:f.options.map(o=>({...o}))}));
@@ -59,6 +61,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
  const recall=createRecallController();
  const response=createResponseController();
  const pattern=createPatternController();
+ const learning=createLearningController();
  const inquiry=createInquiryController();
  function run(capabilityId,input={}){
   const contract=CAPABILITIES.find(c=>c.id===capabilityId);
@@ -67,7 +70,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   if(PROFILE_OPERATIONS.some(c=>c.id===capabilityId)){
    const previous=typeof readCollection==='function'?readCollection()?.activeProfileId:null;
    const result=executeProfileOperation({capabilityId,input,readCollection,commitCollection,newProfileId,clock});
-   if(result.activeProfileId!==previous||capabilityId==='profiles.reset'){sessions.invalidate();recall.invalidate();inquiry.invalidate();response.invalidate();pattern.invalidate();}
+   if(result.activeProfileId!==previous||capabilityId==='profiles.reset'){sessions.invalidate();recall.invalidate();inquiry.invalidate();response.invalidate();pattern.invalidate();learning.invalidate();}
    return result;
   }
   const state=readActive();
@@ -77,6 +80,11 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   if(ENDOCRINE_OPERATIONS.some(c=>c.id===capabilityId))return executeEndocrine({state,capabilityId,input,commit:commitProfilePatch,clock});
   if(PHYSIOLOGY_OPERATIONS.some(c=>c.id===capabilityId))return executePhysiology({state,capabilityId,input,commit:commitProfilePatch,clock});
   if(EXPLORATION_OPERATIONS.some(c=>c.id===capabilityId))return executeExploration({state,capabilityId,input,commit:commitProfilePatch,clock});
+  if(['pattern.start','response.start','recall.start','inquiry.start','assessment.start','assessment.complete'].includes(capabilityId)&&learning.hasSession())throw Error('Finish or discard the current learning task first');
+  if(LEARNING_OPERATIONS.some(c=>c.id===capabilityId)){
+   if(['learning.start','learning.resume'].includes(capabilityId)&&(sessions.hasSession(state.profileId)||recall.hasSession()||inquiry.hasSession()||response.hasSession()||pattern.hasSession()))throw Error('Finish or discard the current task first');
+   return learning.execute({state,capabilityId,input,commit:commitProfilePatch,clock});
+  }
   if(['response.start','recall.start','inquiry.start','assessment.start','assessment.complete'].includes(capabilityId)&&pattern.hasSession())throw Error('Finish or discard the current pattern task first');
   if(PATTERN_OPERATIONS.some(c=>c.id===capabilityId)){
    if(capabilityId==='pattern.start'&&(sessions.hasSession(state.profileId)||recall.hasSession()||inquiry.hasSession()||response.hasSession()))throw Error('Finish or discard the current task first');
@@ -108,7 +116,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   switch(capabilityId){
    case 'observation.instrument':return {fields:fields(),activities:[...ACTIVITY_OPTIONS],contexts:asList(state.availableContexts)};
    case 'profile.context-setup':return {fields:contextIntakeFields,intake:state.assessmentProfile?.contextIntake||{},completed:Boolean(state.assessmentProfile?.contextSetupCompleted)};
-   case 'workspace.summary':{const projection=state.assessmentProfile?legacyProfileProjection(state.assessmentProfile):null;return {generalReported:projection?projection.hasGeneralEvidence:Boolean(state.generalReported),contextCount:projection?projection.measuredContexts.length:asList(state.measuredContexts).length,inquiryCount:loadInquiryRecords({inquiryRecords:state.inquiryRecords}).length,explorationCount:loadExplorationRecords({explorationRecords:state.explorationRecords}).length,recallCount:loadRecallRecords({recallRecords:state.recallRecords}).length,responseCount:loadResponseRecords({responseRecords:state.responseRecords}).length,patternCount:loadPatternRecords({patternRecords:state.patternRecords}).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};}
+   case 'workspace.summary':{const projection=state.assessmentProfile?legacyProfileProjection(state.assessmentProfile):null;return {generalReported:projection?projection.hasGeneralEvidence:Boolean(state.generalReported),contextCount:projection?projection.measuredContexts.length:asList(state.measuredContexts).length,inquiryCount:loadInquiryRecords({inquiryRecords:state.inquiryRecords}).length,explorationCount:loadExplorationRecords({explorationRecords:state.explorationRecords}).length,recallCount:loadRecallRecords({recallRecords:state.recallRecords}).length,responseCount:loadResponseRecords({responseRecords:state.responseRecords}).length,patternCount:loadPatternRecords({patternRecords:state.patternRecords}).length,learningCount:loadLearningRecords({learningRecords:state.learningRecords}).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};}
    case 'observation.latest':{const m=sortRecent(moments)[0];return {moment:m?responseView(m):null,evidence:'momentary_self_report'};}
    case 'observation.timeline':return {fieldId:'energy',points:observedTimeline(moments,{fieldId:'energy'}).slice(-12).map(({recordedAt,contextId,activity,kind,label,responseId})=>({recordedAt,contextId,activity,kind,label,responseId})),evidence:'momentary_self_report',interpolated:false};
    case 'experience.recent':return {experiences:sortRecent(loadFacetSessions({facetSessions:state.experiences})).slice(0,3).map(s=>{
