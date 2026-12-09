@@ -77,3 +77,6 @@ Eleven cognitive processes are independently catalogued, with partial coverage f
 
 ## V29 response speed
 Two exploratory visual response protocols use a scoped headless controller, browser timing reports and independent accuracy/latency summaries. Random foreperiods, separate practice, error classes and explicit pre-task links are versioned. No calibrated hardware timing, pure processing speed or causal interpretation. Hidden/blurred active tasks are discarded by the renderer. Raw records are local and separately exportable. See [V29 specification](../response-speed-v29.md).
+
+## V30 pattern recognition
+A constrained, versioned feature-rule task separates identification among four candidates from instructed application to new shape/quantity combinations. The headless controller preserves exact examples, responses and elapsed times, with optional V28 links, scoped local consent, and separate summaries. No open-ended induction, far transfer, capacity or causal claim. See [V30 specification](../pattern-recognition-v30.md).

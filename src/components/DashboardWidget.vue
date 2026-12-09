@@ -15,7 +15,7 @@ const chartPoints=computed(()=>{
 const coverageRows=computed(()=>[
  ['Functional inquiries',props.data.summary.inquiryCount],
  ['Personal explorations',props.data.summary.explorationCount],
- ['Interactive task attempts',props.data.summary.recallCount],
+ ['Interactive task attempts',props.data.summary.recallCount+(props.data.summary.responseCount??0)+(props.data.summary.patternCount??0)],
  ['Original questionnaire',props.data.summary.generalReported?'Reported':'Not fully answered'],
  ['Reported contexts',props.data.summary.contextCount],
  ['Momentary check-ins',props.data.summary.momentCount],

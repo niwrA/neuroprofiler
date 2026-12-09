@@ -527,7 +527,7 @@ try{
   const region=page.getByRole('region',{name:'Cognitive processes and performance'});await visible(region.getByRole('heading',{name:'Repeated performance'}));
   await visible(region.getByText('No explicit pre-task link. No physiological condition inferred.',{exact:true}).first());
   await visible(region.getByText(/Linked physiological report/).first());
-  await region.getByRole('button',{name:/^Pattern recognition/}).click();await visible(region.getByText('No implemented direct task for this process yet.',{exact:false}));
+  await region.getByRole('button',{name:/^Long-term memory/}).click();await visible(region.getByText('No implemented direct task for this process yet.',{exact:false}));
  });
  await check('response speed task records explicit timing and accuracy separately from recall',async()=>{
   await primary('Profile').click();await page.getByRole('button',{name:'Response speed',exact:true}).click();
@@ -543,6 +543,31 @@ try{
   const r=(await current()).responseRecords.at(-1);assert.equal(r.trials.length,14);assert.equal(r.trials.filter(t=>!t.practice&&t.outcome==='correct').length,12);
   await region.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
   const c=page.getByRole('region',{name:'Cognitive processes and performance'});await c.getByRole('button',{name:/^Processing speed/}).click();await visible(c.getByRole('heading',{name:'Repeated response performance'}));await visible(c.getByText('12/12 correct',{exact:false}));
+ });
+ await check('pattern task separates identification, instructed application and uncertainty',async()=>{
+  await primary('Profile').click();await page.getByRole('button',{name:'Pattern tasks',exact:true}).click();
+  const region=page.getByRole('region',{name:'Pattern recognition task'});
+  await region.getByRole('button',{name:'Start pattern task'}).click();
+  for(let block=0;block<2;block++){
+   await visible(region.getByRole('heading',{name:'Which rule fits the examples?'}));
+   await region.getByRole('radio',{name:'Not sure',exact:true}).check();
+   await region.getByRole('button',{name:'Submit answer'}).click();
+   await visible(region.getByRole('heading',{name:/^The rule is:/}));
+   await region.getByRole('button',{name:'Start application'}).click();
+   for(let i=0;i<6;i++){
+    await visible(region.getByRole('heading',{name:'Does this pair match?'}));
+    await region.getByRole('radio',{name:'Matches the rule',exact:true}).check();
+    await region.getByRole('button',{name:'Submit answer'}).click();
+   }
+   if(block===0)await region.getByRole('button',{name:'Start next block'}).click();
+  }
+  await visible(region.getByText('Rule identification: 0/2 correct · 2 unsure',{exact:true}));
+  await visible(region.getByText('Instructed application: 6/12 correct · 0 unsure',{exact:true}));
+  await region.getByRole('button',{name:'Save pattern result'}).click();await visible(region.getByText('Pattern task saved locally.',{exact:true}));
+  const r=(await current()).patternRecords.at(-1);assert.equal(r.blocks.length,2);assert.ok(r.blocks.every(b=>b.application.length===6&&b.identification.response==='uncertain'));
+  await region.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
+  const c=page.getByRole('region',{name:'Cognitive processes and performance'});await c.getByRole('button',{name:/^Pattern recognition/}).click();await visible(c.getByRole('heading',{name:'Repeated pattern performance'}));
+  await visible(c.getByText('Rule identification: 0/2 correct · 2 unsure',{exact:true}));
  });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
