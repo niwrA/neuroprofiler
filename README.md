@@ -2,6 +2,10 @@
 
 A static, client-side Vue 3 implementation of the Neuroprofile functional specification.
 
+## Functional specification
+
+The canonical [Capability Studio workspace](.capability-studio/workspace.json) and [discovery manifest](.capability-studio/manifest.json) define Neuroprofiler's functional intent independently of its implementation. Use [Capability Studio's workspace-sharing convention](https://github.com/niwrA/capability-studio/blob/main/docs/SHARING_WORKSPACES.md) to open the repository/ref or import the workspace JSON. The specification contains synthetic scenarios, not personal profile records. See [AGENTS.md](AGENTS.md) for the specification-first development workflow.
+
 ## Run locally
 
 ```sh

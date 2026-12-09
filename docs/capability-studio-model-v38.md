@@ -1,6 +1,6 @@
 # V38 — Neuroprofiler in Capability Studio
 
-Import [neuroprofiler.capability-studio.json](../specification/neuroprofiler.capability-studio.json) as a separate project into Capability Studio. It contains functional definitions and synthetic scenarios only, not a person's Neuroprofiler data. The generic Studio repository remains unchanged.
+Import [workspace.json](../.capability-studio/workspace.json) as a separate project into Capability Studio. It contains functional definitions and synthetic scenarios only, not a person's Neuroprofiler data. The generic Studio repository remains unchanged.
 
 ## Baselines
 - Capability Studio main at 4f7604849747833d06828be1a4d07a09bc0d27eb; portable workspace v1, published schema and model types. See the Studio README and AI_IMPORT/SELF_MODEL documentation.
@@ -11,10 +11,10 @@ Import [neuroprofiler.capability-studio.json](../specification/neuroprofiler.cap
 In a local Studio checkout of the above revision or a compatible later version:
 ```sh
 npm install
-npm run validate -- ../neuroprofiler/specification/neuroprofiler.capability-studio.json
+npm run validate -- ../neuroprofiler/.capability-studio/workspace.json
 npm run dev
 ```
-Import JSON as a new project; inspect catalogue, Ubiquitous Language, User Journeys, Applications and Verification. Review findings. Export edited JSON back to the Neuroprofiler specification directory, review the diff and retain the independent implementation mappings. Do not copy real profile data into the specification or prompts.
+Import JSON as a new project; inspect catalogue, Ubiquitous Language, User Journeys, Applications and Verification. Review findings. Export edited JSON back to the canonical Neuroprofiler .capability-studio/workspace.json, review the diff and retain the independent implementation mappings. Do not copy real profile data into the specification or prompts.
 
 ## Architecture and status
 The model is an initial cross-project functional target, not a duplicate implementation registry. The 22 observed definitions refer to existing capability IDs or source-backed behaviors; their typed ports are intentionally normalized projections, not literal API signatures. The other definitions are drafts. No definition is marked reviewed. There is no claim of exhaustive existing UI/API coverage or implemented V32–V36 features. The two application models describe Neuroprofiler's target presentation and a separate independent consumer. The actual portable person-data wire contract is in schemas/portable-person-model-1.0.0.schema.json; the Studio model's PortableModel term is a deliberately small envelope projection, not a replacement wire schema.

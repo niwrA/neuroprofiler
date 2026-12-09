@@ -599,6 +599,19 @@ try{
   await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
  });
+ await check('longitudinal programme preview and local persistence',async()=>{
+  await primary('Research').click();await page.getByRole('button',{name:'Measurement programmes',exact:true}).click();
+  const region=page.getByRole('region',{name:'Longitudinal measurement programmes'});
+  await visible(region.getByRole('heading',{name:'Your personal measurement rhythm'}));
+  await region.getByRole('button',{name:'Preview schedule'}).click();await visible(region.getByRole('heading',{name:'96 planned occurrences'}));
+  await region.getByRole('checkbox',{name:/Save this schedule/}).check();
+  await region.getByRole('button',{name:'Create programme'}).click();await visible(region.getByText('Programme saved locally.',{exact:true}));
+  const p=(await current()).longitudinalProgrammes.at(-1);assert.equal(p.occurrences.length,96);assert.equal(p.status,'active');
+  await region.getByRole('button',{name:'Pause',exact:true}).click();assert.equal((await current()).longitudinalProgrammes.at(-1).status,'paused');
+  await region.getByRole('button',{name:'Resume',exact:true}).click();assert.equal((await current()).longitudinalProgrammes.at(-1).status,'active');
+  await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
+  await page.setViewportSize({width:1440,height:1000});
+ });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Toggle menu'}).click();await primary('Overview').click();await visible(page.locator('.personal-dashboard'));
   await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');

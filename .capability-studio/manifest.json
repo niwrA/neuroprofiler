@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "workspaceId": "niwra.neuroprofiler",
+  "workspace": "workspace.json",
+  "description": "Functional specification of Neuroprofiler, independent of implementation and personal data."
+}

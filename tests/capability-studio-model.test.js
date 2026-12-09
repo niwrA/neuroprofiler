@@ -4,7 +4,12 @@ import {readFileSync} from 'node:fs';
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 
-const model=JSON.parse(readFileSync(new URL('../specification/neuroprofiler.capability-studio.json',import.meta.url),'utf8'));
+const manifestUrl=new URL('../.capability-studio/manifest.json',import.meta.url);
+const manifest=JSON.parse(readFileSync(manifestUrl,'utf8'));
+assert.equal(manifest.version,1);
+assert.equal(manifest.workspaceId,'niwra.neuroprofiler');
+assert.equal(manifest.workspace,'workspace.json');
+const model=JSON.parse(readFileSync(new URL(manifest.workspace,manifestUrl),'utf8'));
 const terms=new Map(model.terms.map(t=>[t.id,t])),caps=new Map(model.capabilities.map(c=>[c.id,c]));
 const journeys=new Map(model.journeys.map(j=>[j.id,j]));
 const termPrefix='urn:capability-studio:term:';
@@ -143,7 +148,14 @@ const mapping={
  'profile.erase':['profiles.delete','profiles.reset'],
  'research.inspect':['research.review-plans'],
  'research.audit':['evidence.audit'],
- 'export.private':['export.raw']
+ 'export.private':['export.raw'],
+ 'longitudinal.plan':['longitudinal.create','longitudinal.preview'],
+ 'longitudinal.link':['longitudinal.attach'],
+ 'longitudinal.transition':['longitudinal.transition'],
+ 'longitudinal.review':['longitudinal.history'],
+ 'longitudinal.exposures':['longitudinal.exposures'],
+ 'longitudinal.resolve-civil':['longitudinal.preview'],
+ 'longitudinal.skip':['longitudinal.skip']
 };
 test('observed specification slices resolve to actual registered capability IDs, not inferred implementation conformance',()=>{
  const ids=new Set(workspace().describe().map(c=>c.id));
