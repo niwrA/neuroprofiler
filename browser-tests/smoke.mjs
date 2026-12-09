@@ -638,6 +638,24 @@ try{
   assert.equal(await region.getByLabel('Planned occurrence',{exact:true}).inputValue(),p.occurrences[0].id);
   assert.equal((await current()).recallRecords.length,before);
   assert.equal((await current()).longitudinalProgrammes.find(x=>x.id===p.id).occurrences[0].links.length,0);
+  await region.getByRole('button',{name:'Start Visual reverse recall',exact:true}).click();
+  await recall.getByRole('button',{name:'Start practice',exact:true}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];
+   for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await recall.getByRole('button',{name:'Next digit',exact:true}).click()}
+   for(const digit of digits.reverse())await recall.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await recall.getByRole('button',{name:'Submit sequence'}).click();
+   if(await recall.getByRole('button',{name:'Continue',exact:true}).isVisible())await recall.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await recall.getByRole('button',{name:'Save local result'}).click();
+  await visible(region.getByText('Result saved. Confirm attachment to the selected occurrence.',{exact:true}));
+  const saved=(await current()).recallRecords.at(-1);
+  assert.equal((await current()).recallRecords.length,before+1);
+  assert.equal(saved.variantId,'digit-recall.visual.reverse.self-paced.v1');
+  assert.equal(await region.getByLabel('Saved result',{exact:true}).inputValue(),'recall:'+saved.id);
+  assert.equal((await current()).longitudinalProgrammes.find(x=>x.id===p.id).occurrences[0].links.length,0);
+  await region.getByRole('button',{name:'Attach selected result',exact:true}).click();
+  assert.equal((await current()).longitudinalProgrammes.find(x=>x.id===p.id).occurrences[0].links[0].record.recordId,saved.id);
   await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
  });
