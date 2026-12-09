@@ -4,7 +4,12 @@ import {readFileSync} from 'node:fs';
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 
-const model=JSON.parse(readFileSync(new URL('../.capability-studio/workspace.json',import.meta.url),'utf8'));
+const manifestUrl=new URL('../.capability-studio/manifest.json',import.meta.url);
+const manifest=JSON.parse(readFileSync(manifestUrl,'utf8'));
+assert.equal(manifest.version,1);
+assert.equal(manifest.workspaceId,'niwra.neuroprofiler');
+assert.equal(manifest.workspace,'workspace.json');
+const model=JSON.parse(readFileSync(new URL(manifest.workspace,manifestUrl),'utf8'));
 const terms=new Map(model.terms.map(t=>[t.id,t])),caps=new Map(model.capabilities.map(c=>[c.id,c]));
 const journeys=new Map(model.journeys.map(j=>[j.id,j]));
 const termPrefix='urn:capability-studio:term:';
