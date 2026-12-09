@@ -1,5 +1,5 @@
 import {reviewAnchorStarts,rawAnchorStarts} from '../domain/anchor-start-exposure.js';
-import {ANCHORS,createProgramme,calendar,normalizeSchedule,loadProgrammes,anchorReferences,reviewProgramme,transitionProgramme,attachAnchor,skipOccurrence,savedExposureSummary} from '../domain/longitudinal-programme.js';
+import {ANCHORS,createProgramme,calendar,normalizeSchedule,inspectProgrammeCollection,anchorReferences,reviewProgramme,transitionProgramme,attachAnchor,skipOccurrence,savedExposureSummary} from '../domain/longitudinal-programme.js';
 import {validateContractInput,newAssessmentId} from './record-commands.js';
 const str={type:'string'},obj={type:'object'},confirm={const:true};
 const contract=(id,label,properties={},write=false)=>({id,version:'1.0.0',kind:write?'command':'query',label,description:label,input:{type:'object',additionalProperties:false,properties,required:Object.keys(properties)},output:{type:'object',description:'Scoped longitudinal programme data'},interaction:{sideEffects:write,requiresConfirmation:write},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:true},errors:['invalid_input','storage_failed']});
@@ -31,21 +31,22 @@ export function executeLongitudinal({state,capabilityId,input,commit,clock,newId
  return {cleared:true};
  }
  const raw=state.rawProfile&&Object.hasOwn(state.rawProfile,'longitudinalProgrammes')?state.rawProfile.longitudinalProgrammes:state.longitudinalProgrammes??[];
- const programmes=loadProgrammes({longitudinalProgrammes:raw}),refs=anchorReferences(state),now=clock();
- if(capabilityId==='longitudinal.history')return {asOf:now,programmes:programmes.map(p=>reviewProgramme(p,refs,now)),eligibleRecords:refs,excludedCount:Array.isArray(raw)?raw.length-programmes.length:null};
- if(!Array.isArray(raw)||raw.length!==programmes.length)throw Error('Resolve excluded programme records before modifying the collection; private export retains them');
+ const {programmes,protectedProgrammes,timezoneReview,excludedCount}=inspectProgrammeCollection(raw),refs=anchorReferences(state),now=clock();
+ if(capabilityId==='longitudinal.history')return {asOf:now,programmes:programmes.map(p=>reviewProgramme(p,refs,now)),eligibleRecords:refs,timezoneReview,excludedCount};
+ if(excludedCount!==0)throw Error('Resolve excluded programme records before modifying the collection; private export retains them');
  const save=next=>commit(state.profileId,{longitudinalProgrammes:next});
  if(capabilityId==='longitudinal.create'){
   const p=createProgramme({id:newId(),createdAt:now,request:input.request});
-  if(programmes.some(x=>x.id===p.id))throw Error('Duplicate programme identity');
+  if(raw.some(x=>x?.id===p.id))throw Error('Duplicate programme identity');
   save([...raw,p]);return reviewProgramme(p,refs,now);
  }
+ if(protectedProgrammes.some(x=>x.id===input.id))throw Error('This stored schedule needs timezone review; the original is unchanged');
  const p=programmes.find(x=>x.id===input.id);if(!p)throw Error('Unknown programme');
  if(capabilityId==='longitudinal.delete'){save(raw.filter(x=>x.id!==p.id));return {id:p.id,deleted:true}}
  let next;
  switch(capabilityId){
  case 'longitudinal.transition':next=transitionProgramme(p,{...input,now});break;
- case 'longitudinal.attach':next=attachAnchor(p,{...input,now},refs,programmes);break;
+ case 'longitudinal.attach':next=attachAnchor(p,{...input,now},refs,[...programmes,...protectedProgrammes]);break;
  case 'longitudinal.skip':next=skipOccurrence(p,{...input,now});break;
  default:throw Error('Unknown longitudinal command');
  }

@@ -49,4 +49,8 @@ export function isPatternRecord(r){
  return true;
  }catch{return false}
 }
-export function loadPatternRecords(profile){const seen=new Set();return Array.isArray(profile?.patternRecords)?profile.patternRecords.filter(r=>isPatternRecord(r)&&!seen.has(r.id)&&seen.add(r.id)):[]}
+export function loadPatternRecords(profile){
+ const raw=profile?.patternRecords;if(!Array.isArray(raw))return [];
+ const counts=new Map();for(const r of raw)if(typeof r?.id==='string')counts.set(r.id,(counts.get(r.id)||0)+1);
+ return raw.filter(r=>counts.get(r?.id)===1&&isPatternRecord(r));
+}

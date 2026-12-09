@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RESPONSE_PROTOCOLS,createResponsePlan,classifyResponse,summarizeResponse,isResponseRecord} from '../src/domain/response-speed.js';
+import {RESPONSE_PROTOCOLS,createResponsePlan,classifyResponse,summarizeResponse,isResponseRecord,loadResponseRecords} from '../src/domain/response-speed.js';
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 const at='2026-12-07T10:00:00.000Z';
@@ -33,4 +33,12 @@ test('session scope, stale tokens, commit retry, raw export and cognitive projec
 });
 test('discarded and switched-profile tasks do not persist and invalid administration is rejected',()=>{
  const {w}=fixture(),args={variantId:'simple-visual.v1',administration:admin,confirmed:true};assert.throws(()=>w.execute('response.start',{...args,administration:{...admin,inputMethod:'unknown'}}));let s=w.execute('response.start',args);w.execute('response.cancel',{sessionId:s.id,confirmed:true});assert.equal(w.execute('response.history').records.length,0);s=w.execute('response.start',args);w.execute('profiles.create',{name:'B'});assert.throws(()=>w.execute('response.reveal',{sessionId:s.id,token:s.token}));assert.equal(w.execute('response.history').records.length,0);
+});
+
+test('conflicting response IDs never choose an arbitrary saved result',()=>{
+ const {w}=fixture(),s=complete(w);w.execute('response.finish',{sessionId:s.id,consent:true});
+ const [record]=w.execute('export.raw',{confirmed:true}).responseRecords;
+ const other={...record,id:'other'};
+ assert.deepEqual(loadResponseRecords({responseRecords:[record,{id:record.id},other]}),[other]);
+ assert.deepEqual(loadResponseRecords({responseRecords:[record,record]}),[]);
 });

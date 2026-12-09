@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RULES,createPatternPlan,ruleMatches,isPatternRecord,summarizePattern} from '../src/domain/pattern-recognition.js';
+import {RULES,createPatternPlan,ruleMatches,isPatternRecord,summarizePattern,loadPatternRecords} from '../src/domain/pattern-recognition.js';
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 const at='2026-12-07T10:00:00.000Z',admin={renderer:'vue-feature-rule-v1',responseMethod:'keyboard'};
@@ -29,4 +29,12 @@ test('reject malformed results, invalid responses and discard on profile switch'
  const {w}=fixture();assert.throws(()=>w.execute('pattern.start',{administration:{...admin,responseMethod:'invalid'},confirmed:true}));let s=w.execute('pattern.start',{administration:admin,confirmed:true});assert.throws(()=>answer(w,s,'match'));assert.throws(()=>w.execute('pattern.answer',{sessionId:s.id,token:s.token,response:'shape',elapsedMs:-1}));w.execute('pattern.cancel',{sessionId:s.id,confirmed:true});assert.equal(w.execute('pattern.history').records.length,0);
  s=complete(w);w.execute('pattern.finish',{sessionId:s.id,effort:'not_reported',consent:true});const r=w.execute('export.raw',{confirmed:true}).patternRecords[0],bad=JSON.parse(JSON.stringify(r));bad.blocks[0].examples[0].match=!bad.blocks[0].examples[0].match;assert.equal(isPatternRecord(bad),false);
  s=w.execute('pattern.start',{administration:admin,confirmed:true});w.execute('profiles.create',{name:'B'});assert.throws(()=>answer(w,s,'shape'));assert.equal(w.execute('pattern.history').records.length,0);
+});
+
+test('conflicting pattern IDs never choose an arbitrary saved result',()=>{
+ const {w}=fixture(),s=complete(w);w.execute('pattern.finish',{sessionId:s.id,effort:'not_reported',consent:true});
+ const [record]=w.execute('export.raw',{confirmed:true}).patternRecords;
+ const other={...record,id:'other'};
+ assert.deepEqual(loadPatternRecords({patternRecords:[record,{id:record.id},other]}),[other]);
+ assert.deepEqual(loadPatternRecords({patternRecords:[record,record]}),[]);
 });
