@@ -74,3 +74,6 @@ Five mechanistic endocrine axes and six biological timescales make evolving base
 
 ## V28 cognitive processes and pre-task context
 Eleven cognitive processes are independently catalogued, with partial coverage from existing forward/reverse recall only. Optional explicit links to unique prior physiological and momentary reports (preceding hour) are validated at start and stored as separately versioned references; old results remain unlinked. A read-only performance capability separates administration groups, attempt order, observed ranges and exact linked-condition categories, including counts of distinct source observations. Deletion or conflicting source IDs do not trigger substitution or inference. No changes to recall stimuli, scoring, or legacy profile scores. See [V28 specification](../cognitive-processes-v28.md).
+
+## V29 response speed
+Two exploratory visual response protocols use a scoped headless controller, browser timing reports and independent accuracy/latency summaries. Random foreperiods, separate practice, error classes and explicit pre-task links are versioned. No calibrated hardware timing, pure processing speed or causal interpretation. Hidden/blurred active tasks are discarded by the renderer. Raw records are local and separately exportable. See [V29 specification](../response-speed-v29.md).

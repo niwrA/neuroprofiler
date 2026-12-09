@@ -7,5 +7,6 @@ import './experience/assessment-layout.css'
 import './experience/functional-overview.css'
 import './experience/competing-explanations.css'
 import './experience/physiology.css'
+import './experience/response-speed.css'
 
 createApp(App).mount('#app')
