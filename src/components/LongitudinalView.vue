@@ -1,4 +1,5 @@
 <script setup>
+import LongitudinalOutcomeSeries from './LongitudinalOutcomeSeries.vue'
 import {computed,ref,onMounted,onBeforeUnmount} from 'vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
 const emit=defineEmits(['navigate'])
@@ -14,13 +15,12 @@ const programme=computed(()=>history.value.programmes.find(p=>p.id===selected.va
 const occurrence=computed(()=>programme.value?.occurrences.find(o=>o.id===slotId.value))
 const statuses=['completed','late','partial','due','planned','missed','skipped','unavailable','paused','stopped']
 const names={completed:'On time',late:'Late',partial:'Partial',due:'Due',planned:'Planned',missed:'Missed',skipped:'Skipped',unavailable:'Clock transition',paused:'Paused',stopped:'Stopped'}
-const candidates=computed(()=>{
- const p=programme.value,o=occurrence.value;if(!p||!o?.plannedUtc||o.skippedAt)return []
- const open=Date.parse(o.plannedUtc)-p.request.windowMinutes*60000
- const used=new Set(history.value.programmes.flatMap(q=>q.occurrences.flatMap(s=>s.links.map(l=>l.record.kind+':'+l.record.recordId))))
- const next=p.occurrences.slice(p.occurrences.indexOf(o)+1).find(s=>s.plannedUtc),cutoff=next?Date.parse(next.plannedUtc)-p.request.windowMinutes*60000:Date.parse(o.plannedUtc)+p.request.windowMinutes*60000+86400000
- return history.value.eligibleRecords.filter(r=>p.anchors.some(a=>a.id===r.variantId&&a.version===r.version)&&!used.has(r.kind+':'+r.recordId)&&!o.links.some(l=>l.record.variantId===r.variantId)&&Date.parse(r.startedAt)>=Math.max(open,Date.parse(p.createdAt))&&Date.parse(r.recordedAt)<cutoff)
+const candidateReview=computed(()=>{
+ props.revision;tick.value
+ const p=programme.value,o=occurrence.value
+ return p&&o?props.execute('longitudinal.attachment-candidates',{id:p.id,occurrenceId:o.id}):{status:'available',records:[],reason:null}
 })
+const candidates=computed(()=>candidateReview.value.records)
 function run(id,input){try{error.value='';notice.value='';return props.execute(id,input)}catch(e){error.value=e.message;return null}}
 function preview(){const p=run('longitudinal.preview',{request:request.value});if(p){draftPreview.value=p;previewKey.value=key.value;confirmed.value=false}}
 function create(){if(!validPreview.value||!confirmed.value)return;const p=run('longitudinal.create',{request:request.value,confirmed:true});if(p){selected.value=p.id;slotId.value='';recordKey.value='';draftPreview.value=null;confirmed.value=false;notice.value='Programme saved locally.'}}
@@ -78,7 +78,8 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
       <button v-if="programme.anchors.some(a=>a.kind==='recall')" class="secondary" @click="emit('navigate','interactive')">Open recall tasks</button>
       <button v-if="programme.anchors.some(a=>a.kind==='response')" class="secondary" @click="emit('navigate','response-speed')">Open response tasks</button>
       <label>Saved result <select v-model="recordKey"><option value="">Select a result</option><option v-for="r in candidates" :key="r.kind+':'+r.recordId" :value="r.kind+':'+r.recordId">{{label(r)}} · {{timeLabel(r)}}</option></select></label>
-      <button class="primary" :disabled="!recordKey" @click="attach">Attach selected result</button>
+      <p v-if="candidateReview.reason" role="status">{{candidateReview.reason}}</p><p v-else-if="!candidates.length">No eligible unlinked saved results for this occurrence.</p>
+      <button class="primary" :disabled="!candidates.some(r=>r.kind+':'+r.recordId===recordKey)" @click="attach">Attach selected result</button>
       <button v-if="!occurrence.links.length&&['planned','due'].includes(occurrence.status)" class="secondary" @click="skip">Skip occurrence</button>
      </template>
     </template>
@@ -86,6 +87,7 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
   </section>
   <section class="dashboard-widget"><h2>Known practice exposure</h2><p>{{exposure.entries.length}} saved completed anchor attempts, including {{exposure.entries.reduce((n,r)=>n+r.practiceTrials,0)}} recorded practice trials. This is not a complete exposure history.</p><p>{{exposure.starts.length}} opted-in anchor starts; {{exposure.starts.filter(r=>r.resultStatus==='no_matching_saved_result').length}} have no matching saved result. These are not additional independent attempts or failed tests.</p><details v-if="exposure.starts.length"><summary>Review retained starts</summary><ul><li v-for="r in exposure.starts" :key="r.kind+':'+r.id">{{new Date(r.startedAt).toISOString().slice(0,16).replace('T',' ')}} UTC · {{r.variantId}} · {{r.resultStatus==='saved_result_available'?'Saved result available':'No matching saved result'}}</li></ul></details><p v-if="exposure.excludedStartCount===null||exposure.excludedStartCount>0" role="status">Some start evidence could not be validated. Private raw export retains it.</p><button v-if="exposure.starts.length||exposure.excludedStartCount===null||exposure.excludedStartCount>0" class="secondary" @click="clearStarts">Clear retained start markers</button><ul><li v-for="l in exposure.limitations" :key="l">{{l}}</li></ul></section>
   <section class="dashboard-widget"><h2>Actual measurement time</h2><p>{{exposure.entries.filter(r=>r.temporalContext.context?.zone).length}} of {{exposure.entries.length}} saved anchors have a reported timezone. {{exposure.entries.filter(r=>r.temporalContext.context?.minutesSinceWaking!=null).length}} have estimated time since waking.</p><p v-if="exposure.entries.some(r=>r.temporalContext.status==='invalid')" role="status">Some saved results have invalid optional time context. Their outcomes are retained.</p><details v-if="exposure.entries.some(r=>r.temporalContext.status==='recorded')"><summary>Review reported time context</summary><ul><li v-for="r in exposure.entries.filter(r=>r.temporalContext.status==='recorded')" :key="r.kind+':'+r.recordId">{{label(r)}} · {{timeLabel(r)}} · {{r.temporalContext.context.minutesSinceWaking===null?'Time awake not reported':r.temporalContext.context.minutesSinceWaking+' min awake (estimated)'}}</li></ul></details><p>Missing time context is not reconstructed. Local clock time and time awake do not establish circadian phase or sleep pressure.</p></section>
+  <LongitudinalOutcomeSeries :execute="execute" :revision="revision" :tick="tick" :programme-id="programme?.id??null" :anchors="catalog.anchors" />
   <section class="dashboard-widget"><h2>Interpretive boundaries</h2><ul><li v-for="l in catalog.limitations" :key="l">{{l}}</li></ul><p>Reminder delivery and practice-adjusted statistical estimates are not yet implemented.</p></section>
  </section>
 </template>

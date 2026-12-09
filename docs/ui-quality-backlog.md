@@ -28,4 +28,10 @@ At every feature increment, inspect affected views and shared components and upd
 
 | ID | Priority | Area | Finding / desired improvement | Acceptance / verification | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| UI-010 | High | Capability boundary | LongitudinalView currently duplicates part of record attachment eligibility logic. Move candidate eligibility into the scoped application query, preserving final command validation. | Candidate list and command agree for pauses, future records, duplicates and cutoff; no authorization inferred from UI. | Open; source-based |
+| UI-010 | High | Capability boundary | LongitudinalView currently duplicates part of record attachment eligibility logic. Move candidate eligibility into the scoped application query, preserving final command validation. | Candidate list and command agree for pauses, future records, duplicates and cutoff; no authorization inferred from UI. | Addressed V42; CI and interactive review pending |
+
+- V42: moved attachment candidate eligibility out of Vue into a shared domain check and scoped query; added no-candidate feedback and disabled stale selections. Added a collapsible outcome series; no adjusted scores or mixed-unit chart. V43 cross-view audit remains due. Review compactness and pagination on long programmes and series. UI-008 partly addressed; manual verification outstanding.
+
+| ID | Priority | Area | Finding / desired improvement | Acceptance / verification | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| UI-011 | Medium | Long series | Large anchor histories and required-slot lists need navigable grouping, pagination and eventually accessible, protocol-specific plots. | Never connect or impute missing outcomes; maintain keyboard and text alternatives, preserve exact outcome denominators and separate latency/accuracy. | Open; V42 review candidate |

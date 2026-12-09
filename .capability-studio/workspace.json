@@ -2696,6 +2696,602 @@
           "note": "Normative draft; independent runtime and Studio verification required."
         }
       ]
+    },
+    {
+      "id": "np.AnchorSeriesScope",
+      "name": "Anchor outcome series scope",
+      "description": "Null selects all-profile; otherwise only explicit exact links to the selected programme.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "programmeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "programmeId"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.ExposureTimingSet",
+      "name": "Comparable known exposure timings",
+      "description": "Normalized valid saved evidence and unmatched, conflict-free opted-in starts.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "protocolKey": {
+                "type": "string",
+                "minLength": 1
+              },
+              "groupKey": {
+                "type": "string",
+                "minLength": 1
+              },
+              "startedAt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "recordedAt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "practiceTrials": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "key",
+              "protocolKey",
+              "groupKey",
+              "startedAt",
+              "recordedAt",
+              "practiceTrials"
+            ],
+            "additionalProperties": false
+          },
+          "saved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "protocolKey": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "groupKey": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "startedAt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "recordedAt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "practiceTrials": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "key",
+                "protocolKey",
+                "groupKey",
+                "startedAt",
+                "recordedAt",
+                "practiceTrials"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unmatched": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "protocolKey": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "groupKey": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "startedAt": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "key",
+                "protocolKey",
+                "groupKey",
+                "startedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "point",
+          "saved",
+          "unmatched"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.PriorExposure",
+      "name": "Strictly preceding known exposure",
+      "description": "Independent counts of saved completions, recorded practice, unmatched starts and overlapping/tied evidence.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sameProtocol": {
+            "type": "object",
+            "properties": {
+              "completedAttempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completedPracticeTrials": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unmatchedStarts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "overlappingOrTiedSavedAttempts": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "completedAttempts",
+              "completedPracticeTrials",
+              "unmatchedStarts",
+              "overlappingOrTiedSavedAttempts"
+            ],
+            "additionalProperties": false
+          },
+          "sameAdministration": {
+            "type": "object",
+            "properties": {
+              "completedAttempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completedPracticeTrials": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unmatchedStarts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "overlappingOrTiedSavedAttempts": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "completedAttempts",
+              "completedPracticeTrials",
+              "unmatchedStarts",
+              "overlappingOrTiedSavedAttempts"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "sameProtocol",
+          "sameAdministration"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.AnchorSeriesPoint",
+      "name": "Observed anchor outcome",
+      "description": "No imputed result; outcome depends on original instrument.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "recall",
+              "response"
+            ]
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variantId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startedAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recordedAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "administration": {
+            "type": "object"
+          },
+          "outcome": {
+            "type": "object"
+          },
+          "temporalContext": {
+            "type": "object"
+          },
+          "preTask": {
+            "type": "object"
+          },
+          "priorExposure": {
+            "$ref": "urn:capability-studio:term:np.PriorExposure"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "recordId",
+          "variantId",
+          "version",
+          "startedAt",
+          "recordedAt",
+          "administration",
+          "outcome",
+          "temporalContext",
+          "preTask",
+          "priorExposure",
+          "link"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.AnchorOutcomeSeries",
+      "name": "Descriptive anchor series",
+      "description": "Exact administration strata, optional planned-slot coverage and explicit evidence exclusions.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "minLength": 1
+          },
+          "programmeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "kind": {
+                  "enum": [
+                    "recall",
+                    "response"
+                  ]
+                },
+                "variantId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "administration": {
+                  "type": "object"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:capability-studio:term:np.AnchorSeriesPoint"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "variantId",
+                "version",
+                "administration",
+                "points"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "occurrenceId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "plannedLocalTime": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "plannedUtc": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "zone": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "occurrenceStatus": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "variantId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "recordId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "not_linked",
+                    "source_unavailable",
+                    "administration_excluded",
+                    "available"
+                  ]
+                }
+              },
+              "required": [
+                "occurrenceId",
+                "plannedLocalTime",
+                "plannedUtc",
+                "zone",
+                "occurrenceStatus",
+                "variantId",
+                "recordId",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "excluded": {
+            "type": "object"
+          },
+          "status": {
+            "const": "descriptive"
+          },
+          "practiceSeparated": {
+            "const": false
+          },
+          "cycleSeparated": {
+            "const": false
+          },
+          "completeExposureHistory": {
+            "const": false
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "asOf",
+          "programmeId",
+          "groups",
+          "slots",
+          "excluded",
+          "status",
+          "practiceSeparated",
+          "cycleSeparated",
+          "completeExposureHistory",
+          "limitations"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.AttachmentCandidateRequest",
+      "name": "Selected occurrence",
+      "description": "Explicit programme and occurrence identifiers.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "occurrenceId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "occurrenceId"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.AttachmentCandidateResult",
+      "name": "Eligible new attachment candidates",
+      "description": "No mutation, no new automatic linkage.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ]
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:capability-studio:term:np.TaskReference"
+            }
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "records",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -3927,11 +4523,14 @@
       ],
       "criteria": [
         "No duplicate assignment; late and missed are separate; historical unlinked not assigned.",
-        "Require exact variant/version; reject pre-creation, future, reused or overlapping records; missing source stays unresolved; late link before next planned unique slot only."
+        "Require exact variant/version; reject pre-creation, future, reused or overlapping records; missing source stays unresolved; late link before next planned unique slot only.",
+        "Candidate review and actual attachment share the same eligibility rules; only the confirmed command writes."
       ],
       "scenarios": [],
       "effects": "write",
-      "children": [],
+      "children": [
+        "longitudinal.attachment-candidates"
+      ],
       "status": "observed",
       "evidence": [
         {
@@ -4048,7 +4647,9 @@
       ],
       "scenarios": [],
       "effects": "none",
-      "children": [],
+      "children": [
+        "longitudinal.outcome-series"
+      ],
       "status": "draft",
       "evidence": [
         {
@@ -4057,6 +4658,9 @@
           "path": "docs/longitudinal-measurement-v32.md",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
         }
+      ],
+      "openQuestions": [
+        "Descriptive V42 slice does not yet separate practice or cyclic effects; simulation recovery, uncertainty and held-out predictions are future work."
       ]
     },
     {
@@ -6728,6 +7332,286 @@
           "repository": "niwrA/neuroprofiler",
           "path": "docs/temporal-provenance-v41.md",
           "note": "Normative draft; independent runtime and Studio verification required."
+        }
+      ]
+    },
+    {
+      "id": "longitudinal.prior-exposure",
+      "name": "Count strictly preceding known exposure",
+      "description": "Descriptive counts in protocol and administration strata.",
+      "category": "Longitudinal/Practice",
+      "input": [
+        {
+          "name": "timings",
+          "type": "np.ExposureTimingSet"
+        }
+      ],
+      "output": [
+        {
+          "name": "prior",
+          "type": "np.PriorExposure"
+        }
+      ],
+      "criteria": [
+        "Exclude current point; only saved completions strictly before start count as preceding.",
+        "Unmatched starts strictly before current start only; overlapping or tied saved attempts separate.",
+        "Never treat counts as complete history or adjusted learning effect."
+      ],
+      "scenarios": [
+        {
+          "name": "No invented order, no pooling other administration",
+          "input": {
+            "timings": {
+              "point": {
+                "key": "p",
+                "protocolKey": "forward",
+                "groupKey": "A",
+                "startedAt": "2027-01-04T10:00:00.000Z",
+                "recordedAt": "2027-01-04T10:05:00.000Z",
+                "practiceTrials": 1
+              },
+              "saved": [
+                {
+                  "key": "p",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T10:00:00.000Z",
+                  "recordedAt": "2027-01-04T10:05:00.000Z",
+                  "practiceTrials": 1
+                },
+                {
+                  "key": "prior",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T08:00:00.000Z",
+                  "recordedAt": "2027-01-04T08:05:00.000Z",
+                  "practiceTrials": 1
+                },
+                {
+                  "key": "other",
+                  "protocolKey": "forward",
+                  "groupKey": "B",
+                  "startedAt": "2027-01-04T09:00:00.000Z",
+                  "recordedAt": "2027-01-04T09:05:00.000Z",
+                  "practiceTrials": 2
+                },
+                {
+                  "key": "tied",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T10:00:00.000Z",
+                  "recordedAt": "2027-01-04T10:05:00.000Z",
+                  "practiceTrials": 1
+                },
+                {
+                  "key": "overlap",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T09:58:00.000Z",
+                  "recordedAt": "2027-01-04T10:02:00.000Z",
+                  "practiceTrials": 1
+                },
+                {
+                  "key": "future",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T11:00:00.000Z",
+                  "recordedAt": "2027-01-04T11:05:00.000Z",
+                  "practiceTrials": 1
+                },
+                {
+                  "key": "reverse",
+                  "protocolKey": "reverse",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T07:00:00.000Z",
+                  "recordedAt": "2027-01-04T07:05:00.000Z",
+                  "practiceTrials": 1
+                }
+              ],
+              "unmatched": [
+                {
+                  "key": "marker",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T07:00:00.000Z"
+                },
+                {
+                  "key": "marker-other",
+                  "protocolKey": "forward",
+                  "groupKey": "B",
+                  "startedAt": "2027-01-04T08:00:00.000Z"
+                },
+                {
+                  "key": "marker-tied",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T10:00:00.000Z"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "prior": {
+              "sameProtocol": {
+                "completedAttempts": 2,
+                "completedPracticeTrials": 3,
+                "unmatchedStarts": 2,
+                "overlappingOrTiedSavedAttempts": 2
+              },
+              "sameAdministration": {
+                "completedAttempts": 1,
+                "completedPracticeTrials": 1,
+                "unmatchedStarts": 1,
+                "overlappingOrTiedSavedAttempts": 2
+              }
+            }
+          }
+        },
+        {
+          "name": "No evidence is zero known counts, not zero actual exposure",
+          "input": {
+            "timings": {
+              "point": {
+                "key": "p",
+                "protocolKey": "forward",
+                "groupKey": "A",
+                "startedAt": "2027-01-04T10:00:00.000Z",
+                "recordedAt": "2027-01-04T10:05:00.000Z",
+                "practiceTrials": 1
+              },
+              "saved": [
+                {
+                  "key": "p",
+                  "protocolKey": "forward",
+                  "groupKey": "A",
+                  "startedAt": "2027-01-04T10:00:00.000Z",
+                  "recordedAt": "2027-01-04T10:05:00.000Z",
+                  "practiceTrials": 1
+                }
+              ],
+              "unmatched": []
+            }
+          },
+          "expected": {
+            "prior": {
+              "sameProtocol": {
+                "completedAttempts": 0,
+                "completedPracticeTrials": 0,
+                "unmatchedStarts": 0,
+                "overlappingOrTiedSavedAttempts": 0
+              },
+              "sameAdministration": {
+                "completedAttempts": 0,
+                "completedPracticeTrials": 0,
+                "unmatchedStarts": 0,
+                "overlappingOrTiedSavedAttempts": 0
+              }
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "longitudinal.outcome-series",
+      "name": "Build descriptive longitudinal outcome series",
+      "description": "Keep actual results, context, known prior exposure and planned coverage separate.",
+      "category": "Longitudinal/Analysis",
+      "input": [
+        {
+          "name": "scope",
+          "type": "np.AnchorSeriesScope"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        },
+        {
+          "name": "exposures",
+          "type": "np.ExposureLedger"
+        },
+        {
+          "name": "clock",
+          "type": "np.Clock"
+        }
+      ],
+      "output": [
+        {
+          "name": "series",
+          "type": "np.AnchorOutcomeSeries"
+        }
+      ],
+      "criteria": [
+        "Exact protocol, version and administration strata; no composite score or adjusted estimate.",
+        "Selected programme only explicit exact source links; gaps are not outcomes.",
+        "Context and preceding known exposures retained; no inferred physiology or order for tied timestamps.",
+        "Future-dated and ambiguous evidence excluded; current persisted state, not historical replay."
+      ],
+      "scenarios": [],
+      "effects": "none",
+      "children": [
+        "longitudinal.prior-exposure"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
+    },
+    {
+      "id": "longitudinal.attachment-candidates",
+      "name": "List eligible new links",
+      "description": "Use the same eligibility rules as attachment, without writing.",
+      "category": "Longitudinal/Calendar",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.AttachmentCandidateRequest"
+        },
+        {
+          "name": "programme",
+          "type": "np.Programme"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        },
+        {
+          "name": "clock",
+          "type": "np.Clock"
+        }
+      ],
+      "output": [
+        {
+          "name": "candidates",
+          "type": "np.AttachmentCandidateResult"
+        }
+      ],
+      "criteria": [
+        "Return only records which would create a new link under current conditions; no idempotent retry as candidate.",
+        "Refuse unavailable/corrupt programme collection, and independently revalidate at mutation time."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/longitudinal-series-v42.md",
+          "note": "Normative draft; independent tests and runtime verification required."
         }
       ]
     }
