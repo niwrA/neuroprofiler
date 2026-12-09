@@ -10,6 +10,7 @@ const momentChoice=computed(()=>linkOptions.value.moments.find(r=>r.id===momentI
 const physiologyChoice=computed(()=>linkOptions.value.physiology.find(r=>r.id===physiologyId.value))
 const linkConflict=computed(()=>momentChoice.value&&physiologyChoice.value&&momentChoice.value.contextId!==physiologyChoice.value.contextId)
 const reportLabel=r=>new Date(r.recordedAt).toLocaleString()+' · '+r.contextId+' · '+Math.round(r.minutesBefore)+' min before options loaded'
+const retainStart=ref(false)
 const history=computed(()=>{props.revision;return props.execute('recall.history').records})
 const variantId=ref(catalog.variants[0].id),variant=computed(()=>catalog.variants.find(v=>v.id===variantId.value))
 const instrumentId=ref(catalog.instruments[0].id)
@@ -39,8 +40,8 @@ function start(){
  const voice=voices.value.find(v=>v.voiceURI===voiceId.value)
  const administration={renderer:'vue-digit-recall-v1',responseMethod:responseMethod.value,...(variant.value.modality==='auditory'?{voice:voice?.voiceURI||'',language:voice?.lang||''}:{})}
  const preTaskLink=linkEnabled.value&&(momentId.value||physiologyId.value)?{version:linkOptions.value.version,momentId:momentId.value||null,physiologyId:physiologyId.value||null}:null
- const next=call('recall.start',{variantId:variantId.value,administration,confirmed:true,...(preTaskLink?{preTaskLink}:{})})
- if(next){sessionVoice=variant.value.modality==='auditory'?voice:null;session.value=next;response.value=[];effort.value='not_reported';notice.value='';played.value=false;deliveryFailed.value=false}
+ const next=call('recall.start',{variantId:variantId.value,administration,confirmed:true,...(retainStart.value&&variant.value.modality==='visual'?{recordExposure:true}:{}),...(preTaskLink?{preTaskLink}:{})})
+ if(next){retainStart.value=false;sessionVoice=variant.value.modality==='auditory'?voice:null;session.value=next;response.value=[];effort.value='not_reported';notice.value='';played.value=false;deliveryFailed.value=false}
 }
 function action(id,extra={}){
  const current=session.value
@@ -113,7 +114,8 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
      <label for="recall-pre-physiology">Earlier physiological observation</label><select id="recall-pre-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in linkOptions.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select>
      <p v-if="linkConflict" role="status">Choose observations from the same reported setting, or link just one.</p><p v-if="!linkOptions.moments.length&&!linkOptions.physiology.length">No available recent reports. You can continue without linking.</p>
     </template></details>
-   <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button><button class="secondary" @click="emit('response')">Try response speed tasks</button>
+   <label v-if="variant.modality==='visual'"><input type="checkbox" v-model="retainStart"> Keep a local start marker for practice history, even if I discard this attempt or delete the result. No answers are retained by the marker; clear markers in Measurement programmes.</label>
+    <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button><button class="secondary" @click="emit('response')">Try response speed tasks</button>
   </div>
   <div v-else class="dashboard-widget recall-task" @keydown="editResponseKey">
    <p role="status">{{ session.practice?'Practice':'Trial '+(session.trial-1)+' of '+(session.totalTrials-1) }} · {{ label(session.variantId) }}</p>

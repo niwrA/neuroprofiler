@@ -1,3 +1,4 @@
+import {makeAnchorStart,appendAnchorStart} from '../domain/anchor-start-exposure.js';
 /** Independent task administration; stimuli are disclosed one at a time.
  * Client acknowledgments describe delivery, not verified perception.
  */
@@ -10,7 +11,7 @@ export const RECALL_OPERATIONS=Object.freeze([
  contract('recall.catalog','Describe exploratory recall protocols',{},'query'),
  contract('recall.current','Read current recall session',{},'query'),
  contract('recall.history','Read saved recall summaries',{},'query'),
- contract('recall.start','Start voluntary recall pilot',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj},'command',['variantId','administration','confirmed']),
+ contract('recall.start','Start voluntary recall pilot',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj,recordExposure:confirm},'command',['variantId','administration','confirmed']),
  contract('recall.advance','Acknowledge current digit presentation',{sessionId:str,token:str}),
  contract('recall.submit','Submit recalled sequence',{sessionId:str,token:str,response:{type:'array'}}),
  contract('recall.next','Start next recall trial',{sessionId:str,token:str}),
@@ -55,8 +56,13 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
    if(variant.modality==='auditory'&&(typeof a.voice!=='string'||!a.voice||a.voice.length>250||typeof a.language!=='string'||!a.language||a.language.length>40))throw TypeError('Choose an available speech voice');
    if(variant.modality==='visual'&&('voice' in a||'language' in a))throw TypeError('Visual protocol does not accept a speech voice');
    const startedAt=clock(),preTaskLink=Object.hasOwn(input,'preTaskLink')?validatePreTaskLink(state,input.preTaskLink,startedAt):null;
-   session={id:newId(),profileId:state.profileId,variantId:variant.id,administration:clone(a),startedAt,...(preTaskLink?{preTaskLink}:{}),sequences:generateRecallSequences(random),trial:0,index:0,phase:'present',trials:[]};
-   return view();
+   const candidate={id:newId(),profileId:state.profileId,variantId:variant.id,administration:clone(a),startedAt,...(preTaskLink?{preTaskLink}:{}),sequences:generateRecallSequences(random),trial:0,index:0,phase:'present',trials:[]};
+   if(input.recordExposure===true){
+    if(rawRecords().some(r=>r?.id===candidate.id))throw Error('Duplicate recall identity');
+    const marker=makeAnchorStart({...candidate,kind:'recall',version:RECALL_VERSION});
+    commit(state.profileId,{anchorExposureStarts:appendAnchorStart(state,marker)});
+   }
+   session=candidate;return view();
   }
   if(!session||session.id!==input.sessionId)throw Error('Recall session not found');
   const s=session,sequence=s.sequences[s.trial];

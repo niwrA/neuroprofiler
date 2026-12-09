@@ -1,3 +1,4 @@
+import {reviewAnchorStarts,rawAnchorStarts} from '../domain/anchor-start-exposure.js';
 import {ANCHORS,createProgramme,calendar,normalizeSchedule,loadProgrammes,anchorReferences,reviewProgramme,transitionProgramme,attachAnchor,skipOccurrence,savedExposureSummary} from '../domain/longitudinal-programme.js';
 import {validateContractInput,newAssessmentId} from './record-commands.js';
 const str={type:'string'},obj={type:'object'},confirm={const:true};
@@ -6,7 +7,8 @@ export const LONGITUDINAL_OPERATIONS=[
  contract('longitudinal.catalog','Describe supported repeated anchor tasks'),
  contract('longitudinal.preview','Preview civil-time schedule',{request:obj}),
  contract('longitudinal.history','Review local programmes and coverage'),
- contract('longitudinal.exposures','Review known saved anchor exposure'),
+ contract('longitudinal.exposures','Review known saved anchor exposure and opted-in starts'),
+ contract('longitudinal.clear-anchor-starts','Clear retained anchor start evidence only',{confirmed:confirm},true),
  contract('longitudinal.create','Create fixed local measurement programme',{request:obj,confirmed:confirm},true),
  contract('longitudinal.transition','Pause, resume or stop programme',{id:str,type:str,confirmed:confirm},true),
  contract('longitudinal.attach','Attach a saved anchor explicitly',{id:str,occurrenceId:str,kind:str,recordId:str,confirmed:confirm},true),
@@ -20,7 +22,14 @@ export function executeLongitudinal({state,capabilityId,input,commit,clock,newId
  if(!state?.profileId)throw Error('No active profile');
  if(capabilityId==='longitudinal.catalog')return {anchors:ANCHORS,minimumWeeks:4,maximumWeeks:12,defaultWeeks:8,defaultWindowMinutes:30,limitations:['Only saved completed visual recall and response-speed records are eligible anchors.','Fixed local schedule uses the selected timezone, even during travel.','Nonexistent or ambiguous civil times are unavailable, never shifted.','A missed or incomplete snapshot is not a cognitive score.']};
  if(capabilityId==='longitudinal.preview'){const request=normalizeSchedule(input.request),occurrences=calendar(request);return {request,nominalCount:occurrences.length,unavailableCount:occurrences.filter(o=>!o.plannedUtc).length,occurrences}}
- if(capabilityId==='longitudinal.exposures')return savedExposureSummary(state);
+ if(capabilityId==='longitudinal.exposures'){
+ const saved=savedExposureSummary(state);
+ return {...saved,...reviewAnchorStarts(state,saved.entries),scope:'saved_completed_anchor_records_and_opted_in_starts',limitations:['Start markers require separate opt-in and may be cleared. A marker does not prove a stimulus was seen or any trial completed.','A missing saved result may reflect discard, interruption, deletion or a session not yet saved.','Saved results and starts may refer to the same attempt; do not sum them.','Preview, outside and other instrument exposures remain unobserved.','Administration and protocol strata must not be pooled.']};
+ }
+ if(capabilityId==='longitudinal.clear-anchor-starts'){
+ const raw=rawAnchorStarts(state);if(!Array.isArray(raw)||raw.length)commit(state.profileId,{anchorExposureStarts:[]});
+ return {cleared:true};
+ }
  const raw=state.rawProfile&&Object.hasOwn(state.rawProfile,'longitudinalProgrammes')?state.rawProfile.longitudinalProgrammes:state.longitudinalProgrammes??[];
  const programmes=loadProgrammes({longitudinalProgrammes:raw}),refs=anchorReferences(state),now=clock();
  if(capabilityId==='longitudinal.history')return {asOf:now,programmes:programmes.map(p=>reviewProgramme(p,refs,now)),eligibleRecords:refs,excludedCount:Array.isArray(raw)?raw.length-programmes.length:null};

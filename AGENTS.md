@@ -18,3 +18,7 @@ Read [docs/architecture/capability-first.md](docs/architecture/capability-first.
 - Use synthetic scenarios exclusively. Never include personal profile data, health records, credentials, private source excerpts or other sensitive values. The portable functional workspace is not the personal-profile export.
 - Run Studio's npm run validate -- /path/to/neuroprofiler/.capability-studio/workspace.json when its checkout is available, alongside Neuroprofiler's independent tests and build. Report the exact validation scope and outstanding checks. Import and review in Studio; explicitly review/export approved model revisions, never silently replace the baseline.
 - Preserve the existing Neuroprofiler review/branch workflow until the owner changes it. Studio's own direct-to-main convention governs Studio, not automatically other repositories. Keep coherent changes together, reconcile current head and other agents' changes, and avoid force-pushing.
+
+## Periodic UI quality review
+
+Maintain [docs/ui-quality-backlog.md](docs/ui-quality-backlog.md) with concrete findings, priorities, acceptance criteria, verification evidence and resolution state. Triage affected views for every feature increment; perform a cross-view review at least every three substantial increments and before release consolidation. Do not claim visual, device or accessibility checks that were not performed. Fix blocking regressions promptly and group nonblocking cleanup without displacing core model work. Keep delivery/UI review notes outside the normative functional specification.
