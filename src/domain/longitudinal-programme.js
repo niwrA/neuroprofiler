@@ -146,6 +146,24 @@ export function attachmentCandidates(p,occurrenceId,refs,now,allProgrammes=[p]){
   try{return !!validateAnchorAttachment(p,{occurrenceId,kind:r.kind,recordId:r.recordId,now,confirmed:true},refs,allProgrammes)}catch{return false}
  });
 }
+export function snapshotGuidance(p,occurrenceId,refs,now,collectionAvailable=true){
+ const t=nowMs(now),o=p.occurrences.find(x=>x.id===occurrenceId);
+ if(!o)throw Error('Unknown occurrence');
+ const view=occurrenceView(p,o,refs,now);
+ let reason=null;
+ if(!collectionAvailable)reason='Programme collection needs review';
+ else if(p.status!=='active')reason='Programme is not active';
+ else if(!o.plannedUtc)reason='This planned civil time is unavailable';
+ else if(o.skippedAt)reason='Occurrence was skipped';
+ else if(t<latestTime(p))reason='Clock is earlier than the latest programme event';
+ else if(!eligibleInterval(p,o,t,t))reason='Current time is outside the eligible occurrence interval';
+ return {id:p.id,occurrenceId,asOf:now,status:view.status,reason,anchors:p.anchors.map(a=>{
+  const link=o.links.find(l=>l.record.variantId===a.id&&l.record.kind===a.kind&&l.record.version===a.version);
+  const state=link?(refs.some(r=>matchesAnchorReference(r,link.record)&&Date.parse(r.recordedAt)<=t)?'linked':'source_unavailable'):'not_linked';
+  const why=link?(state==='linked'?'Already linked':'Linked source unavailable; no implicit replacement'):reason;
+  return {...a,state,canStart:!why,reason:why,potentiallyLate:!why&&t>bounds(p,o)[1]};
+ })};
+}
 export function skipOccurrence(p,{occurrenceId,now,confirmed}){
  const t=nowMs(now),o=p.occurrences.find(x=>x.id===occurrenceId);
  if(confirmed!==true||p.status!=='active'||t<latestTime(p)||!o?.plannedUtc||o.skippedAt||o.links.length||statusAt(p,Date.parse(o.plannedUtc))!=='active'||t>bounds(p,o)[1])throw Error('Occurrence cannot be skipped');

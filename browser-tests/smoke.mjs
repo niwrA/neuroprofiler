@@ -2,6 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
+import {createProgramme} from '../src/domain/longitudinal-programme.js';
 const port=process.env.NEURO_SMOKE_PORT||'4173';
 const origin='http://127.0.0.1:'+port;
 const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
@@ -609,6 +610,53 @@ try{
   const p=(await current()).longitudinalProgrammes.at(-1);assert.equal(p.occurrences.length,96);assert.equal(p.status,'active');
   await region.getByRole('button',{name:'Pause',exact:true}).click();assert.equal((await current()).longitudinalProgrammes.at(-1).status,'paused');
   await region.getByRole('button',{name:'Resume',exact:true}).click();assert.equal((await current()).longitudinalProgrammes.at(-1).status,'active');
+  await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
+  await page.setViewportSize({width:1440,height:1000});
+ });
+ await check('guided exact anchor returns to selected occurrence without automatic attachment',async()=>{
+  const now=new Date(),date=now.toISOString().slice(0,10),time=now.toISOString().slice(11,16),weekday=now.getUTCDay()||7;
+  const p=createProgramme({id:'synthetic-guided-browser',createdAt:new Date(now.getTime()-86400000).toISOString(),request:{startDate:date,weeks:4,zone:'UTC',weekdays:[weekday],localTimes:[time],windowMinutes:30,protocolIds:['digit-recall.visual.reverse.self-paced.v1']}});
+  await page.evaluate(programme=>{const key='neuroprofile-profiles-v01',d=JSON.parse(localStorage.getItem(key));d.profiles.find(p=>p.id===d.activeProfileId).longitudinalProgrammes.push(programme);localStorage.setItem(key,JSON.stringify(d))},p);
+  await page.reload();await visible(page.locator('.personal-dashboard'));
+  await primary('Research').click();await page.getByRole('button',{name:'Measurement programmes',exact:true}).click();
+  const region=page.getByRole('region',{name:'Longitudinal measurement programmes'});
+  assert.ok((await current()).longitudinalProgrammes.some(programme=>programme.id===p.id),'Synthetic guided programme persisted across reload');
+  await region.getByLabel('Programme',{exact:true}).selectOption(p.id);
+  await region.getByLabel('Planned occurrence',{exact:true}).selectOption(p.occurrences[0].id);
+  await region.getByLabel('Show occurrences',{exact:true}).selectOption('future');
+  assert.equal(await region.getByLabel('Planned occurrence',{exact:true}).inputValue(),p.occurrences[0].id);
+  await region.getByRole('button',{name:'Start Visual reverse recall',exact:true}).click();
+  const recall=page.getByRole('region',{name:'Interactive recall pilot'});
+  await visible(recall.getByRole('button',{name:'Return to selected occurrence'}));
+  assert.equal(await recall.locator('input[name=recall-variant]:checked').inputValue(),'digit-recall.visual.reverse.self-paced.v1');
+  const before=(await current()).recallRecords.length;
+  await recall.getByRole('button',{name:'Start practice',exact:true}).click();
+  // Discard and return without saving.
+  const discard=recall.getByRole('button',{name:/discard/i}).first();
+  await discard.click();
+  await recall.getByRole('button',{name:'Return to selected occurrence'}).click();
+  await visible(region);assert.equal(await region.getByLabel('Programme',{exact:true}).inputValue(),p.id);
+  assert.equal(await region.getByLabel('Planned occurrence',{exact:true}).inputValue(),p.occurrences[0].id);
+  assert.equal((await current()).recallRecords.length,before);
+  assert.equal((await current()).longitudinalProgrammes.find(x=>x.id===p.id).occurrences[0].links.length,0);
+  await region.getByRole('button',{name:'Start Visual reverse recall',exact:true}).click();
+  await recall.getByRole('button',{name:'Start practice',exact:true}).click();
+  for(const length of [2,3,3,4,4,5,5]){
+   const digits=[];
+   for(let i=0;i<length;i++){await visible(page.locator('[data-recall-digit]'));digits.push((await page.locator('[data-recall-digit]').innerText()).trim());await recall.getByRole('button',{name:'Next digit',exact:true}).click()}
+   for(const digit of digits.reverse())await recall.getByRole('button',{name:'Enter '+digit,exact:true}).click();
+   await recall.getByRole('button',{name:'Submit sequence'}).click();
+   if(await recall.getByRole('button',{name:'Continue',exact:true}).isVisible())await recall.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await recall.getByRole('button',{name:'Save local result'}).click();
+  await visible(region.getByText('Result saved. Confirm attachment to the selected occurrence.',{exact:true}));
+  const saved=(await current()).recallRecords.at(-1);
+  assert.equal((await current()).recallRecords.length,before+1);
+  assert.equal(saved.variantId,'digit-recall.visual.reverse.self-paced.v1');
+  assert.equal(await region.getByLabel('Saved result',{exact:true}).inputValue(),'recall:'+saved.id);
+  assert.equal((await current()).longitudinalProgrammes.find(x=>x.id===p.id).occurrences[0].links.length,0);
+  await region.getByRole('button',{name:'Attach selected result',exact:true}).click();
+  assert.equal((await current()).longitudinalProgrammes.find(x=>x.id===p.id).occurrences[0].links[0].record.recordId,saved.id);
   await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
  });

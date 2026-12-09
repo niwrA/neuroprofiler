@@ -3292,6 +3292,122 @@
           "note": "Normative draft; independent tests and runtime verification required."
         }
       ]
+    },
+    {
+      "id": "np.SnapshotGuidance",
+      "name": "Required anchor guidance",
+      "description": "Current launch eligibility for a specific occurrence, not a reservation or guarantee of later attachment.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "occurrenceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "asOf": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "recall",
+                    "response"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "linked",
+                    "source_unavailable",
+                    "not_linked"
+                  ]
+                },
+                "canStart": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "potentiallyLate": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "version",
+                "label",
+                "state",
+                "canStart",
+                "reason",
+                "potentiallyLate"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "occurrenceId",
+          "asOf",
+          "status",
+          "reason",
+          "anchors"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/guided-snapshot-v43.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -7614,6 +7730,55 @@
           "note": "Normative draft; independent tests and runtime verification required."
         }
       ]
+    },
+    {
+      "id": "longitudinal.snapshot-guidance",
+      "name": "Guide a selected measurement snapshot",
+      "description": "Inspect exact required anchor variants and current launch eligibility without changing evidence.",
+      "category": "Longitudinal/Calendar",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.AttachmentCandidateRequest"
+        },
+        {
+          "name": "programme",
+          "type": "np.Programme"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        },
+        {
+          "name": "clock",
+          "type": "np.Clock"
+        }
+      ],
+      "output": [
+        {
+          "name": "guidance",
+          "type": "np.SnapshotGuidance"
+        }
+      ],
+      "criteria": [
+        "Only an eligible, unlinked required anchor can be offered for guided launch; unresolved links are not implicitly replaced.",
+        "Check current clock, lifecycle and occurrence window; late eligibility distinct, no reservation.",
+        "Read-only; actual task consent and later attachment confirmation stay separate.",
+        "Return selected occurrence and saved candidate only within current profile; no automatic replacement or attachment."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [
+        "longitudinal.attachment-candidates"
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/guided-snapshot-v43.md",
+          "note": "Normative draft; independent tests and runtime verification required."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -8843,9 +9008,43 @@
         {
           "name": "link",
           "type": "np.OccurrenceLink"
+        },
+        {
+          "name": "request",
+          "type": "np.AttachmentCandidateRequest"
+        },
+        {
+          "name": "evidence",
+          "type": "np.EvidenceSet"
+        },
+        {
+          "name": "clock",
+          "type": "np.Clock"
         }
       ],
       "steps": [
+        {
+          "id": "guidance",
+          "capability": "longitudinal.snapshot-guidance",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            },
+            "programme": {
+              "from": "external",
+              "key": "programme"
+            },
+            "evidence": {
+              "from": "external",
+              "key": "evidence"
+            },
+            "clock": {
+              "from": "external",
+              "key": "clock"
+            }
+          }
+        },
         {
           "id": "link",
           "capability": "longitudinal.link",
@@ -8862,7 +9061,8 @@
         }
       ],
       "outcomes": [
-        "Explicit recorded occurrence status and links"
+        "Explicit recorded occurrence status and links",
+        "Exact required anchor guidance, then separately confirmed result linkage when eligible"
       ],
       "status": "observed",
       "evidence": [
@@ -8874,7 +9074,7 @@
       ],
       "scenarios": [],
       "openQuestions": [
-        "Explicit manual link only; guided multi-task orchestration and pre-task context remain future work."
+        "Guided navigation and explicit linkage are separate; durable multi-task sessions and conditional typed composition remain future work."
       ]
     },
     {
