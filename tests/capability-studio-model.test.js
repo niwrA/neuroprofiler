@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 
-const model=JSON.parse(readFileSync(new URL('../specification/neuroprofiler.capability-studio.json',import.meta.url),'utf8'));
+const model=JSON.parse(readFileSync(new URL('../.capability-studio/workspace.json',import.meta.url),'utf8'));
 const terms=new Map(model.terms.map(t=>[t.id,t])),caps=new Map(model.capabilities.map(c=>[c.id,c]));
 const journeys=new Map(model.journeys.map(j=>[j.id,j]));
 const termPrefix='urn:capability-studio:term:';
