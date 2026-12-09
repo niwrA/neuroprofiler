@@ -1,3 +1,4 @@
+import {captureTemporalContext,temporalContextView} from '../domain/task-temporal-context.js';
 import {makeAnchorStart,appendAnchorStart} from '../domain/anchor-start-exposure.js';
 /** Independent task administration; stimuli are disclosed one at a time.
  * Client acknowledgments describe delivery, not verified perception.
@@ -11,7 +12,7 @@ export const RECALL_OPERATIONS=Object.freeze([
  contract('recall.catalog','Describe exploratory recall protocols',{},'query'),
  contract('recall.current','Read current recall session',{},'query'),
  contract('recall.history','Read saved recall summaries',{},'query'),
- contract('recall.start','Start voluntary recall pilot',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj,recordExposure:confirm},'command',['variantId','administration','confirmed']),
+ contract('recall.start','Start voluntary recall pilot',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj,recordExposure:confirm,temporalContext:obj},'command',['variantId','administration','confirmed']),
  contract('recall.advance','Acknowledge current digit presentation',{sessionId:str,token:str}),
  contract('recall.submit','Submit recalled sequence',{sessionId:str,token:str,response:{type:'array'}}),
  contract('recall.next','Start next recall trial',{sessionId:str,token:str}),
@@ -40,7 +41,7 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
   }
   if(capabilityId==='recall.catalog')return recallCatalog();
   if(capabilityId==='recall.current')return {session:view()};
-  if(capabilityId==='recall.history')return {records:records.map(r=>({id:r.id,variantId:r.variantId,instrumentId:r.instrumentId,responseOrder:RECALL_VARIANTS.find(v=>v.id===r.variantId).responseOrder,version:r.version,recordedAt:r.recordedAt,effort:r.effort,administration:r.administration,summary:summarizeRecall(r.trials)})).reverse()};
+  if(capabilityId==='recall.history')return {records:records.map(r=>({id:r.id,variantId:r.variantId,instrumentId:r.instrumentId,responseOrder:RECALL_VARIANTS.find(v=>v.id===r.variantId).responseOrder,version:r.version,recordedAt:r.recordedAt,effort:r.effort,administration:r.administration,temporalContext:temporalContextView(r),summary:summarizeRecall(r.trials)})).reverse()};
   if(capabilityId==='recall.delete'){
    if(!records.some(r=>r.id===input.id))throw Error('Record not found');
    const raw=rawRecords();
@@ -56,7 +57,8 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
    if(variant.modality==='auditory'&&(typeof a.voice!=='string'||!a.voice||a.voice.length>250||typeof a.language!=='string'||!a.language||a.language.length>40))throw TypeError('Choose an available speech voice');
    if(variant.modality==='visual'&&('voice' in a||'language' in a))throw TypeError('Visual protocol does not accept a speech voice');
    const startedAt=clock(),preTaskLink=Object.hasOwn(input,'preTaskLink')?validatePreTaskLink(state,input.preTaskLink,startedAt):null;
-   const candidate={id:newId(),profileId:state.profileId,variantId:variant.id,administration:clone(a),startedAt,...(preTaskLink?{preTaskLink}:{}),sequences:generateRecallSequences(random),trial:0,index:0,phase:'present',trials:[]};
+   const temporalContext=Object.hasOwn(input,'temporalContext')?captureTemporalContext(input.temporalContext,startedAt):null;
+   const candidate={id:newId(),profileId:state.profileId,variantId:variant.id,administration:clone(a),startedAt,...(temporalContext?{temporalContext}:{}),...(preTaskLink?{preTaskLink}:{}),sequences:generateRecallSequences(random),trial:0,index:0,phase:'present',trials:[]};
    if(input.recordExposure===true){
     if(rawRecords().some(r=>r?.id===candidate.id))throw Error('Duplicate recall identity');
     const marker=makeAnchorStart({...candidate,kind:'recall',version:RECALL_VERSION});
@@ -84,7 +86,7 @@ export function createRecallController({random=Math.random,newId=()=>globalThis.
    case 'recall.cancel':session=null;return {cancelled:true};
    case 'recall.finish':{
     if(s.phase!=='complete'||!EFFORT_OPTIONS.includes(input.effort))throw Error('Complete the task and choose a valid effort response');
-    const record={id:s.id,instrumentId:RECALL_VARIANTS.find(v=>v.id===s.variantId).instrumentId,version:RECALL_VERSION,variantId:s.variantId,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),...(s.preTaskLink?{preTaskLink:s.preTaskLink}:{}),trials:s.trials,effort:input.effort,consent:true};
+    const record={id:s.id,instrumentId:RECALL_VARIANTS.find(v=>v.id===s.variantId).instrumentId,version:RECALL_VERSION,variantId:s.variantId,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),...(s.temporalContext?{temporalContext:s.temporalContext}:{}),...(s.preTaskLink?{preTaskLink:s.preTaskLink}:{}),trials:s.trials,effort:input.effort,consent:true};
     const raw=rawRecords();
     if(!isRecallRecord(record)||raw.some(r=>r?.id===record.id))throw Error('Invalid or duplicate recall record');
     commit(state.profileId,{recallRecords:[...raw,record]});

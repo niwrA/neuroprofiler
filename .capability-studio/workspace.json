@@ -2527,6 +2527,175 @@
           "note": "Normative draft; runtime conformance requires independent verification."
         }
       ]
+    },
+    {
+      "id": "np.TemporalCaptureRequest",
+      "name": "Optional actual task time context",
+      "description": "Actual UTC start, reported timezone and approximate time since waking; not planned time.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minutesSinceWaking": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "startedAt",
+          "zone",
+          "minutesSinceWaking"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/temporal-provenance-v41.md",
+          "note": "Normative draft; independent runtime and Studio verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.TemporalContext",
+      "name": "Frozen actual time context",
+      "description": "Reported timezone and frozen offset, independent of planned schedule and physiological inference.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "const": "task-temporal.1"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -840,
+                "maximum": 840
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localDateTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minutesSinceWaking": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10080
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "zone",
+          "offsetMinutes",
+          "localDateTime",
+          "minutesSinceWaking"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/temporal-provenance-v41.md",
+          "note": "Normative draft; independent runtime and Studio verification required."
+        }
+      ]
+    },
+    {
+      "id": "np.TemporalCaptureOutcome",
+      "name": "Temporal context capture outcome",
+      "description": "Invalid input refuses task start; no silent inference.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "captured",
+              "not_reported",
+              "rejected"
+            ]
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "urn:capability-studio:term:np.TemporalContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "context"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/temporal-provenance-v41.md",
+          "note": "Normative draft; independent runtime and Studio verification required."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -3322,12 +3491,14 @@
       "criteria": [
         "Forward/reverse and auditory/visual separate; exact sequences and positions.",
         "Exploratory task outcome, not latent capacity.",
-        "For eligible visual anchors, optional start-marker retention is separately confirmed and durable before task state publication; declining never blocks the task."
+        "For eligible visual anchors, optional start-marker retention is separately confirmed and durable before task state publication; declining never blocks the task.",
+        "Optional actual start-time context is captured independently of instrument semantics and retained only with confirmed saved results; unknowns remain unknown."
       ],
       "scenarios": [],
       "effects": "write",
       "children": [
-        "longitudinal.record-anchor-start"
+        "longitudinal.record-anchor-start",
+        "longitudinal.capture-temporal-context"
       ],
       "status": "observed",
       "evidence": [
@@ -3368,12 +3539,14 @@
       "criteria": [
         "Correct, early, anticipatory, wrong and omission separate; browser latency not pure speed.",
         "Exploratory task outcome, not latent capacity.",
-        "For eligible visual anchors, optional start-marker retention is separately confirmed and durable before task state publication; declining never blocks the task."
+        "For eligible visual anchors, optional start-marker retention is separately confirmed and durable before task state publication; declining never blocks the task.",
+        "Optional actual start-time context is captured independently of instrument semantics and retained only with confirmed saved results; unknowns remain unknown."
       ],
       "scenarios": [],
       "effects": "write",
       "children": [
-        "longitudinal.record-anchor-start"
+        "longitudinal.record-anchor-start",
+        "longitudinal.capture-temporal-context"
       ],
       "status": "observed",
       "evidence": [
@@ -3819,7 +3992,8 @@
       ],
       "criteria": [
         "Record form/version, do not treat discarded practice as absent; unknown external exposure explicit.",
-        "Saved results and opted-in start markers are separate; no matching result is not proof of discard. Never sum markers and saved results as independent attempts."
+        "Saved results and opted-in start markers are separate; no matching result is not proof of discard. Never sum markers and saved results as independent attempts.",
+        "Report actual task-time context coverage separately from start evidence, without deriving missing context from planned time."
       ],
       "scenarios": [],
       "effects": "none",
@@ -6353,6 +6527,207 @@
           "repository": "niwrA/neuroprofiler",
           "path": "docs/anchor-start-exposure-v40.md",
           "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
+    },
+    {
+      "id": "longitudinal.capture-temporal-context",
+      "name": "Capture optional actual task time context",
+      "description": "Freeze local time and offset at actual start, with independently reported approximate time awake; omit unknowns.",
+      "category": "Longitudinal/Calendar",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.TemporalCaptureRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "outcome",
+          "type": "np.TemporalCaptureOutcome"
+        }
+      ],
+      "criteria": [
+        "Actual UTC start from application clock, not the planned slot.",
+        "Timezone is participant-confirmed, not verified location; offset resolved at capture and retained.",
+        "Time since waking is approximate self-report; neither value is inferred.",
+        "Reject invalid input before task state is published. Only saved results retain context; start markers do not.",
+        "Preserve old outcomes if optional historical metadata is unavailable or malformed."
+      ],
+      "scenarios": [
+        {
+          "name": "Winter Amsterdam",
+          "input": {
+            "request": {
+              "startedAt": "2027-01-04T07:00:00.000Z",
+              "zone": "Europe/Amsterdam",
+              "minutesSinceWaking": 120
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "captured",
+              "context": {
+                "version": "task-temporal.1",
+                "zone": "Europe/Amsterdam",
+                "offsetMinutes": 60,
+                "localDateTime": "2027-01-04T08:00",
+                "minutesSinceWaking": 120
+              }
+            }
+          }
+        },
+        {
+          "name": "Summer Amsterdam",
+          "input": {
+            "request": {
+              "startedAt": "2027-07-04T07:00:00.000Z",
+              "zone": "Europe/Amsterdam",
+              "minutesSinceWaking": 120
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "captured",
+              "context": {
+                "version": "task-temporal.1",
+                "zone": "Europe/Amsterdam",
+                "offsetMinutes": 120,
+                "localDateTime": "2027-07-04T09:00",
+                "minutesSinceWaking": 120
+              }
+            }
+          }
+        },
+        {
+          "name": "First repeated autumn hour",
+          "input": {
+            "request": {
+              "startedAt": "2027-10-31T00:30:00.000Z",
+              "zone": "Europe/Amsterdam",
+              "minutesSinceWaking": null
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "captured",
+              "context": {
+                "version": "task-temporal.1",
+                "zone": "Europe/Amsterdam",
+                "offsetMinutes": 120,
+                "localDateTime": "2027-10-31T02:30",
+                "minutesSinceWaking": null
+              }
+            }
+          }
+        },
+        {
+          "name": "Second repeated autumn hour",
+          "input": {
+            "request": {
+              "startedAt": "2027-10-31T01:30:00.000Z",
+              "zone": "Europe/Amsterdam",
+              "minutesSinceWaking": null
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "captured",
+              "context": {
+                "version": "task-temporal.1",
+                "zone": "Europe/Amsterdam",
+                "offsetMinutes": 60,
+                "localDateTime": "2027-10-31T02:30",
+                "minutesSinceWaking": null
+              }
+            }
+          }
+        },
+        {
+          "name": "Kathmandu fractional hour",
+          "input": {
+            "request": {
+              "startedAt": "2027-01-04T07:00:00.000Z",
+              "zone": "Asia/Kathmandu",
+              "minutesSinceWaking": null
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "captured",
+              "context": {
+                "version": "task-temporal.1",
+                "zone": "Asia/Kathmandu",
+                "offsetMinutes": 345,
+                "localDateTime": "2027-01-04T12:45",
+                "minutesSinceWaking": null
+              }
+            }
+          }
+        },
+        {
+          "name": "Only time awake known",
+          "input": {
+            "request": {
+              "startedAt": "2027-01-04T07:00:00.000Z",
+              "zone": null,
+              "minutesSinceWaking": 90
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "captured",
+              "context": {
+                "version": "task-temporal.1",
+                "zone": null,
+                "offsetMinutes": null,
+                "localDateTime": null,
+                "minutesSinceWaking": 90
+              }
+            }
+          }
+        },
+        {
+          "name": "Both unknown",
+          "input": {
+            "request": {
+              "startedAt": "2027-01-04T07:00:00.000Z",
+              "zone": null,
+              "minutesSinceWaking": null
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "not_reported",
+              "context": null
+            }
+          }
+        },
+        {
+          "name": "Unsupported zone",
+          "input": {
+            "request": {
+              "startedAt": "2027-01-04T07:00:00.000Z",
+              "zone": "Invalid/Zone",
+              "minutesSinceWaking": null
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "rejected",
+              "context": null
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/temporal-provenance-v41.md",
+          "note": "Normative draft; independent runtime and Studio verification required."
         }
       ]
     }

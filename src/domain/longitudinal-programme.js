@@ -1,3 +1,4 @@
+import {temporalContextView} from './task-temporal-context.js';
 /** Longitudinal calendar, explicit anchor links and descriptive coverage.
  * Local civil time is resolved rather than silently shifted. No psychometric or causal claims. */
 import {RECALL_VERSION,loadRecallRecords} from './sequence-recall.js';
@@ -202,6 +203,6 @@ export function inspectProgrammeCollection(rows){
 export function loadProgrammes(profile){return inspectProgrammeCollection(profile?.longitudinalProgrammes).programmes}
 export function savedExposureSummary(profile){
  const rows=anchorRows(profile).filter(r=>ANCHORS.some(a=>a.id===r.variantId&&a.kind===r.kind&&a.version===r.version)).sort((a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id));
- const entries=rows.map(r=>({kind:r.kind,recordId:r.id,variantId:r.variantId,version:r.version,startedAt:r.startedAt,recordedAt:r.recordedAt,administration:r.administration,practiceTrials:r.trials.filter(t=>t.practice).length,scoredTrials:r.trials.filter(t=>!t.practice).length}));
+ const entries=rows.map(r=>({kind:r.kind,recordId:r.id,variantId:r.variantId,version:r.version,startedAt:r.startedAt,recordedAt:r.recordedAt,administration:r.administration,temporalContext:temporalContextView(r),practiceTrials:r.trials.filter(t=>t.practice).length,scoredTrials:r.trials.filter(t=>!t.practice).length}));
  return {entries,scope:'saved_completed_anchor_records_only',completeExposureHistory:false,limitations:['Aborted, unsaved, preview and external exposures are not observed yet.','Known saved exposure is not a calibrated learning curve.','Administration and protocol strata must not be pooled.']};
 }
