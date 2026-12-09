@@ -5,7 +5,7 @@ import {RECALL_LENGTHS,RECALL_VARIANTS,RECALL_VERSION,scoreRecallTrial} from '..
 import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
 import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
 import {readFileSync} from 'node:fs';
-const model=JSON.parse(readFileSync(new URL('../specification/neuroprofiler.capability-studio.json',import.meta.url),'utf8'));
+const model=JSON.parse(readFileSync(new URL('../.capability-studio/workspace.json',import.meta.url),'utf8'));
 const id='digit-recall.visual.self-paced.v1',id2='digit-recall.visual.reverse.self-paced.v1';
 const created='2027-01-03T10:00:00.000Z',first='2027-01-04T07:00:00.000Z',end='2027-01-04T07:03:00.000Z';
 const req={startDate:'2027-01-04',weeks:8,zone:'Europe/Amsterdam',weekdays:[1,3,5,7],localTimes:['08:00','13:00','20:00'],windowMinutes:30,protocolIds:[id]};
