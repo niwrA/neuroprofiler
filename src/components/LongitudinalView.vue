@@ -55,7 +55,7 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
    </div>
   </section>
   <p v-if="error" role="alert">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
-  <section class="dashboard-widget"><h2>My programmes</h2><p v-if="history.excludedCount">Some stored programmes could not be validated. Private raw export preserves them; modifications are blocked.</p><p v-if="!programme">No saved programme.</p>
+  <section class="dashboard-widget"><h2>My programmes</h2><p v-if="history.excludedCount">Some stored programmes could not be validated. Private raw export preserves them; modifications are blocked.</p><div v-if="history.timezoneReview.length" role="status"><p>Some saved schedules differ from this device’s current timezone rules. They remain unchanged in private raw export and cannot be edited until reviewed.</p><ul><li v-for="p in history.timezoneReview" :key="p.id">{{p.startDate}} · {{p.zone}} · {{p.nominalCount}} stored slots · needs timezone review</li></ul></div><p v-if="!programme">No saved programme.</p>
    <template v-else>
     <label>Programme <select :value="programme.id" @change="selected=$event.target.value;slotId='';recordKey=''"><option v-for="p in history.programmes" :key="p.id" :value="p.id">{{p.request.startDate}} · {{p.request.weeks}} weeks · {{p.status}}</option></select></label>
     <p>{{programme.request.zone}} · {{programme.status}} · {{programme.nominalCount}} planned occurrences</p>

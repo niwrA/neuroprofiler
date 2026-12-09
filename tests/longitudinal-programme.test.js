@@ -81,3 +81,31 @@ test('no links for a task spanning a pause or windows that overlap after DST',()
  assert.throws(()=>attach(resumed,ref()));
  assert.throws(()=>calendar({...req,startDate:'2027-03-22',weeks:4,weekdays:[7],localTimes:['01:30','03:30'],windowMinutes:40}),/UTC windows overlap/);
 });
+
+test('plausible timezone-rule differences preserve frozen history without blocking unrelated UTC programmes',()=>{
+ const f=fixture(),old=attach(make(),ref());
+ // Simulate older timezone data: two later slots retained an hour distinct from today's Intl.
+ for(const i of [25,26])old.occurrences[i].plannedUtc=new Date(Date.parse(old.occurrences[i].plannedUtc)-3600000).toISOString();
+ assert.equal(isProgramme(old),false);
+ const collection=f.repository.read();collection.profiles[0].longitudinalProgrammes=[old];
+ collection.profiles[0].recallRecords=[recall(),recall('r2')];f.repository.write(collection);
+ const w=f.reload(),history=w.execute('longitudinal.history');
+ assert.equal(history.excludedCount,0);assert.deepEqual(history.programmes,[]);
+ assert.deepEqual(history.timezoneReview,[{id:old.id,startDate:req.startDate,zone:req.zone,nominalCount:96}]);
+ f.fail();assert.throws(()=>w.execute('longitudinal.create',{request:{...req,zone:'UTC',localTimes:['07:00']},confirmed:true}),/quota/);f.recover();
+ const next=w.execute('longitudinal.create',{request:{...req,zone:'UTC',localTimes:['07:00']},confirmed:true});
+ f.time(end);
+ const link={id:next.id,occurrenceId:next.occurrences[0].id,kind:'recall',confirmed:true};
+ assert.throws(()=>w.execute('longitudinal.attach',{...link,recordId:'r1'}),/already linked/);
+ assert.equal(w.execute('longitudinal.attach',{...link,recordId:'r2'}).counts.completed,1);
+ assert.throws(()=>w.execute('longitudinal.delete',{id:old.id,confirmed:true}),/timezone review/);
+ assert.deepEqual(f.reload().execute('export.raw',{confirmed:true}).longitudinalProgrammes[0],old);
+});
+test('malformed dates and duplicated frozen identities are excluded, not treated as timezone review',()=>{
+ const f=fixture(),bad=make(),collection=f.repository.read();bad.occurrences[0].plannedUtc='2027-01-03T07:00:00.000Z';
+ collection.profiles[0].longitudinalProgrammes=[bad,{...bad}];f.repository.write(collection);
+ const w=f.reload(),history=w.execute('longitudinal.history');
+ assert.equal(history.excludedCount,2);assert.deepEqual(history.timezoneReview,[]);
+ assert.throws(()=>w.execute('longitudinal.create',{request:req,confirmed:true}),/Resolve excluded programme/);
+ assert.deepEqual(w.execute('export.raw',{confirmed:true}).longitudinalProgrammes,[bad,bad]);
+});
