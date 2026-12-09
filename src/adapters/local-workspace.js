@@ -6,16 +6,16 @@ import {inspectProgrammeCollection} from '../domain/longitudinal-programme.js';
 import {createWorkspaceCapabilities} from '../application/workspace-capabilities.js';
 import {initializeProfiles,hydrateProfileView,availableContextsFor,normalizeCollection} from '../application/profile-lifecycle.js';
 const clone=value=>JSON.parse(JSON.stringify(value));
-const patchKeys=new Set(['scores','answers','observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','responseRecords','patternRecords','learningRecords','longitudinalProgrammes','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords','dashboardPreferences','interactionPreferences','contextIntake','contextAnswers','contextScores','contextWeights','contextSetupCompleted','completed']);
+const patchKeys=new Set(['scores','answers','observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','responseRecords','patternRecords','learningRecords','longitudinalProgrammes','anchorExposureStarts','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords','dashboardPreferences','interactionPreferences','contextIntake','contextAnswers','contextScores','contextWeights','contextSetupCompleted','completed']);
 const appendablePilotCollections=new Set(['recallRecords','responseRecords','patternRecords','learningRecords','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords']);
-const collections=['observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','responseRecords','patternRecords','learningRecords','longitudinalProgrammes','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords'];
+const collections=['observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','recallRecords','responseRecords','patternRecords','learningRecords','longitudinalProgrammes','anchorExposureStarts','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords'];
 export function createLocalWorkspace({repository,initialName,newProfileId,clock=()=>new Date().toISOString()}){
  if(typeof newProfileId!=='function'||typeof clock!=='function'||!repository)throw TypeError('Workspace ports required');
  let collection=initializeProfiles(repository,{now:clock(),newId:newProfileId(),name:initialName});
  let revision=0,scopeRevision=0,warning='';
  let raw=collection.profiles.find(p=>p.id===collection.activeProfileId),view=hydrateProfileView(raw);
  function readActive(){
-  return {profileId:raw.id,availableContexts:availableContextsFor(view.contextIntake),moments:view.dynamicMoments,experiences:view.facetSessions,focused:view.researchSessions,plans:view.observationPlans,recallRecords:view.recallRecords,responseRecords:view.responseRecords,patternRecords:view.patternRecords,learningRecords:view.learningRecords,longitudinalProgrammes:view.longitudinalProgrammes,inquiryRecords:view.inquiryRecords,explorationRecords:view.explorationRecords,physiologyRecords:view.physiologyRecords,endocrineRecords:view.endocrineRecords,assessmentProfile:{id:raw.id,name:raw.name,contextIntake:view.contextIntake,scores:view.scores,observations:view.observations,contextAnswers:view.contextAnswers,contextScores:view.contextScores,contextSessions:view.contextSessions,assessmentAdministrations:view.assessmentAdministrations,contextWeights:view.contextWeights,contextSetupCompleted:view.contextSetupCompleted},rawProfile:raw};
+  return {profileId:raw.id,availableContexts:availableContextsFor(view.contextIntake),moments:view.dynamicMoments,experiences:view.facetSessions,focused:view.researchSessions,plans:view.observationPlans,recallRecords:view.recallRecords,responseRecords:view.responseRecords,patternRecords:view.patternRecords,learningRecords:view.learningRecords,longitudinalProgrammes:view.longitudinalProgrammes,anchorExposureStarts:view.anchorExposureStarts,inquiryRecords:view.inquiryRecords,explorationRecords:view.explorationRecords,physiologyRecords:view.physiologyRecords,endocrineRecords:view.endocrineRecords,assessmentProfile:{id:raw.id,name:raw.name,contextIntake:view.contextIntake,scores:view.scores,observations:view.observations,contextAnswers:view.contextAnswers,contextScores:view.contextScores,contextSessions:view.contextSessions,assessmentAdministrations:view.assessmentAdministrations,contextWeights:view.contextWeights,contextSetupCompleted:view.contextSetupCompleted},rawProfile:raw};
  }
  function commitCollection(next,{type}={}){
   const prepared=normalizeCollection(next);
@@ -36,6 +36,7 @@ export function createLocalWorkspace({repository,initialName,newProfileId,clock=
   if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).some(k=>!patchKeys.has(k)))throw Error('Unsupported profile patch');
   for(const key of collections){
    if(!Object.hasOwn(patch,key)||raw[key]===undefined)continue;
+   if(key==='anchorExposureStarts'&&Array.isArray(patch[key])&&patch[key].length===0)continue; // confirmed clearing permits malformed evidence removal
    if(key==='longitudinalProgrammes'&&Array.isArray(raw[key])&&raw[key].length!==view[key].length){
     const before=inspectProgrammeCollection(raw[key]),after=inspectProgrammeCollection(patch[key]);
     if(before.excludedCount===0&&after.excludedCount===0&&

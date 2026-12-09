@@ -4,6 +4,7 @@ const props=defineProps({execute:{type:Function,required:true},revision:Number})
 const emit=defineEmits(['cognition'])
 const catalog=props.execute('response.catalog'),variantId=ref(catalog.protocols[0].id),inputMethod=ref('keyboard'),deviceContext=ref('not_reported')
 const protocol=computed(()=>catalog.protocols.find(p=>p.id===variantId.value))
+const retainStart=ref(false)
 const history=computed(()=>{props.revision;return props.execute('response.history').records})
 const links=ref(props.execute('cognition.pre-task-options')),linkEnabled=ref(false),momentId=ref(''),physiologyId=ref('')
 const session=ref(null),error=ref(''),notice=ref(''),stage=ref(null),onset=ref(null)
@@ -29,8 +30,8 @@ function start(){
  if(document.hidden||!document.hasFocus())return
  notice.value=''
  const preTaskLink=linkEnabled.value&&(momentId.value||physiologyId.value)?{version:links.value.version,momentId:momentId.value||null,physiologyId:physiologyId.value||null}:null
- const result=call('response.start',{variantId:variantId.value,administration:{renderer:'vue-response-v1',inputMethod:inputMethod.value,deviceContext:deviceContext.value,timingMethod:catalog.timingMethod},confirmed:true,...(preTaskLink?{preTaskLink}:{})})
- if(result){session.value=result;nextTick(()=>{stage.value?.focus();schedule()})}
+ const result=call('response.start',{variantId:variantId.value,administration:{renderer:'vue-response-v1',inputMethod:inputMethod.value,deviceContext:deviceContext.value,timingMethod:catalog.timingMethod},confirmed:true,...(retainStart.value?{recordExposure:true}:{}),...(preTaskLink?{preTaskLink}:{})})
+ if(result){retainStart.value=false;session.value=result;nextTick(()=>{stage.value?.focus();schedule()})}
 }
 function submit(response){
  const current=session.value;if(!current||!['waiting','stimulus'].includes(current.phase))return
@@ -79,7 +80,8 @@ onBeforeUnmount(()=>{alive=false;clearTimers();window.removeEventListener('keydo
    <div class="physiology-fields"><div><label for="response-input">Response method</label><select id="response-input" v-model="inputMethod"><option v-for="method in catalog.inputMethods" :key="method" :value="method">{{ method }}</option></select></div><div><label for="response-device">Device relative to previous attempts</label><select id="response-device" v-model="deviceContext"><option value="not_reported">Not reported / first attempt</option><option value="same_device">Same device (self-report)</option><option value="other_device">Other device (self-report)</option></select></div></div>
    <p>{{ catalog.practiceTrials }} practice and {{ catalog.scoredTrials }} scored trials. Wait for the target; respond as promptly and accurately as comfortable. After each trial, choose Continue. No flashing targets or sustained pressure; stop whenever you want.</p><p v-if="inputMethod==='keyboard'">Use {{ protocol.targets.length===1?'Space':'the Left and Right arrow keys' }} for responses.</p><p v-else>Use the visible response controls with the selected input method.</p>
    <details class="research-alternative"><summary>Optional pre-task physiological context</summary><p>Select existing reports from the preceding {{ links.windowMinutes }} minutes. Nothing is selected automatically.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label><template v-if="linkEnabled"><button class="secondary" @click="refreshLinks">Refresh available observations</button><label for="response-moment">Earlier momentary check-in</label><select id="response-moment" v-model="momentId"><option value="">Do not link</option><option v-for="r in links.moments" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><label for="response-physiology">Earlier physiological observation</label><select id="response-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in links.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><p v-if="conflict">Choose reports from the same setting or link only one.</p></template></details>
-   <button class="primary" :disabled="linkEnabled&&conflict" @click="start">Start response practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button>
+   <label><input type="checkbox" v-model="retainStart"> Keep a local start marker for practice history, even if I discard this attempt or delete the result. No answers are retained by the marker; clear markers in Measurement programmes.</label>
+    <button class="primary" :disabled="linkEnabled&&conflict" @click="start">Start response practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button>
   </section>
   <section v-else class="dashboard-widget" ref="stage" tabindex="-1">
    <p class="widget-meta" role="status">{{ session.practice?'Practice '+session.index:'Scored trial '+(session.index-catalog.practiceTrials) }} · {{ session.index }} / {{ session.total }}</p>

@@ -1,0 +1,25 @@
+# UI quality and cleanup backlog
+
+This is a living, implementation-side review register, separate from the normative Capability Studio model. Do not equate source inspection, automated browser tests and actual human accessibility review. No personal records in examples.
+
+## Cadence
+
+At every feature increment, inspect affected views and shared components and update this register when a new finding or resolution is identified. At least every three substantial functional increments (and before consolidating stacked releases), perform a cross-view review on desktop/mobile, light/dark, keyboard, 200% zoom, reduced motion and screen-reader semantics. Check profile switching, empty/failed states and cancellation. Verify actual interactions where possible; record untested cases explicitly. Prioritize task integrity, privacy and accessibility over visual polish. Do not let presentation debt stall the longitudinal core; fix blocking regressions immediately and group nonblocking work into coherent passes. When a finding changes functional behavior, refine the canonical workspace before implementation.
+
+## Active findings (initial V40 source review; not a visual/browser audit)
+
+| ID | Priority | Area | Finding / desired improvement | Acceptance / verification | Status |
+| --- | --- | --- | --- | --- | --- |
+| UI-001 | High | Longitudinal | Occurrence selector can contain 96 or more entries; make current/due, upcoming, missed and history easier to discover, with explicit access to every occurrence. | Navigate a 12-week programme on a small touch screen and keyboard; no inaccessible hidden slots; no silent selection or scheduling changes. | Open; source-based |
+| UI-002 | High | Measurement flow | Opening an anchor and returning to manually attach a result requires extra navigation; design a guided snapshot with explicit linkage/confirmation, no automatic save or silent reuse. | Preserve explicit record provenance, refusal paths and access to independent task modes. | Open; requires functional specification |
+| UI-003 | High | Time and place | Distinguish programme civil time/timezone from actual task local time and display zone, especially during travel/DST. | Clearly labelled zones; ambiguous/unavailable times visible; no silent conversion of intended schedule. | Open; source-based |
+| UI-004 | Medium | Shared task controls | Optional pre-task report linking, start consent, task progress and cancel/save affordances are implemented across multiple views; consolidate compatible presentation only. | Keep every task-specific administration constraint and keyboard/focus behavior; use semantic capability contracts. | Open; source-based |
+| UI-005 | Medium | Consent and information | Keep local start retention, answer retention and private/portable export distinctions readable without lengthy default explanation. | Explicit separate opt-in, readable compact layout on mobile, clear/delete discoverable, no defaults that retain extra evidence. | Open; new V40 UI requires review |
+| UI-006 | Medium | Navigation | Review Measure / Understand / Research entry points and task vs programme navigation against the V38 functional application model; reduce duplicated routes and unclear labels. | Core tasks reachable consistently; preserved deep links or migration; scope-aware navigation. | Open; requires interactive audit |
+| UI-007 | Medium | Dashboard | Review default widget hierarchy, preference editor, dark-mode contrast, density, responsive overflow and empty state after the longitudinal changes. | Check desktop/mobile, light/dark, 200% zoom and persisted preferences; verify no overlap or clipped controls. | Open; audit candidate, not confirmed defect |
+| UI-008 | Medium | Evidence vocabulary | Make known evidence, missing information, observed variability and hypotheses consistently distinguishable in all views, avoiding score-like styling of coverage. | Inspect representative empty/partial/full records; no unsupported clinical or causal claim. | Open; review candidate |
+| UI-009 | Medium | Release hygiene | Review legacy presentation logic, unused CSS/components and duplicated selectors after functional migration; avoid speculative deletion. | Confirm references, regression tests and build, preserve legacy record semantics. | Open; review candidate |
+
+## Review history
+
+- V40: initial source-based triage of longitudinal flow and existing task views. Browser/visual, actual assistive technology and human usability checks are outstanding. First full cross-view pass due by V43 or before release consolidation, whichever comes first.

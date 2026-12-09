@@ -822,7 +822,7 @@
     {
       "id": "np.ExposureLedger",
       "name": "Known task exposure",
-      "description": "Counts include known incomplete/practice exposures; unknown external exposure remains unknown.",
+      "description": "Counts include known incomplete/practice exposures; unknown external exposure remains unknown. Start markers are separate from practice or scored entries.",
       "synonyms": [],
       "schema": {
         "type": "object",
@@ -867,6 +867,12 @@
                 "recordId"
               ],
               "additionalProperties": false
+            }
+          },
+          "starts": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:capability-studio:term:np.AnchorStartMarker"
             }
           }
         },
@@ -2350,6 +2356,177 @@
           "note": "Observed source, normalized specification."
         }
       ]
+    },
+    {
+      "id": "np.AnchorStartMarker",
+      "name": "Anchor start marker",
+      "description": "Versioned session-start evidence, not stimulus delivery or result.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "const": "anchor-start.1"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "recall",
+              "response"
+            ]
+          },
+          "variantId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "administration": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "id",
+          "kind",
+          "variantId",
+          "version",
+          "startedAt",
+          "administration"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/anchor-start-exposure-v40.md",
+          "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
+    },
+    {
+      "id": "np.AnchorStartCollection",
+      "name": "Known anchor starts",
+      "description": "Explicitly retained local markers.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "markers": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:capability-studio:term:np.AnchorStartMarker"
+            }
+          }
+        },
+        "required": [
+          "markers"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/anchor-start-exposure-v40.md",
+          "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
+    },
+    {
+      "id": "np.AnchorStartRequest",
+      "name": "Anchor start consent",
+      "description": "Validated candidate and separate retention choice.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "marker": {
+            "$ref": "urn:capability-studio:term:np.AnchorStartMarker"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "marker",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/anchor-start-exposure-v40.md",
+          "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
+    },
+    {
+      "id": "np.AnchorStartDecision",
+      "name": "Start marker decision",
+      "description": "Refusal preserves state.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "saved",
+              "not_requested",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/anchor-start-exposure-v40.md",
+          "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
+    },
+    {
+      "id": "np.AnchorClearRequest",
+      "name": "Clear start evidence consent",
+      "description": "Separate explicit confirmation.",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/anchor-start-exposure-v40.md",
+          "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -3144,11 +3321,14 @@
       ],
       "criteria": [
         "Forward/reverse and auditory/visual separate; exact sequences and positions.",
-        "Exploratory task outcome, not latent capacity."
+        "Exploratory task outcome, not latent capacity.",
+        "For eligible visual anchors, optional start-marker retention is separately confirmed and durable before task state publication; declining never blocks the task."
       ],
       "scenarios": [],
       "effects": "write",
-      "children": [],
+      "children": [
+        "longitudinal.record-anchor-start"
+      ],
       "status": "observed",
       "evidence": [
         {
@@ -3187,11 +3367,14 @@
       ],
       "criteria": [
         "Correct, early, anticipatory, wrong and omission separate; browser latency not pure speed.",
-        "Exploratory task outcome, not latent capacity."
+        "Exploratory task outcome, not latent capacity.",
+        "For eligible visual anchors, optional start-marker retention is separately confirmed and durable before task state publication; declining never blocks the task."
       ],
       "scenarios": [],
       "effects": "write",
-      "children": [],
+      "children": [
+        "longitudinal.record-anchor-start"
+      ],
       "status": "observed",
       "evidence": [
         {
@@ -3636,7 +3819,7 @@
       ],
       "criteria": [
         "Record form/version, do not treat discarded practice as absent; unknown external exposure explicit.",
-        "Initial slice only counts completed saved anchor records and their recorded practice trials. Aborted, preview and external exposures are not yet observable; never treat count as complete."
+        "Saved results and opted-in start markers are separate; no matching result is not proof of discard. Never sum markers and saved results as independent attempts."
       ],
       "scenarios": [],
       "effects": "none",
@@ -3658,7 +3841,7 @@
         }
       ],
       "openQuestions": [
-        "Instrument-start durable exposure hooks and prior-item exposure, including aborted and preview exposures, remain outstanding. No adjusted estimates from the saved-only series."
+        "Start-level visual-anchor evidence only. Per-stimulus, non-anchor, preview and external exposures remain incomplete; no adjusted estimates."
       ]
     },
     {
@@ -5955,6 +6138,223 @@
         ],
         "idempotency": "not-guaranteed"
       }
+    },
+    {
+      "id": "longitudinal.record-anchor-start",
+      "name": "Retain opted-in anchor start",
+      "description": "Append a conservative marker before publishing eligible task state.",
+      "category": "Longitudinal/Practice",
+      "input": [
+        {
+          "name": "before",
+          "type": "np.AnchorStartCollection"
+        },
+        {
+          "name": "request",
+          "type": "np.AnchorStartRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "after",
+          "type": "np.AnchorStartCollection"
+        },
+        {
+          "name": "decision",
+          "type": "np.AnchorStartDecision"
+        }
+      ],
+      "criteria": [
+        "Explicit per-attempt opt-in; no write when omitted.",
+        "Only unique validated anchor markers.",
+        "Persist before publishing task state; failure leaves state unchanged.",
+        "No inference of stimulus delivery or completion."
+      ],
+      "scenarios": [
+        {
+          "name": "Opted in",
+          "input": {
+            "before": {
+              "markers": []
+            },
+            "request": {
+              "marker": {
+                "schemaVersion": "anchor-start.1",
+                "id": "synthetic-start-1",
+                "kind": "recall",
+                "variantId": "digit-recall.visual.self-paced.v1",
+                "version": "1.0.0",
+                "startedAt": "2027-01-04T07:00:00.000Z",
+                "administration": {
+                  "renderer": "synthetic",
+                  "responseMethod": "keyboard"
+                }
+              },
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "after": {
+              "markers": [
+                {
+                  "schemaVersion": "anchor-start.1",
+                  "id": "synthetic-start-1",
+                  "kind": "recall",
+                  "variantId": "digit-recall.visual.self-paced.v1",
+                  "version": "1.0.0",
+                  "startedAt": "2027-01-04T07:00:00.000Z",
+                  "administration": {
+                    "renderer": "synthetic",
+                    "responseMethod": "keyboard"
+                  }
+                }
+              ]
+            },
+            "decision": {
+              "status": "saved"
+            }
+          }
+        },
+        {
+          "name": "Not requested",
+          "input": {
+            "before": {
+              "markers": []
+            },
+            "request": {
+              "marker": {
+                "schemaVersion": "anchor-start.1",
+                "id": "synthetic-start-1",
+                "kind": "recall",
+                "variantId": "digit-recall.visual.self-paced.v1",
+                "version": "1.0.0",
+                "startedAt": "2027-01-04T07:00:00.000Z",
+                "administration": {
+                  "renderer": "synthetic",
+                  "responseMethod": "keyboard"
+                }
+              },
+              "confirmed": false
+            }
+          },
+          "expected": {
+            "after": {
+              "markers": []
+            },
+            "decision": {
+              "status": "not_requested"
+            }
+          }
+        },
+        {
+          "name": "Duplicate refused",
+          "input": {
+            "before": {
+              "markers": [
+                {
+                  "schemaVersion": "anchor-start.1",
+                  "id": "synthetic-start-1",
+                  "kind": "recall",
+                  "variantId": "digit-recall.visual.self-paced.v1",
+                  "version": "1.0.0",
+                  "startedAt": "2027-01-04T07:00:00.000Z",
+                  "administration": {
+                    "renderer": "synthetic",
+                    "responseMethod": "keyboard"
+                  }
+                }
+              ]
+            },
+            "request": {
+              "marker": {
+                "schemaVersion": "anchor-start.1",
+                "id": "synthetic-start-1",
+                "kind": "recall",
+                "variantId": "digit-recall.visual.self-paced.v1",
+                "version": "1.0.0",
+                "startedAt": "2027-01-04T07:00:00.000Z",
+                "administration": {
+                  "renderer": "synthetic",
+                  "responseMethod": "keyboard"
+                }
+              },
+              "confirmed": true
+            }
+          },
+          "expected": {
+            "after": {
+              "markers": [
+                {
+                  "schemaVersion": "anchor-start.1",
+                  "id": "synthetic-start-1",
+                  "kind": "recall",
+                  "variantId": "digit-recall.visual.self-paced.v1",
+                  "version": "1.0.0",
+                  "startedAt": "2027-01-04T07:00:00.000Z",
+                  "administration": {
+                    "renderer": "synthetic",
+                    "responseMethod": "keyboard"
+                  }
+                }
+              ]
+            },
+            "decision": {
+              "status": "rejected"
+            }
+          }
+        }
+      ],
+      "effects": "write",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/anchor-start-exposure-v40.md",
+          "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
+    },
+    {
+      "id": "longitudinal.clear-anchor-starts",
+      "name": "Clear retained start evidence",
+      "description": "Clear only local start markers.",
+      "category": "Longitudinal/Practice",
+      "input": [
+        {
+          "name": "before",
+          "type": "np.AnchorStartCollection"
+        },
+        {
+          "name": "request",
+          "type": "np.AnchorClearRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "after",
+          "type": "np.AnchorStartCollection"
+        },
+        {
+          "name": "result",
+          "type": "np.OperationResult"
+        }
+      ],
+      "criteria": [
+        "Requires separate explicit confirmation.",
+        "Idempotent; retains test results and programmes."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/anchor-start-exposure-v40.md",
+          "note": "Normative draft; runtime conformance requires independent verification."
+        }
+      ]
     }
   ],
   "journeys": [

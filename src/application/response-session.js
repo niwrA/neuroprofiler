@@ -1,3 +1,4 @@
+import {makeAnchorStart,appendAnchorStart} from '../domain/anchor-start-exposure.js';
 import {RESPONSE_VERSION,RESPONSE_PROTOCOLS,responseDefinition,createResponsePlan,classifyResponse,summarizeResponse,validResponseAdministration,isResponseRecord,loadResponseRecords} from '../domain/response-speed.js';
 import {validatePreTaskLink} from '../domain/pre-task-context.js';
 import {validateContractInput,newAssessmentId} from './record-commands.js';
@@ -6,7 +7,7 @@ const contract=(id,label,properties={},kind='command',required=Object.keys(prope
 export const RESPONSE_OPERATIONS=Object.freeze([
  contract('response.catalog','Describe response latency protocols',{},'query'),
  contract('response.history','Read saved response task summaries',{},'query'),
- contract('response.start','Start response task',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj},'command',['variantId','administration','confirmed']),
+ contract('response.start','Start response task',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj,recordExposure:confirm},'command',['variantId','administration','confirmed']),
  contract('response.reveal','Reveal current target',{sessionId:str,token:str}),
  contract('response.submit','Record renderer response',{sessionId:str,token:str,response:{type:['string','null']},latencyMs:{type:['number','null']}}),
  contract('response.next','Prepare next trial',{sessionId:str,token:str}),
@@ -30,7 +31,13 @@ export function createResponseController({random=Math.random,newId=newAssessment
    if(s)throw Error('Complete or discard current task');
    if(!validResponseAdministration(input.administration))throw Error('Invalid administration');
    const startedAt=clock(),link=Object.hasOwn(input,'preTaskLink')?validatePreTaskLink(state,input.preTaskLink,startedAt):null;
-   s={id:newId(),profileId:state.profileId,variantId:input.variantId,administration:{...input.administration},startedAt,...(link?{preTaskLink:link}:{}),plan:createResponsePlan(input.variantId,random),index:0,phase:'waiting',trials:[]};return view();
+   const candidate={id:newId(),profileId:state.profileId,variantId:input.variantId,administration:{...input.administration},startedAt,...(link?{preTaskLink:link}:{}),plan:createResponsePlan(input.variantId,random),index:0,phase:'waiting',trials:[]};
+   if(input.recordExposure===true){
+    if(!Array.isArray(raw)||raw.some(r=>r?.id===candidate.id))throw Error('Invalid storage or duplicate response identity');
+    const marker=makeAnchorStart({...candidate,kind:'response',version:RESPONSE_VERSION});
+    commit(state.profileId,{anchorExposureStarts:appendAnchorStart(state,marker)});
+   }
+   s=candidate;return view();
   }
   if(!s||s.id!==input.sessionId)throw Error('Response session unavailable');
   if(Object.hasOwn(input,'token')&&input.token!==view().token)throw Error('Stale trial action');
