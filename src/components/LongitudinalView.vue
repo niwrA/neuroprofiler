@@ -64,7 +64,7 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
   <p v-if="error" role="alert">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
   <section class="dashboard-widget"><h2>My programmes</h2><p v-if="history.excludedCount">Some stored programmes could not be validated. Private raw export preserves them; modifications are blocked.</p><p v-if="!programme">No saved programme.</p>
    <template v-else>
-    <label>Programme <select :value="programme.id" @change="selected=$event.target.value;slotId='';recordKey=''"><option v-for="p in history.programmes" :key="p.id" :value="p.id">{{p.request.startDate}} · {{p.request.weeks}} weeks · {{p.status}}</option></select></label>
+    <label for="longitudinal-programme-select">Programme</label><select id="longitudinal-programme-select" :value="programme.id" @change="selected=$event.target.value;slotId='';recordKey=''"><option v-for="p in history.programmes" :key="p.id" :value="p.id">{{p.request.startDate}} · {{p.request.weeks}} weeks · {{p.status}}</option></select>
     <p>{{programme.request.zone}} · {{programme.status}} · {{programme.nominalCount}} planned occurrences</p>
     <div class="schedule-counts"><div v-for="s in statuses" :key="s"><strong>{{programme.counts[s]}}</strong><span>{{names[s]}}</span></div></div>
     <p v-if="programme.unresolvedLinks">{{programme.unresolvedLinks}} linked source(s) are unavailable. These cannot count as completed.</p>
@@ -73,8 +73,8 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
     <button v-if="programme.status!=='stopped'" class="secondary" @click="transition('stop')">Stop</button>
     <button class="text-button" @click="remove">Delete programme</button>
     <h3>Choose an occurrence</h3><p>Planned times are in {{programme.request.zone}}. Saved results show their reported actual local timezone, or UTC if not reported.</p>
-    <label>Show occurrences <select v-model="occurrenceFilter"><option value="all">All occurrences</option><option value="actionable">Due, partial or missed</option><option value="future">Upcoming</option><option value="history">History and unavailable</option></select></label>
-    <label>Planned occurrence <select v-model="slotId" @change="recordKey=''"><option value="">Select a date and time</option><optgroup v-for="[date,rows] in occurrenceGroups" :key="date" :label="date"><option v-for="o in rows" :key="o.id" :value="o.id">{{o.plannedLocalTime.replace('T',' ')}} · {{names[o.status]}}</option></optgroup></select></label>
+    <label for="longitudinal-occurrence-filter">Show occurrences</label><select id="longitudinal-occurrence-filter" v-model="occurrenceFilter"><option value="all">All occurrences</option><option value="actionable">Due, partial or missed</option><option value="future">Upcoming</option><option value="history">History and unavailable</option></select>
+    <label for="longitudinal-occurrence-select">Planned occurrence</label><select id="longitudinal-occurrence-select" v-model="slotId" @change="recordKey=''"><option value="">Select a date and time</option><optgroup v-for="[date,rows] in occurrenceGroups" :key="date" :label="date"><option v-for="o in rows" :key="o.id" :value="o.id">{{o.plannedLocalTime.replace('T',' ')}} · {{names[o.status]}}</option></optgroup></select>
     <p v-if="!occurrenceGroups.length">No occurrences in this filter. Choose All occurrences to see the complete schedule.</p>
     <template v-if="occurrence">
      <p>{{names[occurrence.status]}} · {{occurrence.resolvedAnchors}} / {{occurrence.requiredAnchors}} anchors available</p>
@@ -83,7 +83,7 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
      <template v-if="programme.status==='active'&&occurrence.plannedUtc&&!occurrence.skippedAt">
       <h4>Required anchor tasks</h4><p>Choose an eligible exact task. Its saved result returns here for separate attachment confirmation. You can also attach an existing eligible saved result.</p>
       <div v-for="a in guidance?.anchors??[]" :key="a.id" class="anchor-guide"><strong>{{a.label}}</strong><span v-if="a.state==='linked'">Linked</span><span v-else-if="a.state==='source_unavailable'">Linked source unavailable</span><template v-else><button v-if="a.canStart" class="secondary" @click="launch(a)">Start {{a.label}}</button><span v-if="a.potentiallyLate">Potentially late</span><span v-if="!a.canStart">{{a.reason}}</span></template></div>
-      <label>Saved result <select v-model="recordKey"><option value="">Select a result</option><option v-for="r in candidates" :key="r.kind+':'+r.recordId" :value="r.kind+':'+r.recordId">{{label(r)}} · {{timeLabel(r)}}</option></select></label>
+      <label for="longitudinal-result-select">Saved result</label><select id="longitudinal-result-select" v-model="recordKey"><option value="">Select a result</option><option v-for="r in candidates" :key="r.kind+':'+r.recordId" :value="r.kind+':'+r.recordId">{{label(r)}} · {{timeLabel(r)}}</option></select>
       <p v-if="candidateReview.reason" role="status">{{candidateReview.reason}}</p><p v-else-if="!candidates.length">No eligible unlinked saved results for this occurrence.</p>
       <button class="primary" :disabled="!candidates.some(r=>r.kind+':'+r.recordId===recordKey)" @click="attach">Attach selected result</button>
       <button v-if="!occurrence.links.length&&['planned','due'].includes(occurrence.status)" class="secondary" @click="skip">Skip occurrence</button>

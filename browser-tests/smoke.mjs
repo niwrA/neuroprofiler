@@ -620,9 +620,10 @@ try{
   await page.reload();await visible(page.locator('.personal-dashboard'));
   await primary('Research').click();await page.getByRole('button',{name:'Measurement programmes',exact:true}).click();
   const region=page.getByRole('region',{name:'Longitudinal measurement programmes'});
+  assert.ok((await current()).longitudinalProgrammes.some(programme=>programme.id===p.id),'Synthetic guided programme persisted across reload');
   await region.getByLabel('Programme',{exact:true}).selectOption(p.id);
   await region.getByLabel('Planned occurrence',{exact:true}).selectOption(p.occurrences[0].id);
-  await region.getByLabel('Show occurrences').selectOption('future');
+  await region.getByLabel('Show occurrences',{exact:true}).selectOption('future');
   assert.equal(await region.getByLabel('Planned occurrence',{exact:true}).inputValue(),p.occurrences[0].id);
   await region.getByRole('button',{name:'Start Visual reverse recall',exact:true}).click();
   const recall=page.getByRole('region',{name:'Interactive recall pilot'});
