@@ -189,6 +189,187 @@
                       "unit",
                       "resolution",
                       "observedRange"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "id": {
+                              "enum": [
+                                "correct-responses",
+                                "correct-instructed-applications"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "unit": {
+                              "const": "count/12"
+                            },
+                            "resolution": {
+                              "const": 1
+                            },
+                            "observedRange": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 12,
+                                "multipleOf": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "id": {
+                              "enum": [
+                                "correct-rule-identifications"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "unit": {
+                              "const": "count/2"
+                            },
+                            "resolution": {
+                              "const": 1
+                            },
+                            "observedRange": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2,
+                                "multipleOf": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "id": {
+                              "enum": [
+                                "exact-sequences",
+                                "acquisition-round-1",
+                                "acquisition-round-2",
+                                "acquisition-round-3",
+                                "delayed-cued-recall",
+                                "delayed-recognition"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "unit": {
+                              "const": "count/6"
+                            },
+                            "resolution": {
+                              "const": 1
+                            },
+                            "observedRange": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 6,
+                                "multipleOf": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "id": {
+                              "enum": [
+                                "matching-positions"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "unit": {
+                              "const": "count/24"
+                            },
+                            "resolution": {
+                              "const": 1
+                            },
+                            "observedRange": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 24,
+                                "multipleOf": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "id": {
+                              "enum": [
+                                "median-correct-latency",
+                                "mad-correct-latency"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "unit": {
+                              "const": "ms"
+                            },
+                            "resolution": {
+                              "const": 50
+                            },
+                            "observedRange": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 3000,
+                                    "multipleOf": 50
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
                     ]
                   }
                 },
