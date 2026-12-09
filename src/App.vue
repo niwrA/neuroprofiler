@@ -23,6 +23,7 @@ import EndocrineView from './components/EndocrineView.vue'
 import RecallPilotView from './components/RecallPilotView.vue'
 import ResponseSpeedView from './components/ResponseSpeedView.vue'
 import PatternTaskView from './components/PatternTaskView.vue'
+import LearningTaskView from './components/LearningTaskView.vue'
 import CognitiveProcessesView from './components/CognitiveProcessesView.vue'
 import ProfileComparisonView from './components/ProfileComparisonView.vue'
 import ContextMapView from './components/ContextMapView.vue'
@@ -193,12 +194,12 @@ const savedNotice = ref('')
 
 const navItems = [
   { id:'home', label:'Overview', screens:['home'] },
-  { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment','interactive','response-speed','pattern-task','inquiry','exploration'] },
+  { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment','interactive','response-speed','pattern-task','learning-task','inquiry','exploration'] },
   { id:'observe', label:'Observe', screens:['observe','rhythms'] },
   { id:'functional-overview', label:'Understand', screens:['functional-overview','patterns','functional-model','cognition'] },
   { id:'research', label:'Research', screens:['research','method','about'] },
 ]
-const profilePages=[{id:'inquiry',label:'Functional inquiry'},{id:'exploration',label:'Personal exploration'},{id:'map',label:'Original map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'},{id:'response-speed',label:'Response speed'},{id:'pattern-task',label:'Pattern tasks'}]
+const profilePages=[{id:'inquiry',label:'Functional inquiry'},{id:'exploration',label:'Personal exploration'},{id:'map',label:'Original map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'},{id:'response-speed',label:'Response speed'},{id:'pattern-task',label:'Pattern tasks'},{id:'learning-task',label:'Learning and memory'}]
 const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'endocrine',label:'Hormonal context'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
 const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
 
@@ -463,7 +464,7 @@ onMounted(()=>{
 
     <main>
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
-      <nav v-if="['map','worlds','compare','interactive','response-speed','pattern-task','inquiry','exploration'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
+      <nav v-if="['map','worlds','compare','interactive','response-speed','pattern-task','learning-task','inquiry','exploration'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
       <section v-if="screen === 'home'" class="home-view workspace-home">
         <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
         <p v-else>Loading local profile…</p>
@@ -477,6 +478,7 @@ onMounted(()=>{
       <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" @response="go('response-speed')" />
       <ResponseSpeedView v-else-if="screen==='response-speed'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" />
       <PatternTaskView v-else-if="screen==='pattern-task'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" />
+      <LearningTaskView v-else-if="screen==='learning-task'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" />
       <ProfileMapView v-else-if="screen==='map'" :key="activeProfileId" :projection="legacyProjection" v-model:visual-context="visualContext" @navigate="go" @assess="beginAssessment" @export="exportProfile" @detail="openStat" />
 
       <CognitiveProcessesView v-else-if="screen==='cognition'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @navigate="go" />
@@ -510,13 +512,13 @@ onMounted(()=>{
 
       <AboutView v-else-if="screen==='about'" @assess="startJourney" />
 
-      <MethodView v-else-if="screen==='method'" @navigate="go" @export="exportProfile" @reset="resetLocal" />
+      <MethodView v-else-if="screen==='method'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @navigate="go" @export="exportProfile" @reset="resetLocal" />
     </main>
 
     <footer v-if="screen !== 'assessment'">
       <button class="brand" @click="go('home')"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>neuroprofile</span></button>
       <p>A private map of how you think, work, connect and recharge.</p>
-      <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy</button><button @click="exportProfile">Export</button></div>
+      <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy</button><button @click="go('method')">Portable profile</button><button @click="exportProfile">Export</button></div>
       <small>Exploratory, not diagnostic · Personal understanding workspace</small>
     </footer>
 

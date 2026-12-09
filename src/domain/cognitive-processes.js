@@ -3,6 +3,7 @@
 import {RECALL_VARIANTS,isRecallRecord,summarizeRecall} from './sequence-recall.js';
 import {RESPONSE_PROTOCOLS,isResponseRecord,summarizeResponse} from './response-speed.js';
 import {PATTERN_PROTOCOL,isPatternRecord,summarizePattern} from './pattern-recognition.js';
+import {LEARNING_PROTOCOL,loadLearningRecords,summarizeLearning} from './paired-associate-learning.js';
 import {resolvePreTaskLink,MAX_PRETASK_MINUTES} from './pre-task-context.js';
 export const COGNITION_VERSION='cognitive-processes.1';
 const p=(id,label,description,metrics,proposedTask)=>({id,label,description,metrics,proposedTask});
@@ -20,9 +21,10 @@ export const PROCESSES=Object.freeze([
  p('metacognition','Metacognition','Monitoring and evaluation of personal performance.',['Confidence','Accuracy','Calibration'],'Confidence reports alongside measured outcomes')
 ]);
 const variantProcess=v=>v.responseOrder==='forward'?'short-term-memory':'working-memory';
-const protocolsFor=id=>id==='processing-speed'?RESPONSE_PROTOCOLS:id==='pattern-recognition'?[PATTERN_PROTOCOL]:RECALL_VARIANTS.filter(v=>variantProcess(v)===id);
+export const LEARNING_PROCESSES=['long-term-memory','association','learning'];
+const protocolsFor=id=>id==='processing-speed'?RESPONSE_PROTOCOLS:id==='pattern-recognition'?[PATTERN_PROTOCOL]:LEARNING_PROCESSES.includes(id)?[LEARNING_PROTOCOL]:RECALL_VARIANTS.filter(v=>variantProcess(v)===id);
 export function cognitiveDefinition(){
- return {version:COGNITION_VERSION,status:'exploratory_process_catalog_not_fitted',processes:PROCESSES.map(p=>({...p,availableProtocols:protocolsFor(p.id).map(v=>({id:v.id,label:v.label})),measurementStatus:protocolsFor(p.id).length?'partial_task_coverage':'not_yet_measured'})),modelProperties:['Reference performance under specified conditions','Within-person variability','Physiological and contextual sensitivity','Effort and compensation','Recovery','Practice and learning','Changing baseline'],linkPolicy:{windowMinutes:MAX_PRETASK_MINUTES,method:'explicit_pre_task_reference',historical:'no automatic association'},limitations:['Task outcomes depend on multiple processes; a task does not isolate a mechanism.','No population norms, diagnosis, inferred innate capacity, or fitted individual parameters.','Current recall, response-latency and constrained pattern protocols provide partial coverage; other task descriptions are proposals.','Repeated attempts may differ through practice, strategy, sequence difficulty, sensory conditions, administration and measurement error.','Links refer to prior reports, not a simultaneous measurement or a task setting.','Endocrine dates are not automatically attached to task timestamps.']};
+ return {version:COGNITION_VERSION,status:'exploratory_process_catalog_not_fitted',processes:PROCESSES.map(p=>({...p,availableProtocols:protocolsFor(p.id).map(v=>({id:v.id,label:v.label})),measurementStatus:protocolsFor(p.id).length?'partial_task_coverage':'not_yet_measured'})),modelProperties:['Reference performance under specified conditions','Within-person variability','Physiological and contextual sensitivity','Effort and compensation','Recovery','Practice and learning','Changing baseline'],linkPolicy:{windowMinutes:MAX_PRETASK_MINUTES,method:'explicit_pre_task_reference',historical:'no automatic association'},limitations:['Task outcomes depend on multiple processes; a task does not isolate a mechanism.','No population norms, diagnosis, inferred innate capacity, or fitted individual parameters.','Current recall, response-latency, constrained pattern and paired-associate learning protocols provide partial coverage; other task descriptions are proposals.','Repeated attempts may differ through practice, strategy, sequence difficulty, sensory conditions, administration and measurement error.','Links refer to prior reports, not a simultaneous measurement or a task setting.','Endocrine dates are not automatically attached to task timestamps.']};
 }
 const admin=r=>({renderer:r.administration.renderer,responseMethod:r.administration.responseMethod,voice:typeof r.administration.voice==='string'?r.administration.voice:null,language:typeof r.administration.language==='string'?r.administration.language:null});
 const key=r=>JSON.stringify([r.variantId,r.version,...Object.values(admin(r))]);
@@ -53,6 +55,7 @@ export function cognitivePerformance(state,{processId}={}){
  if(!process)throw Error('Unknown cognitive process');
  if(processId==='processing-speed')return responsePerformance(state,process,definition);
  if(processId==='pattern-recognition')return patternPerformance(state,process,definition);
+ if(LEARNING_PROCESSES.includes(processId))return learningPerformance(state,process,definition);
  const all=uniqueRecords(state),rows=all.filter(r=>process.availableProtocols.some(v=>v.id===r.variantId)).sort((a,b)=>Date.parse(a.startedAt)-Date.parse(b.startedAt)||a.id.localeCompare(b.id));
  const groups=new Map();
  for(const r of rows){
@@ -97,4 +100,21 @@ function patternPerformance(state,process,definition){
  }
  const protocols=[...groups.values()].map(g=>({...g,attemptCount:g.attempts.length,linkedCount:g.attempts.filter(a=>a.preTask.status==='explicit_pre_task_link').length}));
  return {version:COGNITION_VERSION,process,attemptCount:valid.length,protocols,status:'descriptive_protocol_specific_performance',causalClaim:false,limitations:[...definition.limitations,'Rule identification uses supplied candidates; instructed application is not spontaneous transfer. Even matching rule order does not establish equal difficulty or prior familiarity.']};
+}
+
+const delayBand=ms=>ms<30*60000?'5-29_minutes':ms<120*60000?'30-119_minutes':ms<24*3600000?'2-24_hours':ms<72*3600000?'1-3_days':'3+_days';
+function learningPerformance(state,process,definition){
+ const raw=state.rawProfile&&Object.hasOwn(state.rawProfile,'learningRecords')?state.rawProfile.learningRecords:state.learningRecords;
+ const delayed=process.id==='long-term-memory';
+ const rows=loadLearningRecords({learningRecords:raw}).filter(r=>!delayed||r.delayed).sort((a,b)=>Date.parse(a.startedAt)-Date.parse(b.startedAt)||a.id.localeCompare(b.id));
+ const groups=new Map();
+ for(const r of rows){
+  const summary=summarizeLearning(r),a=delayed?r.delayed.administration:r.administration,band=delayed?delayBand(summary.delayed.intervalMs):null;
+  const k=JSON.stringify([r.variantId,r.version,r.plan.formId,a.renderer,a.responseMethod,r.administration.responseMethod,band]);
+  if(!groups.has(k))groups.set(k,{id:k,variantId:r.variantId,label:LEARNING_PROTOCOL.label,version:r.version,formId:r.plan.formId,phase:delayed?'delayed':'acquisition',administration:{renderer:a.renderer,responseMethod:a.responseMethod,...(delayed?{acquisitionResponseMethod:r.administration.responseMethod}:{} )},...(delayed?{delayBand:band}:{}),attempts:[]});
+  const startedAt=delayed?r.delayed.startedAt:r.startedAt;
+  groups.get(k).attempts.push({id:r.id,startedAt,recordedAt:delayed?r.delayed.completedAt:r.acquiredAt,summary,preTask:resolvePreTaskLink(state,delayed?r.delayed.preTaskLink:r.acquisitionPreTaskLink,startedAt)});
+ }
+ const protocols=[...groups.values()].map(g=>({...g,attemptCount:g.attempts.length,linkedCount:g.attempts.filter(a=>a.preTask.status==='explicit_pre_task_link').length}));
+ return {version:COGNITION_VERSION,process,attemptCount:rows.length,protocols,status:'descriptive_protocol_specific_performance',causalClaim:false,limitations:[...definition.limitations,'Association and learning show the same acquisition evidence, not independent observations.','English word material, form familiarity and retrieval practice influence performance.','Delayed retrieval is an exploratory observation at the recorded interval, not a pure estimate of consolidation or long-term memory capacity. Delay bands are descriptive; exact intervals may differ.']};
 }
