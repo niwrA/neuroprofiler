@@ -39,4 +39,8 @@ export function isResponseRecord(r){
  return p.targets.every(target=>r.trials.slice(PRACTICE).filter(t=>t.target===target).length===SCORED/p.targets.length);
  }catch{return false}
 }
-export function loadResponseRecords(profile){const seen=new Set();return Array.isArray(profile?.responseRecords)?profile.responseRecords.filter(r=>isResponseRecord(r)&&!seen.has(r.id)&&seen.add(r.id)):[]}
+export function loadResponseRecords(profile){
+ const raw=profile?.responseRecords;if(!Array.isArray(raw))return [];
+ const counts=new Map();for(const r of raw)if(typeof r?.id==='string')counts.set(r.id,(counts.get(r.id)||0)+1);
+ return raw.filter(r=>counts.get(r?.id)===1&&isResponseRecord(r));
+}
