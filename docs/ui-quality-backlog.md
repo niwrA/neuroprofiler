@@ -12,7 +12,7 @@ At every feature increment, inspect affected views and shared components and upd
 | --- | --- | --- | --- | --- | --- |
 | UI-001 | High | Longitudinal | Occurrence selector can contain 96 or more entries; make current/due, upcoming, missed and history easier to discover, with explicit access to every occurrence. | Navigate a 12-week programme on a small touch screen and keyboard; no inaccessible hidden slots; no silent selection or scheduling changes. | Open; source-based |
 | UI-002 | High | Measurement flow | Opening an anchor and returning to manually attach a result requires extra navigation; design a guided snapshot with explicit linkage/confirmation, no automatic save or silent reuse. | Preserve explicit record provenance, refusal paths and access to independent task modes. | Open; requires functional specification |
-| UI-003 | High | Time and place | Distinguish programme civil time/timezone from actual task local time and display zone, especially during travel/DST. | Clearly labelled zones; ambiguous/unavailable times visible; no silent conversion of intended schedule. | Open; source-based |
+| UI-003 | High | Time and place | Distinguish programme civil time/timezone from actual task local time and display zone, especially during travel/DST. | Clearly labelled zones; ambiguous/unavailable times visible; no silent conversion of intended schedule. | Partly addressed V41; browser and travel audit pending |
 | UI-004 | Medium | Shared task controls | Optional pre-task report linking, start consent, task progress and cancel/save affordances are implemented across multiple views; consolidate compatible presentation only. | Keep every task-specific administration constraint and keyboard/focus behavior; use semantic capability contracts. | Open; source-based |
 | UI-005 | Medium | Consent and information | Keep local start retention, answer retention and private/portable export distinctions readable without lengthy default explanation. | Explicit separate opt-in, readable compact layout on mobile, clear/delete discoverable, no defaults that retain extra evidence. | Open; new V40 UI requires review |
 | UI-006 | Medium | Navigation | Review Measure / Understand / Research entry points and task vs programme navigation against the V38 functional application model; reduce duplicated routes and unclear labels. | Core tasks reachable consistently; preserved deep links or migration; scope-aware navigation. | Open; requires interactive audit |
@@ -23,3 +23,9 @@ At every feature increment, inspect affected views and shared components and upd
 ## Review history
 
 - V40: initial source-based triage of longitudinal flow and existing task views. Browser/visual, actual assistive technology and human usability checks are outstanding. First full cross-view pass due by V43 or before release consolidation, whichever comes first.
+
+- V41: shared optional time-context form for recall/response, explicit programme zone and actual local/UTC labels; clear-start command now has visible confirmation feedback. UI-003 partly addressed; test mobile/keyboard and travel/DST. Added UI-010 below.
+
+| ID | Priority | Area | Finding / desired improvement | Acceptance / verification | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| UI-010 | High | Capability boundary | LongitudinalView currently duplicates part of record attachment eligibility logic. Move candidate eligibility into the scoped application query, preserving final command validation. | Candidate list and command agree for pauses, future records, duplicates and cutoff; no authorization inferred from UI. | Open; source-based |

@@ -1,3 +1,4 @@
+import {captureTemporalContext,temporalContextView} from '../domain/task-temporal-context.js';
 import {makeAnchorStart,appendAnchorStart} from '../domain/anchor-start-exposure.js';
 import {RESPONSE_VERSION,RESPONSE_PROTOCOLS,responseDefinition,createResponsePlan,classifyResponse,summarizeResponse,validResponseAdministration,isResponseRecord,loadResponseRecords} from '../domain/response-speed.js';
 import {validatePreTaskLink} from '../domain/pre-task-context.js';
@@ -7,7 +8,7 @@ const contract=(id,label,properties={},kind='command',required=Object.keys(prope
 export const RESPONSE_OPERATIONS=Object.freeze([
  contract('response.catalog','Describe response latency protocols',{},'query'),
  contract('response.history','Read saved response task summaries',{},'query'),
- contract('response.start','Start response task',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj,recordExposure:confirm},'command',['variantId','administration','confirmed']),
+ contract('response.start','Start response task',{variantId:str,administration:obj,confirmed:confirm,preTaskLink:obj,recordExposure:confirm,temporalContext:obj},'command',['variantId','administration','confirmed']),
  contract('response.reveal','Reveal current target',{sessionId:str,token:str}),
  contract('response.submit','Record renderer response',{sessionId:str,token:str,response:{type:['string','null']},latencyMs:{type:['number','null']}}),
  contract('response.next','Prepare next trial',{sessionId:str,token:str}),
@@ -25,13 +26,14 @@ export function createResponseController({random=Math.random,newId=newAssessment
   const raw=state.rawProfile&&Object.hasOwn(state.rawProfile,'responseRecords')?state.rawProfile.responseRecords:state.responseRecords??[];
   const records=loadResponseRecords({responseRecords:raw});
   if(capabilityId==='response.catalog')return responseDefinition();
-  if(capabilityId==='response.history')return {records:records.map(r=>({id:r.id,variantId:r.variantId,version:r.version,recordedAt:r.recordedAt,administration:r.administration,summary:summarizeResponse(r.trials)})).reverse()};
+  if(capabilityId==='response.history')return {records:records.map(r=>({id:r.id,variantId:r.variantId,version:r.version,recordedAt:r.recordedAt,administration:r.administration,temporalContext:temporalContextView(r),summary:summarizeResponse(r.trials)})).reverse()};
   if(capabilityId==='response.delete'){if(!records.some(r=>r.id===input.id)||!Array.isArray(raw)||raw.length!==records.length)throw Error('Record unavailable or storage contains excluded records; export raw data first');commit(state.profileId,{responseRecords:raw.filter(r=>r.id!==input.id)});return {id:input.id}}
   if(capabilityId==='response.start'){
    if(s)throw Error('Complete or discard current task');
    if(!validResponseAdministration(input.administration))throw Error('Invalid administration');
    const startedAt=clock(),link=Object.hasOwn(input,'preTaskLink')?validatePreTaskLink(state,input.preTaskLink,startedAt):null;
-   const candidate={id:newId(),profileId:state.profileId,variantId:input.variantId,administration:{...input.administration},startedAt,...(link?{preTaskLink:link}:{}),plan:createResponsePlan(input.variantId,random),index:0,phase:'waiting',trials:[]};
+   const temporalContext=Object.hasOwn(input,'temporalContext')?captureTemporalContext(input.temporalContext,startedAt):null;
+   const candidate={id:newId(),profileId:state.profileId,variantId:input.variantId,administration:{...input.administration},startedAt,...(temporalContext?{temporalContext}:{}),...(link?{preTaskLink:link}:{}),plan:createResponsePlan(input.variantId,random),index:0,phase:'waiting',trials:[]};
    if(input.recordExposure===true){
     if(!Array.isArray(raw)||raw.some(r=>r?.id===candidate.id))throw Error('Invalid storage or duplicate response identity');
     const marker=makeAnchorStart({...candidate,kind:'response',version:RESPONSE_VERSION});
@@ -54,7 +56,7 @@ export function createResponseController({random=Math.random,newId=newAssessment
    case 'response.cancel':s=null;return {cancelled:true};
    case 'response.finish':{
     if(s.phase!=='complete')throw Error('Complete the task first');
-    const record={id:s.id,variantId:s.variantId,version:RESPONSE_VERSION,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),...(s.preTaskLink?{preTaskLink:s.preTaskLink}:{}),trials:s.trials,consent:true};
+    const record={id:s.id,variantId:s.variantId,version:RESPONSE_VERSION,administration:s.administration,startedAt:s.startedAt,recordedAt:clock(),...(s.temporalContext?{temporalContext:s.temporalContext}:{}),...(s.preTaskLink?{preTaskLink:s.preTaskLink}:{}),trials:s.trials,consent:true};
     if(!Array.isArray(raw)||raw.some(r=>r?.id===record.id)||!isResponseRecord(record))throw Error('Invalid record or storage');
     commit(state.profileId,{responseRecords:[...raw,record]});s=null;return {id:record.id,summary:summarizeResponse(record.trials)}
    }
