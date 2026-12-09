@@ -10,8 +10,8 @@ At every feature increment, inspect affected views and shared components and upd
 
 | ID | Priority | Area | Finding / desired improvement | Acceptance / verification | Status |
 | --- | --- | --- | --- | --- | --- |
-| UI-001 | High | Longitudinal | Occurrence selector can contain 96 or more entries; make current/due, upcoming, missed and history easier to discover, with explicit access to every occurrence. | Navigate a 12-week programme on a small touch screen and keyboard; no inaccessible hidden slots; no silent selection or scheduling changes. | Open; source-based |
-| UI-002 | High | Measurement flow | Opening an anchor and returning to manually attach a result requires extra navigation; design a guided snapshot with explicit linkage/confirmation, no automatic save or silent reuse. | Preserve explicit record provenance, refusal paths and access to independent task modes. | Open; requires functional specification |
+| UI-001 | High | Longitudinal | Occurrence selector can contain 96 or more entries; make current/due, upcoming, missed and history easier to discover, with explicit access to every occurrence. | Navigate a 12-week programme on a small touch screen and keyboard; no inaccessible hidden slots; no silent selection or scheduling changes. | Partly addressed V43; grouped/filterable native selector, browser verification pending |
+| UI-002 | High | Measurement flow | Opening an anchor and returning to manually attach a result requires extra navigation; design a guided snapshot with explicit linkage/confirmation, no automatic save or silent reuse. | Preserve explicit record provenance, refusal paths and access to independent task modes. | Partly addressed V43; exact anchor navigation and explicit return/attachment, browser verification pending |
 | UI-003 | High | Time and place | Distinguish programme civil time/timezone from actual task local time and display zone, especially during travel/DST. | Clearly labelled zones; ambiguous/unavailable times visible; no silent conversion of intended schedule. | Partly addressed V41; browser and travel audit pending |
 | UI-004 | Medium | Shared task controls | Optional pre-task report linking, start consent, task progress and cancel/save affordances are implemented across multiple views; consolidate compatible presentation only. | Keep every task-specific administration constraint and keyboard/focus behavior; use semantic capability contracts. | Open; source-based |
 | UI-005 | Medium | Consent and information | Keep local start retention, answer retention and private/portable export distinctions readable without lengthy default explanation. | Explicit separate opt-in, readable compact layout on mobile, clear/delete discoverable, no defaults that retain extra evidence. | Open; new V40 UI requires review |
@@ -28,10 +28,22 @@ At every feature increment, inspect affected views and shared components and upd
 
 | ID | Priority | Area | Finding / desired improvement | Acceptance / verification | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| UI-010 | High | Capability boundary | LongitudinalView currently duplicates part of record attachment eligibility logic. Move candidate eligibility into the scoped application query, preserving final command validation. | Candidate list and command agree for pauses, future records, duplicates and cutoff; no authorization inferred from UI. | Addressed V42; CI and interactive review pending |
+| UI-010 | High | Capability boundary | LongitudinalView currently duplicates part of record attachment eligibility logic. Move candidate eligibility into the scoped application query, preserving final command validation. | Candidate list and command agree for pauses, future records, duplicates and cutoff; no authorization inferred from UI. | Addressed V42; CI passed, broader interactive review pending |
 
 - V42: moved attachment candidate eligibility out of Vue into a shared domain check and scoped query; added no-candidate feedback and disabled stale selections. Added a collapsible outcome series; no adjusted scores or mixed-unit chart. V43 cross-view audit remains due. Review compactness and pagination on long programmes and series. UI-008 partly addressed; manual verification outstanding.
 
 | ID | Priority | Area | Finding / desired improvement | Acceptance / verification | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | UI-011 | Medium | Long series | Large anchor histories and required-slot lists need navigable grouping, pagination and eventually accessible, protocol-specific plots. | Never connect or impute missing outcomes; maintain keyboard and text alternatives, preserve exact outcome denominators and separate latency/accuracy. | Open; V42 review candidate |
+
+## V43 cross-view review (source and automated test inventory)
+
+Review scope: dashboard and preference editor, global navigation/profile lifecycle, questionnaire/interactive task flows, longitudinal setup and evidence lists. V42 CI passed including Chromium smoke; its suite covers desktop/mobile dashboard editing, mobile menu/settings, reduced-motion behavior, narrow portable export, longitudinal preview and persistence, task flows. V43 adds guided navigation and narrow viewport checks. This is not a manual visual or accessibility audit: actual dark/light contrast, 200% zoom, screen reader and device testing remain outstanding.
+
+- UI-001 and UI-002 partly addressed: native occurrence grouping/filter and scoped guided launch/return. All occurrences remain accessible; no implicit linkage.
+- UI-006: guided navigation state cleared on leaving flow or profile switch; broader navigation redesign still open.
+- UI-004/UI-005: task screens still repeat pre-task evidence choices and start consent; combine compatible presentation without changing protocol or forcing opt-in. No large refactor in V43.
+- UI-007/UI-009: no speculative CSS or component deletion. Need visual comparison and reference audit before changing shared styling.
+- UI-011: grouped outcome lists remain potentially long; add pagination/accessible charts later.
+- UI-012 (high, measurement integrity): existing global navigation can leave active task views and their unmount handlers discard unsaved work. Review explicit confirmation/exit behavior across all task types and keyboard/mobile/profile actions. Test that a blocked/cancelled navigation retains the active task, and confirmed exit leaves no fabricated result. Open; source-based.
+- Next full review no later than V46 or before release consolidation; V43 visual/assistive checks must be completed rather than treated as passed.

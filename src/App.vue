@@ -60,6 +60,7 @@ const contextSetupCompleted=computed(()=>Boolean(workspaceSnapshot.value?.contex
 const scores=computed(()=>workspaceSnapshot.value?.scores??{})
 const dashboardPreferences=computed(()=>workspaceSnapshot.value?.dashboardPreferences??defaultDashboardPreferences())
 const interactionPreferences=computed(()=>workspaceSnapshot.value?.interactionPreferences??defaultInteractionPreferences())
+const guidedAnchor=ref(null),guidedReturn=ref(null)
 const assessmentSession=ref(null)
 const assessmentError=ref('')
 const interactionSettingsOpen=ref(false)
@@ -320,6 +321,7 @@ function startJourney() {
 }
 
 function resetWorkspacePresentation(){
+ if(guidedAnchor.value||guidedReturn.value){guidedAnchor.value=null;guidedReturn.value=null;screen.value='home'}
  interactionSettingsOpen.value=false
  interactionError.value=''
  detailStat.value=null
@@ -393,6 +395,7 @@ const initialFunctionalRelation=ref(''),initialFunctionalContext=ref('all')
 const overviewSelection=ref({contextId:'all',topicId:'focus'})
 function openFunctionalRelation(id,contextId='all'){go('functional-model');initialFunctionalRelation.value=id;initialFunctionalContext.value=contextId}
 function go(id) {
+  guidedAnchor.value=null;guidedReturn.value=null
   planScope.value=null
   initialFunctionalRelation.value='';initialFunctionalContext.value='all'
   if(['assessment','context-assessment'].includes(screen.value)&&id!==screen.value)discardAssessment()
@@ -402,6 +405,22 @@ function go(id) {
   window.scrollTo({ top: 0, behavior: interactionPreferences.value.motion==='reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth' })
 }
 
+function openGuidedAnchor(request){
+ // This is transient presentation state; the capability owns current eligibility.
+ try{
+  const review=executeCapability('longitudinal.snapshot-guidance',{id:request.id,occurrenceId:request.occurrenceId})
+  const anchor=review.anchors.find(a=>a.kind===request.kind&&a.id===request.variantId&&a.canStart)
+  if(!anchor)throw Error('This anchor is no longer available for a guided start.')
+  go(anchor.kind==='recall'?'interactive':'response-speed')
+  guidedAnchor.value={id:request.id,occurrenceId:request.occurrenceId,kind:anchor.kind,variantId:anchor.id,profileId:activeProfileId.value}
+ }catch(e){savedNotice.value=e.message}
+}
+function returnFromGuided(recordId=null){
+ const guide=guidedAnchor.value
+ if(!guide||guide.profileId!==activeProfileId.value)return
+ go('longitudinal')
+ guidedReturn.value={...guide,recordId:typeof recordId==='string'?recordId:null}
+}
 function beginAssessment(){startAssessmentSession('self')}
 
 function resetLocal(){
@@ -476,8 +495,8 @@ onMounted(()=>{
 
       <FunctionalInquiryView v-else-if="screen==='inquiry'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="go('functional-overview')" @explore="go('exploration')" />
       <PersonalExplorationView v-else-if="screen==='exploration'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="openFunctionalRelation" />
-      <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" @response="go('response-speed')" />
-      <ResponseSpeedView v-else-if="screen==='response-speed'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" />
+      <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided="guidedAnchor" @guided-return="returnFromGuided" @cognition="go('cognition')" @response="go('response-speed')" />
+      <ResponseSpeedView v-else-if="screen==='response-speed'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided="guidedAnchor" @guided-return="returnFromGuided" @cognition="go('cognition')" />
       <PatternTaskView v-else-if="screen==='pattern-task'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" />
       <LearningTaskView v-else-if="screen==='learning-task'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @cognition="go('cognition')" />
       <ProfileMapView v-else-if="screen==='map'" :key="activeProfileId" :projection="legacyProjection" v-model:visual-context="visualContext" @navigate="go" @assess="beginAssessment" @export="exportProfile" @detail="openStat" />
@@ -497,7 +516,7 @@ onMounted(()=>{
         <div class="workspace-privacy"><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></div>
       </section>
 
-      <LongitudinalView v-else-if="screen==='longitudinal'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @navigate="go" />
+      <LongitudinalView v-else-if="screen==='longitudinal'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided-return="guidedReturn" @return-consumed="guidedReturn=null" @launch-anchor="openGuidedAnchor" @navigate="go" />
       <section v-else-if="screen === 'research'" class="workspace-view">
         <div class="page-intro"><p class="eyebrow">Research · optional personal inquiry</p><h1>Follow the questions<br><em>that matter to you.</em></h1><p>Choose what you want to understand. Collecting additional information is optional and is never a condition for using your profile.</p></div>
         <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id;planScope=null">{{ page.label }}</button><button @click="go('longitudinal')">Measurement programmes</button><button @click="go('method')">Methods and privacy</button></nav>

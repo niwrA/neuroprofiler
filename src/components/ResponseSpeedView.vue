@@ -1,9 +1,9 @@
 <script setup>
 import TaskTemporalContext from './TaskTemporalContext.vue'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
-const props=defineProps({execute:{type:Function,required:true},revision:Number})
-const emit=defineEmits(['cognition'])
-const catalog=props.execute('response.catalog'),variantId=ref(catalog.protocols[0].id),inputMethod=ref('keyboard'),deviceContext=ref('not_reported')
+const props=defineProps({execute:{type:Function,required:true},revision:Number,guided:{type:Object,default:null}})
+const emit=defineEmits(['cognition','guided-return'])
+const catalog=props.execute('response.catalog'),variantId=ref(props.guided?.variantId??catalog.protocols[0].id),inputMethod=ref('keyboard'),deviceContext=ref('not_reported')
 const protocol=computed(()=>catalog.protocols.find(p=>p.id===variantId.value))
 const temporalDraft=ref({zone:null,minutesSinceWaking:null})
 const retainStart=ref(false)
@@ -29,6 +29,12 @@ function schedule(){
  },current.delayMs)
 }
 function start(){
+ if(props.guided){
+  try{
+   const review=props.execute('longitudinal.snapshot-guidance',{id:props.guided.id,occurrenceId:props.guided.occurrenceId})
+   if(!review.anchors.some(a=>a.kind===props.guided.kind&&a.id===variantId.value&&a.canStart))throw Error('This occurrence is no longer eligible for a guided attempt. Return to the programme or open the independent task.')
+  }catch(e){error.value=e.message;return}
+ }
  if(document.hidden||!document.hasFocus())return
  notice.value=''
  const preTaskLink=linkEnabled.value&&(momentId.value||physiologyId.value)?{version:links.value.version,momentId:momentId.value||null,physiologyId:physiologyId.value||null}:null
@@ -67,7 +73,7 @@ function pointer(e,target){
 }
 function finish(){
  const result=call('response.finish',{sessionId:session.value.id,consent:true})
- if(result){session.value=null;notice.value='Response task saved locally.';linkEnabled.value=false;refreshLinks()}
+ if(result){session.value=null;notice.value='Response task saved locally.';linkEnabled.value=false;refreshLinks();if(props.guided)emit('guided-return',result.id)}
 }
 function remove(id){if(window.confirm('Delete this saved response task?'))call('response.delete',{id,confirmed:true})}
 const ms=v=>v===null?'Not available':Math.round(v)+' ms'
@@ -77,8 +83,9 @@ onBeforeUnmount(()=>{alive=false;clearTimers();window.removeEventListener('keydo
 <template>
  <section class="workspace-view response-speed" aria-label="Response speed tasks">
   <header class="page-intro"><p class="eyebrow">Exploratory interactive measurement</p><h1>Response speed and accuracy</h1><p>Measure browser-reported response latency and accuracy under a defined protocol. Not a diagnostic test or estimate of pure processing speed.</p></header>
+  <div v-if="guided" class="dashboard-widget"><p>Scheduled anchor · {{guided.occurrenceId.replace('T',' ')}}. Saving the result does not attach it automatically.</p><button v-if="!session" class="secondary" @click="emit('guided-return',null)">Return to selected occurrence</button><p v-else>Discard the current attempt before returning without a result.</p></div>
   <section v-if="!session" class="dashboard-widget">
-   <h2>Choose a task</h2><div class="response-choices"><label v-for="p in catalog.protocols" :key="p.id"><input type="radio" name="response-variant" v-model="variantId" :value="p.id" /> <b>{{ p.label }}</b><span>{{ p.instruction }}</span></label></div>
+   <h2>Choose a task</h2><div class="response-choices"><label v-for="p in catalog.protocols.filter(p=>!guided||p.id===guided.variantId)" :key="p.id"><input :disabled="!!guided" type="radio" name="response-variant" v-model="variantId" :value="p.id" /> <b>{{ p.label }}</b><span>{{ p.instruction }}</span></label></div>
    <div class="physiology-fields"><div><label for="response-input">Response method</label><select id="response-input" v-model="inputMethod"><option v-for="method in catalog.inputMethods" :key="method" :value="method">{{ method }}</option></select></div><div><label for="response-device">Device relative to previous attempts</label><select id="response-device" v-model="deviceContext"><option value="not_reported">Not reported / first attempt</option><option value="same_device">Same device (self-report)</option><option value="other_device">Other device (self-report)</option></select></div></div>
    <p>{{ catalog.practiceTrials }} practice and {{ catalog.scoredTrials }} scored trials. Wait for the target; respond as promptly and accurately as comfortable. After each trial, choose Continue. No flashing targets or sustained pressure; stop whenever you want.</p><p v-if="inputMethod==='keyboard'">Use {{ protocol.targets.length===1?'Space':'the Left and Right arrow keys' }} for responses.</p><p v-else>Use the visible response controls with the selected input method.</p>
    <details class="research-alternative"><summary>Optional pre-task physiological context</summary><p>Select existing reports from the preceding {{ links.windowMinutes }} minutes. Nothing is selected automatically.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label><template v-if="linkEnabled"><button class="secondary" @click="refreshLinks">Refresh available observations</button><label for="response-moment">Earlier momentary check-in</label><select id="response-moment" v-model="momentId"><option value="">Do not link</option><option v-for="r in links.moments" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><label for="response-physiology">Earlier physiological observation</label><select id="response-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in links.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><p v-if="conflict">Choose reports from the same setting or link only one.</p></template></details>

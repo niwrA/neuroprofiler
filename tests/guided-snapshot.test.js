@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createProgramme,snapshotGuidance,transitionProgramme,skipOccurrence,attachAnchor} from '../src/domain/longitudinal-programme.js';
+import {RECALL_VERSION} from '../src/domain/sequence-recall.js';
+import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
+import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
+const anchor='digit-recall.visual.reverse.self-paced.v1',response='simple-visual.v1',created='2027-01-03T10:00:00.000Z';
+const t=(h,m=0)=>'2027-01-04T'+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':00.000Z';
+const request={startDate:'2027-01-04',weeks:4,zone:'Europe/Amsterdam',weekdays:[1],localTimes:['08:00','13:00'],windowMinutes:30,protocolIds:[anchor,response]};
+const make=()=>createProgramme({id:'programme-1',createdAt:created,request});
+const guide=(p,now,refs=[],available=true)=>snapshotGuidance(p,p.occurrences[0].id,refs,now,available);
+test('guidance respects open, close, next cutoff and exact anchor identity',()=>{
+ const p=make();
+ assert.ok(guide(p,t(6,29)).anchors.every(a=>!a.canStart));
+ assert.deepEqual(guide(p,t(6,30)).anchors.map(a=>[a.id,a.canStart]),[[anchor,true],[response,true]]);
+ assert.ok(guide(p,t(7,30)).anchors.every(a=>a.canStart&&!a.potentiallyLate));
+ assert.ok(guide(p,t(7,31)).anchors.every(a=>a.canStart&&a.potentiallyLate));
+ assert.ok(guide(p,t(11,30)).anchors.every(a=>!a.canStart));
+ assert.ok(guide(p,t(7),[],false).anchors.every(a=>!a.canStart));
+});
+test('paused, stopped, skipped, rollback and already linked or missing source cannot launch',()=>{
+ const p=make(),occurrenceId=p.occurrences[0].id;
+ const paused=transitionProgramme(p,{type:'pause',now:t(6,45),confirmed:true});
+ const stopped=transitionProgramme(p,{type:'stop',now:t(6,45),confirmed:true});
+ const skipped=skipOccurrence(p,{occurrenceId,now:t(6,45),confirmed:true});
+ for(const q of [paused,stopped,skipped])assert.ok(guide(q,t(7)).anchors.every(a=>!a.canStart));
+ const resumed=transitionProgramme(paused,{type:'resume',now:t(7),confirmed:true});
+ assert.ok(guide(resumed,t(6,59)).anchors.every(a=>!a.canStart));
+ const record={kind:'recall',recordId:'saved',variantId:anchor,version:RECALL_VERSION,startedAt:t(6,40),recordedAt:t(6,43)};
+ const linked=attachAnchor(p,{occurrenceId,kind:'recall',recordId:'saved',now:t(7),confirmed:true},[record]);
+ assert.equal(guide(linked,t(7),[record]).anchors[0].state,'linked');
+ assert.equal(guide(linked,t(7)).anchors[0].state,'source_unavailable');
+ assert.equal(guide(linked,t(7)).anchors[0].canStart,false);
+ assert.equal(guide(linked,t(7)).anchors[1].canStart,true);
+});
+test('scoped guidance is read-only and profile-isolated; ordinary task remains independently callable',()=>{
+ const bytes=new Map();let n=0,now=created;
+ const repository=createLocalProfileRepository({getItem:k=>bytes.get(k)??null,setItem:(k,v)=>bytes.set(k,v),removeItem:k=>bytes.delete(k)});
+ const w=createLocalWorkspace({repository,initialName:'A',newProfileId:()=> 'p'+(++n),clock:()=>now});
+ const p=w.execute('longitudinal.create',{request,confirmed:true});now=t(7);
+ const input={id:p.id,occurrenceId:p.occurrences[0].id},revision=w.revision();
+ assert.equal(w.execute('longitudinal.snapshot-guidance',input).anchors[0].canStart,true);
+ assert.equal(w.revision(),revision);
+ w.execute('profiles.create',{name:'B'});
+ assert.throws(()=>w.execute('longitudinal.snapshot-guidance',input));
+ const s=w.execute('recall.start',{variantId:anchor,administration:{renderer:'synthetic',responseMethod:'keyboard'},confirmed:true});
+ w.execute('recall.cancel',{sessionId:s.id,confirmed:true});
+});

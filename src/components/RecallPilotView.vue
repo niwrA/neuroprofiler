@@ -2,8 +2,8 @@
 import TaskTemporalContext from './TaskTemporalContext.vue'
 import {computed,ref,watch,nextTick,onMounted,onBeforeUnmount} from 'vue'
 import {localEnglishVoices,speakDigit} from '../adapters/spoken-digits.js'
-const props=defineProps({execute:{type:Function,required:true},revision:Number})
-const emit=defineEmits(['cognition','response'])
+const props=defineProps({execute:{type:Function,required:true},revision:Number,guided:{type:Object,default:null}})
+const emit=defineEmits(['cognition','response','guided-return'])
 const catalog=props.execute('recall.catalog')
 const linkOptions=ref(props.execute('cognition.pre-task-options')),linkEnabled=ref(false),momentId=ref(''),physiologyId=ref('')
 function refreshLinks(){linkOptions.value=props.execute('cognition.pre-task-options');momentId.value='';physiologyId.value=''}
@@ -14,8 +14,8 @@ const reportLabel=r=>new Date(r.recordedAt).toLocaleString()+' · '+r.contextId+
 const temporalDraft=ref({zone:null,minutesSinceWaking:null})
 const retainStart=ref(false)
 const history=computed(()=>{props.revision;return props.execute('recall.history').records})
-const variantId=ref(catalog.variants[0].id),variant=computed(()=>catalog.variants.find(v=>v.id===variantId.value))
-const instrumentId=ref(catalog.instruments[0].id)
+const variantId=ref(props.guided?.variantId??catalog.variants[0].id),variant=computed(()=>catalog.variants.find(v=>v.id===variantId.value))
+const instrumentId=ref(catalog.variants.find(v=>v.id===variantId.value).instrumentId)
 const variants=computed(()=>catalog.variants.filter(v=>v.instrumentId===instrumentId.value))
 function chooseInstrument(id){instrumentId.value=id;variantId.value=catalog.variants.find(v=>v.instrumentId===id).id}
 const historyFilter=ref('all')
@@ -39,6 +39,12 @@ function refreshVoices(){voices.value=localEnglishVoices(speech);if(!voices.valu
 onMounted(()=>{refreshVoices();speech?.addEventListener?.('voiceschanged',refreshVoices)})
 function call(id,input){error.value='';try{return props.execute(id,input)}catch(e){error.value=e.message;return null}}
 function start(){
+ if(props.guided){
+  try{
+   const review=props.execute('longitudinal.snapshot-guidance',{id:props.guided.id,occurrenceId:props.guided.occurrenceId})
+   if(!review.anchors.some(a=>a.kind===props.guided.kind&&a.id===variantId.value&&a.canStart))throw Error('This occurrence is no longer eligible for a guided attempt. Return to the programme or open the independent task.')
+  }catch(e){error.value=e.message;return}
+ }
  const voice=voices.value.find(v=>v.voiceURI===voiceId.value)
  const administration={renderer:'vue-digit-recall-v1',responseMethod:responseMethod.value,...(variant.value.modality==='auditory'?{voice:voice?.voiceURI||'',language:voice?.lang||''}:{})}
  const preTaskLink=linkEnabled.value&&(momentId.value||physiologyId.value)?{version:linkOptions.value.version,momentId:momentId.value||null,physiologyId:physiologyId.value||null}:null
@@ -91,7 +97,7 @@ function cancel(){
 }
 function finish(){
  const result=call('recall.finish',{sessionId:session.value.id,effort:effort.value,consent:true})
- if(result){notice.value='Recall pilot saved locally.';sessionVoice=null;session.value=null;linkEnabled.value=false;refreshLinks()}
+ if(result){notice.value='Recall pilot saved locally.';sessionVoice=null;session.value=null;linkEnabled.value=false;refreshLinks();if(props.guided)emit('guided-return',result.id)}
 }
 function remove(id){if(window.confirm('Delete this saved recall attempt?'))call('recall.delete',{id,confirmed:true})}
 const label=id=>catalog.variants.find(v=>v.id===id)?.label||id
@@ -100,12 +106,13 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
 <template>
  <section class="workspace-view recall-pilot" aria-label="Interactive recall pilot">
   <header class="page-intro"><p class="eyebrow">Exploratory interactive measurement</p><h1>Sequence recall</h1><p>{{ catalog.constructQuestion }} This is a voluntary pilot, not a diagnostic test or a measure of general memory capacity.</p></header>
+  <div v-if="guided" class="dashboard-widget"><p>Scheduled anchor · {{guided.occurrenceId.replace('T',' ')}}. Saving the result does not attach it automatically.</p><button v-if="!session" class="secondary" @click="emit('guided-return',null)">Return to selected occurrence</button><p v-else>Discard the current attempt before returning without a result.</p></div>
   <div v-if="!session" class="dashboard-widget">
    <h2>Choose a task</h2>
-   <div class="dashboard-top-actions recall-task-options" role="group" aria-label="Recall task"><button v-for="i in catalog.instruments" :key="i.id" class="secondary" :aria-pressed="instrumentId===i.id" @click="chooseInstrument(i.id)">{{ i.label }}</button></div>
+   <div v-if="!guided" class="dashboard-top-actions recall-task-options" role="group" aria-label="Recall task"><button v-for="i in catalog.instruments" :key="i.id" class="secondary" :aria-pressed="instrumentId===i.id" @click="chooseInstrument(i.id)">{{ i.label }}</button></div>
    <p v-if="instrumentId==='backward-serial-digit-recall'">Example: if the presented digits are 2, 7, 4, enter 4, 7, 2. This changes the required operation, not just the layout.</p>
    <h2>Choose an administration variant</h2>
-   <label v-for="v in variants" :key="v.id" class="recall-choice"><input v-model="variantId" type="radio" name="recall-variant" :value="v.id" /> <b>{{ v.label }}</b> <span>{{ v.instruction }}</span></label>
+   <label v-for="v in variants.filter(v=>!guided||v.id===guided.variantId)" :key="v.id" class="recall-choice"><input v-model="variantId" :disabled="!!guided" type="radio" name="recall-variant" :value="v.id" /> <b>{{ v.label }}</b> <span>{{ v.instruction }}</span></label>
    <p>One practice trial and six recorded trials of three to five digits. There is no time limit. Do not write down digits or replay them; stop whenever you want.</p>
    <p v-if="variant.modality==='visual'">If you rely on spoken output to perceive digits, choose the spoken protocol instead. Changing the stimulus modality changes the protocol.</p>
    <div v-else><label>Local English speech voice<select v-model="voiceId"><option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }} ({{ v.lang }})</option></select></label><p v-if="!voices.length" role="status">No local English speech voice is available in this browser. You can try another device or choose visual digits if accessible to you.</p><p v-else>Use a comfortable listening volume. Audio comes from the browser's local voice; the application does not record your voice.</p></div>

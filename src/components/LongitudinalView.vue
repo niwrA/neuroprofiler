@@ -1,8 +1,8 @@
 <script setup>
 import LongitudinalOutcomeSeries from './LongitudinalOutcomeSeries.vue'
-import {computed,ref,onMounted,onBeforeUnmount} from 'vue'
-const props=defineProps({execute:{type:Function,required:true},revision:Number})
-const emit=defineEmits(['navigate'])
+import {computed,ref,onMounted,onBeforeUnmount,watch} from 'vue'
+const props=defineProps({execute:{type:Function,required:true},revision:Number,guidedReturn:{type:Object,default:null}})
+const emit=defineEmits(['navigate','launch-anchor','return-consumed'])
 const catalog=props.execute('longitudinal.catalog')
 const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const date=ref(tomorrow()),weeks=ref(8),zone=ref(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),days=ref([1,3,5,7]),times=ref('08:00, 13:00, 20:00'),windowMinutes=ref(30),protocolIds=ref([catalog.anchors[0].id,catalog.anchors[2].id]),confirmed=ref(false)
@@ -21,6 +21,11 @@ const candidateReview=computed(()=>{
  return p&&o?props.execute('longitudinal.attachment-candidates',{id:p.id,occurrenceId:o.id}):{status:'available',records:[],reason:null}
 })
 const candidates=computed(()=>candidateReview.value.records)
+const guidance=computed(()=>{props.revision;tick.value;return programme.value&&occurrence.value?props.execute('longitudinal.snapshot-guidance',{id:programme.value.id,occurrenceId:occurrence.value.id}):null})
+const occurrenceFilter=ref('all')
+const occurrenceGroups=computed(()=>{const groups=new Map();for(const o of programme.value?.occurrences??[]){const matches=occurrenceFilter.value==='all'||o.id===slotId.value||(occurrenceFilter.value==='actionable'&&['due','partial','missed'].includes(o.status))||(occurrenceFilter.value==='future'&&o.status==='planned')||(occurrenceFilter.value==='history'&&!['planned','due'].includes(o.status));if(!matches)continue;const date=o.plannedLocalTime.slice(0,10);if(!groups.has(date))groups.set(date,[]);groups.get(date).push(o)}return [...groups.entries()]})
+function launch(a){if(a.canStart&&programme.value&&occurrence.value)emit('launch-anchor',{id:programme.value.id,occurrenceId:occurrence.value.id,kind:a.kind,variantId:a.id})}
+watch(()=>props.guidedReturn,r=>{if(!r)return;const p=history.value.programmes.find(x=>x.id===r.id);if(p&&p.occurrences.some(o=>o.id===r.occurrenceId)){selected.value=r.id;slotId.value=r.occurrenceId;recordKey.value='';if(r.recordId){const candidate=candidates.value.find(x=>x.recordId===r.recordId&&x.kind===r.kind&&x.variantId===r.variantId);if(candidate){recordKey.value=candidate.kind+':'+candidate.recordId;notice.value='Result saved. Confirm attachment to the selected occurrence.'}else notice.value='Result saved independently, but it is no longer eligible to attach to this occurrence.'}}else if(r.recordId)notice.value='Result saved independently; the selected occurrence is unavailable.';emit('return-consumed')},{immediate:true})
 function run(id,input){try{error.value='';notice.value='';return props.execute(id,input)}catch(e){error.value=e.message;return null}}
 function preview(){const p=run('longitudinal.preview',{request:request.value});if(p){draftPreview.value=p;previewKey.value=key.value;confirmed.value=false}}
 function create(){if(!validPreview.value||!confirmed.value)return;const p=run('longitudinal.create',{request:request.value,confirmed:true});if(p){selected.value=p.id;slotId.value='';recordKey.value='';draftPreview.value=null;confirmed.value=false;notice.value='Programme saved locally.'}}
@@ -68,15 +73,16 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
     <button v-if="programme.status!=='stopped'" class="secondary" @click="transition('stop')">Stop</button>
     <button class="text-button" @click="remove">Delete programme</button>
     <h3>Choose an occurrence</h3><p>Planned times are in {{programme.request.zone}}. Saved results show their reported actual local timezone, or UTC if not reported.</p>
-    <label>Planned occurrence <select v-model="slotId" @change="recordKey=''"><option value="">Select a date and time</option><option v-for="o in programme.occurrences" :key="o.id" :value="o.id">{{o.plannedLocalTime.replace('T',' ')}} · {{names[o.status]}}</option></select></label>
+    <label>Show occurrences <select v-model="occurrenceFilter"><option value="all">All occurrences</option><option value="actionable">Due, partial or missed</option><option value="future">Upcoming</option><option value="history">History and unavailable</option></select></label>
+    <label>Planned occurrence <select v-model="slotId" @change="recordKey=''"><option value="">Select a date and time</option><optgroup v-for="[date,rows] in occurrenceGroups" :key="date" :label="date"><option v-for="o in rows" :key="o.id" :value="o.id">{{o.plannedLocalTime.replace('T',' ')}} · {{names[o.status]}}</option></optgroup></select></label>
+    <p v-if="!occurrenceGroups.length">No occurrences in this filter. Choose All occurrences to see the complete schedule.</p>
     <template v-if="occurrence">
      <p>{{names[occurrence.status]}} · {{occurrence.resolvedAnchors}} / {{occurrence.requiredAnchors}} anchors available</p>
      <p v-if="!occurrence.plannedUtc">This civil time is {{occurrence.resolution}} in the selected timezone; no automatic replacement is scheduled.</p>
      <ul v-if="occurrence.links.length"><li v-for="l in occurrence.links" :key="l.record.recordId">{{label(l.record)}} · {{l.timing}}</li></ul>
      <template v-if="programme.status==='active'&&occurrence.plannedUtc&&!occurrence.skippedAt">
-      <p>Complete an anchor task, return here, and explicitly attach its saved result to this occurrence. The programme never assigns records automatically.</p>
-      <button v-if="programme.anchors.some(a=>a.kind==='recall')" class="secondary" @click="emit('navigate','interactive')">Open recall tasks</button>
-      <button v-if="programme.anchors.some(a=>a.kind==='response')" class="secondary" @click="emit('navigate','response-speed')">Open response tasks</button>
+      <h4>Required anchor tasks</h4><p>Choose an eligible exact task. Its saved result returns here for separate attachment confirmation. You can also attach an existing eligible saved result.</p>
+      <div v-for="a in guidance?.anchors??[]" :key="a.id" class="anchor-guide"><strong>{{a.label}}</strong><span v-if="a.state==='linked'">Linked</span><span v-else-if="a.state==='source_unavailable'">Linked source unavailable</span><template v-else><button v-if="a.canStart" class="secondary" @click="launch(a)">Start {{a.label}}</button><span v-if="a.potentiallyLate">Potentially late</span><span v-if="!a.canStart">{{a.reason}}</span></template></div>
       <label>Saved result <select v-model="recordKey"><option value="">Select a result</option><option v-for="r in candidates" :key="r.kind+':'+r.recordId" :value="r.kind+':'+r.recordId">{{label(r)}} · {{timeLabel(r)}}</option></select></label>
       <p v-if="candidateReview.reason" role="status">{{candidateReview.reason}}</p><p v-else-if="!candidates.length">No eligible unlinked saved results for this occurrence.</p>
       <button class="primary" :disabled="!candidates.some(r=>r.kind+':'+r.recordId===recordKey)" @click="attach">Attach selected result</button>
@@ -95,5 +101,5 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
 .schedule-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.75rem}
 .longitudinal label{display:block;min-width:0;margin:.4rem 0}.longitudinal input:not([type=checkbox]),.longitudinal select{display:block;width:100%;max-width:100%;min-width:0}.longitudinal fieldset{margin:.75rem 0;border:1px solid currentColor;border-radius:.65rem;min-width:0;padding:.6rem}.schedule-days{display:flex;flex-wrap:wrap;gap:.6rem}
 .schedule-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5rem;margin:.75rem 0}.schedule-counts div{border:1px solid currentColor;border-radius:.5rem;padding:.45rem;display:grid;gap:.25rem}.schedule-counts strong{font-size:1.35rem}.schedule-counts span{font-size:.8rem}
-.longitudinal button{margin:.25rem .25rem .25rem 0}
+.anchor-guide{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.4rem 0;border-bottom:1px solid currentColor}.anchor-guide span{font-size:.85rem}.longitudinal button{margin:.25rem .25rem .25rem 0}
 </style>
