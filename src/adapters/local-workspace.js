@@ -2,6 +2,7 @@
  * The repository is injected. Only successful writes publish a new committed snapshot.
  * This is a local profile boundary, not authentication or an atomic multi-tab lock.
  */
+import {inspectProgrammeCollection} from '../domain/longitudinal-programme.js';
 import {createWorkspaceCapabilities} from '../application/workspace-capabilities.js';
 import {initializeProfiles,hydrateProfileView,availableContextsFor,normalizeCollection} from '../application/profile-lifecycle.js';
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -36,6 +37,11 @@ export function createLocalWorkspace({repository,initialName,newProfileId,clock=
   for(const key of collections){
    if(!Object.hasOwn(patch,key)||raw[key]===undefined)continue;
    if(key==='anchorExposureStarts'&&Array.isArray(patch[key])&&patch[key].length===0)continue; // confirmed clearing permits malformed evidence removal
+   if(key==='longitudinalProgrammes'&&Array.isArray(raw[key])&&raw[key].length!==view[key].length){
+    const before=inspectProgrammeCollection(raw[key]),after=inspectProgrammeCollection(patch[key]);
+    if(before.excludedCount===0&&after.excludedCount===0&&
+     JSON.stringify(before.protectedProgrammes)===JSON.stringify(after.protectedProgrammes))continue;
+   }
    if((appendablePilotCollections.has(key)||(appendOnlyMoments&&key==='dynamicMoments'))&&Array.isArray(raw[key])&&Array.isArray(patch[key])&&
     patch[key].length===raw[key].length+1&&JSON.stringify(patch[key].slice(0,-1))===JSON.stringify(raw[key]))continue;
    if(deleteObservationId!==null&&['physiologyRecords','endocrineRecords'].includes(key)&&

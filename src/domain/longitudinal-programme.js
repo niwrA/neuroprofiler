@@ -42,13 +42,37 @@ export function normalizeSchedule(r){
  return {...r,weekdays:[...r.weekdays].sort((a,b)=>a-b),localTimes:times,protocolIds:[...r.protocolIds]};
 }
 export const nominalCount=request=>request.weeks*request.weekdays.length*request.localTimes.length;
-export function calendar(request){
- const r=normalizeSchedule(request),occurrences=[];
+function civilSlots(request){
+ const r=normalizeSchedule(request),slots=[];
  for(let i=0;i<r.weeks*7;i++){const date=addDays(r.startDate,i),weekday=new Date(date+'T00:00:00Z').getUTCDay()||7;if(!r.weekdays.includes(weekday))continue;
- for(const time of r.localTimes){const x=resolveCivil({date,time,zone:r.zone});occurrences.push({id:date+'T'+time,plannedLocalTime:date+'T'+time,zone:r.zone,resolution:x.status,plannedUtc:x.status==='unique'?x.candidates[0]:null,links:[],skippedAt:null,skipTransitionCount:null})}}
+ for(const time of r.localTimes)slots.push({date,time,id:date+'T'+time,zone:r.zone})}
+ return slots;
+}
+function validateUtcWindows(occurrences,windowMinutes){
  const uniqueSlots=occurrences.filter(o=>o.plannedUtc);
- for(let i=1;i<uniqueSlots.length;i++)if(Date.parse(uniqueSlots[i].plannedUtc)-Date.parse(uniqueSlots[i-1].plannedUtc)<=2*r.windowMinutes*MINUTE)throw Error('Scheduled UTC windows overlap at a timezone transition');
- return occurrences;
+ for(let i=1;i<uniqueSlots.length;i++)if(Date.parse(uniqueSlots[i].plannedUtc)-Date.parse(uniqueSlots[i-1].plannedUtc)<=2*windowMinutes*MINUTE)throw Error('Scheduled UTC windows overlap at a timezone transition');
+}
+export function calendar(request){
+ const occurrences=civilSlots(request).map(({date,time,id,zone})=>{
+  const x=resolveCivil({date,time,zone});
+  return {id,plannedLocalTime:id,zone,resolution:x.status,plannedUtc:x.status==='unique'?x.candidates[0]:null,links:[],skippedAt:null,skipTransitionCount:null};
+ });
+ validateUtcWindows(occurrences,request.windowMinutes);return occurrences;
+}
+// Legacy rows have no timezone-data version. Frozen times are only plausible
+// read-only evidence, not proof the old rule was correct.
+function frozenCalendar(request,occurrences){
+ const slots=civilSlots(request);
+ if(occurrences.length!==slots.length)throw Error('Invalid stored schedule');
+ for(let i=0;i<slots.length;i++){
+  const o=occurrences[i],s=slots[i];
+  if(o?.id!==s.id||o.plannedLocalTime!==s.id||o.zone!==s.zone)throw Error('Invalid stored civil slot');
+  if(o.resolution==='unique'){
+   const offset=(Date.parse(s.id+':00Z')-Date.parse(o.plannedUtc))/MINUTE;
+   if(!iso(o.plannedUtc)||!Number.isInteger(offset)||Math.abs(offset)>14*60)throw Error('Invalid stored UTC instant');
+  }else if(!['ambiguous','nonexistent'].includes(o.resolution)||o.plannedUtc!==null)throw Error('Invalid stored unavailable slot');
+ }
+ validateUtcWindows(occurrences,request.windowMinutes);
 }
 export function createProgramme({id,createdAt,request}){
  if(typeof id!=='string'||!id||!iso(createdAt))throw Error('Invalid programme identity');
@@ -145,18 +169,24 @@ export function skipOccurrence(p,{occurrenceId,now,confirmed}){
  if(confirmed!==true||p.status!=='active'||t<latestTime(p)||!o?.plannedUtc||o.skippedAt||o.links.length||statusAt(p,Date.parse(o.plannedUtc))!=='active'||t>bounds(p,o)[1])throw Error('Occurrence cannot be skipped');
  return {...p,occurrences:p.occurrences.map(x=>x.id===o.id?{...x,skippedAt:now,skipTransitionCount:p.transitions.length}:x)};
 }
-export function isProgramme(p){
+function validateProgramme(p,{frozen=false}={}){
  try{
  if(!p||p.version!==PROGRAMME_VERSION||typeof p.id!=='string'||!p.id||!iso(p.createdAt)||!Array.isArray(p.transitions)||!Array.isArray(p.occurrences))return false;
- const generated=createProgramme({id:p.id,createdAt:p.createdAt,request:p.request});
- if(JSON.stringify(generated.anchors)!==JSON.stringify(p.anchors)||generated.occurrences.length!==p.occurrences.length)return false;
+ const anchors=normalizeSchedule(p.request).protocolIds.map(id=>({...ANCHORS.find(a=>a.id===id)}));
+ if(JSON.stringify(anchors)!==JSON.stringify(p.anchors))return false;
+ const generated=frozen?null:createProgramme({id:p.id,createdAt:p.createdAt,request:p.request});
+ if(frozen){
+  frozenCalendar(p.request,p.occurrences);
+  const first=p.occurrences.find(o=>o.plannedUtc);
+  if(!first||Date.parse(first.plannedUtc)<Date.parse(p.createdAt))return false;
+ }else if(generated.occurrences.length!==p.occurrences.length)return false;
  let status='active',last=Date.parse(p.createdAt);
  for(const x of p.transitions){if(!iso(x.at)||Date.parse(x.at)<last||status==='stopped'||!['pause','resume','stop'].includes(x.type)||(x.type==='pause'&&status!=='active')||(x.type==='resume'&&status!=='paused'))return false;last=Date.parse(x.at);status=x.type==='pause'?'paused':x.type==='resume'?'active':'stopped'}
  if(status!==p.status)return false;
  const seen=new Set();
  for(let i=0;i<p.occurrences.length;i++){
-  const o=p.occurrences[i],g=generated.occurrences[i];
-  for(const key of ['id','plannedLocalTime','zone','resolution','plannedUtc'])if(o[key]!==g[key])return false;
+  const o=p.occurrences[i],g=generated?.occurrences[i];
+  if(g)for(const key of ['id','plannedLocalTime','zone','resolution','plannedUtc'])if(o[key]!==g[key])return false;
   if(!Array.isArray(o.links)||o.skippedAt!==null&&!iso(o.skippedAt)||o.skippedAt&&o.links.length||!o.plannedUtc&&(o.links.length||o.skippedAt))return false;
   const historyPrefix=(count,at)=>{if(!Number.isInteger(count)||count<0||count>p.transitions.length)throw Error('Invalid transition prefix');if(count&&Date.parse(p.transitions[count-1].at)>Date.parse(at)||count<p.transitions.length&&Date.parse(p.transitions[count].at)<Date.parse(at))throw Error('Invalid event ordering');return {...p,transitions:p.transitions.slice(0,count)}};
   if(o.skippedAt){const past=historyPrefix(o.skipTransitionCount,o.skippedAt),t=Date.parse(o.skippedAt);if(t<Date.parse(p.createdAt)||t>bounds(p,o)[1]||statusAt(past,t)!=='active'||statusAt(past,Date.parse(o.plannedUtc))!=='active')return false}
@@ -172,13 +202,34 @@ export function isProgramme(p){
  return true;
  }catch{return false}
 }
-export function loadProgrammes(profile){
- const rows=profile?.longitudinalProgrammes;if(!Array.isArray(rows))return [];
- const ids=new Map(),refs=new Map();for(const p of rows)if(p&&typeof p.id==='string')ids.set(p.id,(ids.get(p.id)||0)+1);
- const valid=rows.filter(p=>ids.get(p?.id)===1&&isProgramme(p));
- for(const p of valid)for(const o of p.occurrences)for(const l of o.links)refs.set(refKey(l.record),(refs.get(refKey(l.record))||0)+1);
- return valid.filter(p=>p.occurrences.every(o=>o.links.every(l=>refs.get(refKey(l.record))===1)));
+export function isProgramme(p){return validateProgramme(p)}
+function hasRuleDifference(p){
+ return civilSlots(p.request).some(({date,time,zone},i)=>{
+  const current=resolveCivil({date,time,zone}),stored=p.occurrences[i];
+  return stored.resolution!==current.status||stored.plannedUtc!==(current.status==='unique'?current.candidates[0]:null);
+ });
 }
+export function inspectProgrammeCollection(rows){
+ if(!Array.isArray(rows))return {programmes:[],protectedProgrammes:[],timezoneReview:[],excludedCount:null};
+ const ids=new Map(),refs=new Map();
+ for(const p of rows)if(p&&typeof p.id==='string')ids.set(p.id,(ids.get(p.id)||0)+1);
+ const candidates=[];
+ for(const p of rows){
+  if(ids.get(p?.id)!==1)continue;
+  const valid=isProgramme(p);
+  if(!valid&&(!validateProgramme(p,{frozen:true})||!hasRuleDifference(p)))continue;
+  candidates.push({p,valid});
+  for(const o of p.occurrences)for(const l of o.links)refs.set(refKey(l.record),(refs.get(refKey(l.record))||0)+1);
+ }
+ const programmes=[],protectedProgrammes=[],timezoneReview=[];
+ for(const {p,valid} of candidates){
+  if(!p.occurrences.every(o=>o.links.every(l=>refs.get(refKey(l.record))===1)))continue;
+  if(valid)programmes.push(p);
+  else {protectedProgrammes.push(p);timezoneReview.push({id:p.id,startDate:p.request.startDate,zone:p.request.zone,nominalCount:p.occurrences.length})}
+ }
+ return {programmes,protectedProgrammes,timezoneReview,excludedCount:rows.length-programmes.length-timezoneReview.length};
+}
+export function loadProgrammes(profile){return inspectProgrammeCollection(profile?.longitudinalProgrammes).programmes}
 export function savedExposureSummary(profile){
  const rows=anchorRows(profile).filter(r=>ANCHORS.some(a=>a.id===r.variantId&&a.kind===r.kind&&a.version===r.version)).sort((a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id));
  const entries=rows.map(r=>({kind:r.kind,recordId:r.id,variantId:r.variantId,version:r.version,startedAt:r.startedAt,recordedAt:r.recordedAt,administration:r.administration,temporalContext:temporalContextView(r),practiceTrials:r.trials.filter(t=>t.practice).length,scoredTrials:r.trials.filter(t=>!t.practice).length}));
