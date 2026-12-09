@@ -1,5 +1,6 @@
+import {buildOutcomeSeries} from '../domain/longitudinal-series.js';
 import {reviewAnchorStarts,rawAnchorStarts} from '../domain/anchor-start-exposure.js';
-import {ANCHORS,createProgramme,calendar,normalizeSchedule,loadProgrammes,anchorReferences,reviewProgramme,transitionProgramme,attachAnchor,skipOccurrence,savedExposureSummary} from '../domain/longitudinal-programme.js';
+import {ANCHORS,createProgramme,calendar,normalizeSchedule,loadProgrammes,anchorReferences,reviewProgramme,transitionProgramme,attachAnchor,attachmentCandidates,skipOccurrence,savedExposureSummary} from '../domain/longitudinal-programme.js';
 import {validateContractInput,newAssessmentId} from './record-commands.js';
 const str={type:'string'},obj={type:'object'},confirm={const:true};
 const contract=(id,label,properties={},write=false)=>({id,version:'1.0.0',kind:write?'command':'query',label,description:label,input:{type:'object',additionalProperties:false,properties,required:Object.keys(properties)},output:{type:'object',description:'Scoped longitudinal programme data'},interaction:{sideEffects:write,requiresConfirmation:write},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:true},errors:['invalid_input','storage_failed']});
@@ -8,6 +9,8 @@ export const LONGITUDINAL_OPERATIONS=[
  contract('longitudinal.preview','Preview civil-time schedule',{request:obj}),
  contract('longitudinal.history','Review local programmes and coverage'),
  contract('longitudinal.exposures','Review known saved anchor exposure and opted-in starts'),
+ contract('longitudinal.outcome-series','Review descriptive anchor outcome series',{programmeId:{type:['string','null']}}),
+ contract('longitudinal.attachment-candidates','List eligible new saved result links',{id:str,occurrenceId:str}),
  contract('longitudinal.clear-anchor-starts','Clear retained anchor start evidence only',{confirmed:confirm},true),
  contract('longitudinal.create','Create fixed local measurement programme',{request:obj,confirmed:confirm},true),
  contract('longitudinal.transition','Pause, resume or stop programme',{id:str,type:str,confirmed:confirm},true),
@@ -33,6 +36,12 @@ export function executeLongitudinal({state,capabilityId,input,commit,clock,newId
  const raw=state.rawProfile&&Object.hasOwn(state.rawProfile,'longitudinalProgrammes')?state.rawProfile.longitudinalProgrammes:state.longitudinalProgrammes??[];
  const programmes=loadProgrammes({longitudinalProgrammes:raw}),refs=anchorReferences(state),now=clock();
  if(capabilityId==='longitudinal.history')return {asOf:now,programmes:programmes.map(p=>reviewProgramme(p,refs,now)),eligibleRecords:refs,excludedCount:Array.isArray(raw)?raw.length-programmes.length:null};
+ if(capabilityId==='longitudinal.outcome-series')return buildOutcomeSeries(state,{programmeId:input.programmeId,programmes,now});
+ if(capabilityId==='longitudinal.attachment-candidates'){
+  if(!Array.isArray(raw)||raw.length!==programmes.length)return {status:'unavailable',records:[],reason:'Resolve excluded programme records before attaching; private export retains them.'};
+  const p=programmes.find(x=>x.id===input.id);if(!p)throw Error('Unknown programme');
+  return {status:'available',records:attachmentCandidates(p,input.occurrenceId,refs,now,programmes),reason:null};
+ }
  if(!Array.isArray(raw)||raw.length!==programmes.length)throw Error('Resolve excluded programme records before modifying the collection; private export retains them');
  const save=next=>commit(state.profileId,{longitudinalProgrammes:next});
  if(capabilityId==='longitudinal.create'){

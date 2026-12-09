@@ -57,12 +57,12 @@ export function createProgramme({id,createdAt,request}){
  return {id,version:PROGRAMME_VERSION,createdAt,request:r,anchors:r.protocolIds.map(id=>({...ANCHORS.find(a=>a.id===id)})),status:'active',transitions:[],occurrences};
 }
 const refKey=r=>r.kind+':'+r.recordId;
-const matches=(a,b)=>a.kind===b.kind&&a.recordId===b.recordId&&a.variantId===b.variantId&&a.version===b.version&&a.startedAt===b.startedAt&&a.recordedAt===b.recordedAt;
+export const matchesAnchorReference=(a,b)=>a.kind===b.kind&&a.recordId===b.recordId&&a.variantId===b.variantId&&a.version===b.version&&a.startedAt===b.startedAt&&a.recordedAt===b.recordedAt;
 function uniqueRows(raw,key,load){
  const counts=new Map();for(const r of Array.isArray(raw[key])?raw[key]:[])if(typeof r?.id==='string')counts.set(r.id,(counts.get(r.id)||0)+1);
  return load(raw).filter(r=>counts.get(r.id)===1);
 }
-function anchorRows(profile){
+export function anchorRows(profile){
  const raw=profile?.rawProfile??profile??{};
  return [...uniqueRows(raw,'recallRecords',loadRecallRecords).map(r=>({...r,kind:'recall'})),...uniqueRows(raw,'responseRecords',loadResponseRecords).map(r=>({...r,kind:'response'}))];
 }
@@ -82,7 +82,7 @@ function activeInterval(p,start,end){return statusAt(p,start)==='active'&&status
 function eligibleInterval(p,o,start,end){const [open]=bounds(p,o);return start>=Math.max(open,Date.parse(p.createdAt))&&end>=start&&end<nextCutoff(p,o)&&activeInterval(p,start,end)&&(end<Date.parse(o.plannedUtc)||statusAt(p,Date.parse(o.plannedUtc))==='active')}
 function nextCutoff(p,o){const i=p.occurrences.findIndex(x=>x.id===o.id),next=p.occurrences.slice(i+1).find(x=>x.plannedUtc);return next?bounds(p,next)[0]:bounds(p,o)[1]+DAY}
 export function occurrenceView(p,o,refs,now){
- const t=nowMs(now),resolved=o.links.filter(l=>refs.some(r=>matches(r,l.record))),unresolved=o.links.length-resolved.length;
+ const t=nowMs(now),resolved=o.links.filter(l=>refs.some(r=>matchesAnchorReference(r,l.record))),unresolved=o.links.length-resolved.length;
  const base={...o,recordIds:o.links.map(l=>l.record.recordId),unresolvedLinks:unresolved,requiredAnchors:p.anchors.length,resolvedAnchors:resolved.length};
  if(!o.plannedUtc)return {...base,status:'unavailable'};
  const [open,close]=bounds(p,o),closed=t>close,scheduledState=statusAt(p,Date.parse(o.plannedUtc));
@@ -98,18 +98,29 @@ export function reviewProgramme(p,refs,now){
  const occurrences=p.occurrences.map(o=>occurrenceView(p,o,refs,now));for(const o of occurrences)counts[o.status]++;
  return {id:p.id,version:p.version,request:p.request,createdAt:p.createdAt,status:p.status,anchors:p.anchors,occurrences,counts,nominalCount:p.occurrences.length,unresolvedLinks:occurrences.reduce((n,o)=>n+o.unresolvedLinks,0),causalClaim:false};
 }
-export function attachAnchor(p,{occurrenceId,kind,recordId,now,confirmed},refs,allProgrammes=[p]){
+function validateAnchorAttachment(p,{occurrenceId,kind,recordId,now,confirmed},refs,allProgrammes){
  const t=nowMs(now),o=p.occurrences.find(x=>x.id===occurrenceId),record=refs.find(r=>r.kind===kind&&r.recordId===recordId);
  if(confirmed!==true||!o||!o.plannedUtc||o.skippedAt||!record)throw Error('Invalid or unavailable occurrence or record');
- if(o.links.some(l=>matches(l.record,record)))return p; // retry of same explicit link
+ if(o.links.some(l=>matchesAnchorReference(l.record,record)))return null; // retry of same explicit link
  if(t<latestTime(p)||p.status!=='active')throw Error('Programme not active or clock moved backwards');
  if(allProgrammes.some(q=>q.occurrences.some(s=>s.links.some(l=>refKey(l.record)===refKey(record)))))throw Error('Record already linked');
  const anchor=p.anchors.find(a=>a.id===record.variantId&&a.kind===record.kind&&a.version===record.version);
  if(!anchor||o.links.some(l=>l.record.variantId===record.variantId))throw Error('Anchor does not match or already attached');
  const started=Date.parse(record.startedAt),ended=Date.parse(record.recordedAt),[open,close]=bounds(p,o);
  if(!Number.isFinite(started)||!Number.isFinite(ended)||ended>t||!eligibleInterval(p,o,started,ended))throw Error('Record outside eligible programme interval');
- const link={record:{...record},linkedAt:now,transitionCount:p.transitions.length,timing:started<=close&&ended<=close?'on-time':'late'};
- return {...p,occurrences:p.occurrences.map(x=>x.id===o.id?{...x,links:[...x.links,link]}:x)};
+ return {record:{...record},linkedAt:now,transitionCount:p.transitions.length,timing:started<=close&&ended<=close?'on-time':'late'};
+}
+export function attachAnchor(p,request,refs,allProgrammes=[p]){
+ const link=validateAnchorAttachment(p,request,refs,allProgrammes);
+ if(!link)return p;
+ return {...p,occurrences:p.occurrences.map(x=>x.id===request.occurrenceId?{...x,links:[...x.links,link]}:x)};
+}
+export function attachmentCandidates(p,occurrenceId,refs,now,allProgrammes=[p]){
+ nowMs(now);
+ if(!p.occurrences.some(o=>o.id===occurrenceId))throw Error('Unknown occurrence');
+ return refs.filter(r=>{
+  try{return !!validateAnchorAttachment(p,{occurrenceId,kind:r.kind,recordId:r.recordId,now,confirmed:true},refs,allProgrammes)}catch{return false}
+ });
 }
 export function skipOccurrence(p,{occurrenceId,now,confirmed}){
  const t=nowMs(now),o=p.occurrences.find(x=>x.id===occurrenceId);
