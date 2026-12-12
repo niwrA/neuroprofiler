@@ -8,13 +8,14 @@ import {homeStage,todayInvitation} from '../experience/participant-navigation.js
 import {composeDashboard,normalizeDashboardPreferences} from '../experience/dashboard-composition.js'
 const props=defineProps({profileName:{type:String,required:true},data:{type:Object,required:true},programmes:{type:Array,default:()=>[]},contextReady:Boolean,execute:{type:Function,required:true},preferences:{type:Object,required:true},contexts:{type:Array,required:true},instrument:{type:Array,required:true},activities:{type:Array,required:true},recordMoment:{type:Function,required:true},savePreferences:{type:Function,required:true},textCharts:{type:Boolean,default:false}})
 const emit=defineEmits(['action','refresh'])
+const homeHeading=ref(null)
 const draft=ref(null),panelVisible=ref(false),error=ref(''),customizeButton=ref(null),resumeButton=ref(null)
 const configuring=computed(()=>draft.value!==null)
 const composition=computed(()=>composeDashboard(draft.value??props.preferences))
 const dirty=computed(()=>configuring.value&&JSON.stringify(normalizeDashboardPreferences(props.preferences))!==JSON.stringify(normalizeDashboardPreferences(draft.value)))
 const recording=ref(false),notice=ref(''),detailsVisible=ref(false),dailyMode=ref(''),welcomeError=ref('')
 const stage=computed(()=>homeStage(props.data.summary,props.contextReady,props.preferences,props.programmes))
-function dismissWelcome(){try{props.savePreferences({...props.preferences,welcomeDismissed:true});welcomeError.value=''}catch(e){welcomeError.value=e.message}}
+async function dismissWelcome(){try{props.savePreferences({...props.preferences,welcomeDismissed:true});welcomeError.value='';await nextTick();homeHeading.value?.focus({preventScroll:true})}catch(e){welcomeError.value=e.message}}
 async function closeDaily(){const mode=dailyMode.value;dailyMode.value='';await nextTick();document.getElementById('daily-action-'+mode)?.focus({preventScroll:true})}
 function openDaily(mode){if(recording.value&&mode!=='checkin')return;if(mode==='checkin'){dailyMode.value='';recording.value=!recording.value}else dailyMode.value=dailyMode.value===mode?'':mode}
 const invitation=computed(()=>todayInvitation(props.data.summary,props.programmes))
@@ -49,7 +50,7 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
    <div class="dashboard-edit-layout">
     <div class="dashboard-preview">
      <header class="dashboard-top">
-       <div><p class="eyebrow">Your private workspace · {{profileName}}</p><h1>{{stage==='daily'||detailed?'Today':'Welcome to Neuroprofiler'}}</h1><p>{{stage==='daily'||detailed?'A small moment for yourself.':'Discover how you think, feel and function — in your own way.'}}</p></div>
+       <div><p class="eyebrow">Your private workspace · {{profileName}}</p><h1 ref="homeHeading" tabindex="-1">{{stage==='daily'||detailed?'Today':'Welcome to Neuroprofiler'}}</h1><p>{{stage==='daily'||detailed?'A small moment for yourself.':'Discover how you think, feel and function — in your own way.'}}</p></div>
        <div class="dashboard-top-actions"><button v-if="detailed" class="secondary" :disabled="configuring" @click="openDaily('checkin')" :aria-expanded="recording">Record a moment</button><button ref="customizeButton" class="text-button" :disabled="configuring" @click="startCustomization" :aria-expanded="configuring">Customize view</button></div>
      </header>
      <p v-if="notice" role="status">{{ notice }}</p>
@@ -69,7 +70,7 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
       <template v-else>
        <section class="today-actions" aria-label="Daily activities"><h2>What would you like to do?</h2><p>Choose one small activity. Nothing is required.</p><div class="daily-choices">
         <button class="discovery-choice" :disabled="recording" id="daily-action-tip" :aria-pressed="dailyMode==='tip'" @click="openDaily('tip')"><span><strong>Get a tip</strong><small>A small idea to try.</small></span><span aria-hidden="true">→</span></button>
-        <button class="discovery-choice" :aria-expanded="recording" @click="openDaily('checkin')" aria-label="Record a moment"><span><strong>Check in</strong><small>How are you doing now?</small></span><span aria-hidden="true">→</span></button>
+        <button class="discovery-choice" :aria-expanded="recording" @click="openDaily('checkin')" aria-label="Check in: record a moment"><span><strong>Check in</strong><small>How are you doing now?</small></span><span aria-hidden="true">→</span></button>
         <button class="discovery-choice" :disabled="recording" id="daily-action-game" :aria-pressed="dailyMode==='game'" @click="openDaily('game')"><span><strong>Play a game</strong><small>A quick puzzle, just for fun.</small></span><span aria-hidden="true">→</span></button>
         <button class="discovery-choice" :disabled="recording" id="daily-action-question" :aria-pressed="dailyMode==='question'" @click="openDaily('question')"><span><strong>Ask a practical question</strong><small>Explore ideas for everyday situations.</small></span><span aria-hidden="true">→</span></button>
        </div></section>

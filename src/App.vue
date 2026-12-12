@@ -322,8 +322,9 @@ function startJourney() {
 }
 
 function resetWorkspacePresentation(){
+ const wasOnboarding=onboardingActive.value
  onboardingActive.value=false
- if(guidedAnchor.value||guidedReturn.value){guidedAnchor.value=null;guidedReturn.value=null;screen.value='home'}
+ if(wasOnboarding||guidedAnchor.value||guidedReturn.value){guidedAnchor.value=null;guidedReturn.value=null;screen.value='home'}
  interactionSettingsOpen.value=false
  interactionError.value=''
  detailStat.value=null
