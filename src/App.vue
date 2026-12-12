@@ -63,6 +63,7 @@ const scores=computed(()=>workspaceSnapshot.value?.scores??{})
 const dashboardPreferences=computed(()=>workspaceSnapshot.value?.dashboardPreferences??defaultDashboardPreferences())
 const interactionPreferences=computed(()=>workspaceSnapshot.value?.interactionPreferences??defaultInteractionPreferences())
 const guidedAnchor=ref(null),guidedReturn=ref(null)
+const onboardingActive=ref(false)
 const assessmentSession=ref(null)
 const assessmentError=ref('')
 const interactionSettingsOpen=ref(false)
@@ -117,6 +118,7 @@ function dashboardAction(action){
     case 'research.plans':openResearch('plans');break
     case 'research.longitudinal':go('longitudinal');break
     case 'discover':go('discover');break
+    case 'welcome.start':startWelcome();break
     case 'research.evidence':openResearch('evidence');break
     case 'profile.map':go('map');break
     case 'profile.contexts':go('worlds');break
@@ -302,7 +304,7 @@ function saveContextSetup(intake){
     executeCapability('profile.save-context-setup',{intake,consent:true})
     if(!availableContexts.value.some(c=>c.id===compareContext.value))compareContext.value='friends'
     savedNotice.value='Context setup saved locally'
-    screen.value='worlds'
+    if(onboardingActive.value){go('inquiry');onboardingActive.value=true}else screen.value='worlds'
   }catch(e){profileError.value=e.message}
 }
 function setContextWeight(contextId,value){
@@ -311,6 +313,7 @@ function setContextWeight(contextId,value){
   catch(e){profileError.value=e.message}
 }
 
+function startWelcome(){go(contextSetupCompleted.value?'inquiry':'context-setup');onboardingActive.value=true}
 function startJourney() {
   if (!contextSetupCompleted.value) go('context-setup')
   else if (!activeProfile.value?.completed) beginAssessment()
@@ -319,6 +322,7 @@ function startJourney() {
 }
 
 function resetWorkspacePresentation(){
+ onboardingActive.value=false
  if(guidedAnchor.value||guidedReturn.value){guidedAnchor.value=null;guidedReturn.value=null;screen.value='home'}
  interactionSettingsOpen.value=false
  interactionError.value=''
@@ -364,7 +368,7 @@ function createProfile(){
   const name=newProfileName.value.trim()||suggestProfileName()
   if(profileOperation('profiles.create',{name})){
     createProfileOpen.value=false
-    go('context-setup')
+    go('home')
   }
 }
 function renameActiveProfile(name){
@@ -393,6 +397,7 @@ const initialFunctionalRelation=ref(''),initialFunctionalContext=ref('all')
 const overviewSelection=ref({contextId:'all',topicId:'focus'})
 function openFunctionalRelation(id,contextId='all'){go('functional-model');initialFunctionalRelation.value=id;initialFunctionalContext.value=contextId}
 function go(id) {
+  onboardingActive.value=false
   guidedAnchor.value=null;guidedReturn.value=null
   planScope.value=null
   initialFunctionalRelation.value='';initialFunctionalContext.value='all'
@@ -483,17 +488,17 @@ onMounted(()=>{
     <main>
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
       <nav v-if="profilePages.some(p=>p.id===screen)||['functional-model','patterns'].includes(screen)" class="workspace-subnav participant-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id||(page.id==='functional-overview'&&['functional-model','patterns'].includes(screen))}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
-      <div v-if="activeDiscoveryItem&&!guidedAnchor" class="participant-return"><button class="text-button" @click="go('discover')">← Discover activities</button><span>{{activeDiscoveryItem.label}}</span></div>
+      <div v-if="activeDiscoveryItem&&!guidedAnchor" class="participant-return"><button class="text-button" @click="go(onboardingActive?'home':'discover')">{{onboardingActive?'← Today':'← Discover activities'}}</button><span>{{activeDiscoveryItem.label}}</span></div>
       <section v-if="screen === 'home'" class="home-view workspace-home">
-        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :programmes="todayProgrammes" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
+        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :programmes="todayProgrammes" :context-ready="contextSetupCompleted" :execute="executeCapability" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
         <p v-else>Loading local profile…</p>
       </section>
 
       <DiscoveryHome v-else-if="screen==='discover'" @navigate="go" />
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="go(screen==='assessment'?'home':'worlds')" @conditions="updateAssessmentConditions" />
-      <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" />
+      <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" :onboarding="onboardingActive" />
 
-      <FunctionalInquiryView v-else-if="screen==='inquiry'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="go('functional-overview')" @explore="go('exploration')" />
+      <FunctionalInquiryView v-else-if="screen==='inquiry'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="go('functional-overview')" @explore="go('exploration')" :onboarding="onboardingActive" @saved="onboardingActive&&go('home')" />
       <PersonalExplorationView v-else-if="screen==='exploration'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="openFunctionalRelation" />
       <RecallPilotView v-else-if="screen==='interactive'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided="guidedAnchor" @guided-return="returnFromGuided" @cognition="go('cognition')" @response="go('response-speed')" />
       <ResponseSpeedView v-else-if="screen==='response-speed'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided="guidedAnchor" @guided-return="returnFromGuided" @cognition="go('cognition')" />
@@ -557,7 +562,7 @@ onMounted(()=>{
         <p>Use any name you recognise. The suggestion is random, memorable and does not need to identify the person.</p>
         <label>Profile name<input v-model="newProfileName" maxlength="48" @keyup.enter="createProfile"></label>
         <button class="suggest-name" @click="regenerateProfileName">↻ Suggest another anonymous name</button>
-        <div class="modal-actions"><button class="secondary" @click="createProfileOpen=false">Cancel</button><button class="primary" @click="createProfile">Create & start map</button></div>
+        <div class="modal-actions"><button class="secondary" @click="createProfileOpen=false">Cancel</button><button class="primary" @click="createProfile">Create profile</button></div>
         <small>Stored only in this browser unless you explicitly export it.</small>
     </ModalDialog>
 

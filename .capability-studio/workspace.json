@@ -3408,6 +3408,255 @@
           "note": "Normative draft; independent tests and runtime verification required."
         }
       ]
+    },
+    {
+      "id": "np.DailyCatalogue",
+      "name": "Authored general daily content",
+      "description": "Authored general daily content",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "puzzle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "prompt",
+              "choices"
+            ],
+            "additionalProperties": false
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "personalized": {
+            "const": false
+          }
+        },
+        "required": [
+          "day",
+          "tip",
+          "puzzle",
+          "questions",
+          "personalized"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
+    },
+    {
+      "id": "np.DailyPuzzleAnswer",
+      "name": "Recreational puzzle answer identifiers",
+      "description": "Recreational puzzle answer identifiers",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "puzzleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "choiceId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "puzzleId",
+          "choiceId"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
+    },
+    {
+      "id": "np.DailyPuzzleFeedback",
+      "name": "Puzzle feedback, not ability",
+      "description": "Puzzle feedback, not ability",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "correct",
+          "explanation"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
+    },
+    {
+      "id": "np.DailyQuestionChoice",
+      "name": "Curated practical topic",
+      "description": "Curated practical topic",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
+    },
+    {
+      "id": "np.DailyQuestionResponse",
+      "name": "General practical suggestion",
+      "description": "General practical suggestion",
+      "synonyms": [],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "personalized": {
+            "const": false
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "personalized"
+        ],
+        "additionalProperties": false
+      },
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -7779,6 +8028,136 @@
           "note": "Normative draft; independent tests and runtime verification required."
         }
       ]
+    },
+    {
+      "id": "daily.catalog",
+      "name": "Offer authored daily content",
+      "description": "Offer authored daily content",
+      "category": "Play/Adaptive",
+      "input": [
+        {
+          "name": "clock",
+          "type": "np.Clock"
+        }
+      ],
+      "output": [
+        {
+          "name": "catalog",
+          "type": "np.DailyCatalogue"
+        }
+      ],
+      "criteria": [
+        "Same UTC day returns same content; no personal inputs or writes.",
+        "Puzzle feedback not in catalogue; questions are curated."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
+    },
+    {
+      "id": "daily.answer-puzzle",
+      "name": "Explain an untimed recreational puzzle answer",
+      "description": "Explain an untimed recreational puzzle answer",
+      "category": "Play/Adaptive",
+      "input": [
+        {
+          "name": "answer",
+          "type": "np.DailyPuzzleAnswer"
+        }
+      ],
+      "output": [
+        {
+          "name": "feedback",
+          "type": "np.DailyPuzzleFeedback"
+        }
+      ],
+      "criteria": [
+        "Reject unknown identifiers; no score, timing, profile inference or storage.",
+        "Any known puzzle remains answerable."
+      ],
+      "scenarios": [
+        {
+          "name": "Correct ordering",
+          "input": {
+            "answer": {
+              "puzzleId": "order",
+              "choiceId": "gbr"
+            }
+          },
+          "expected": {
+            "feedback": {
+              "correct": true,
+              "explanation": "Green must immediately precede blue; red cannot be first. The only possible order is green, blue, red."
+            }
+          }
+        },
+        {
+          "name": "Incorrect ordering",
+          "input": {
+            "answer": {
+              "puzzleId": "order",
+              "choiceId": "brg"
+            }
+          },
+          "expected": {
+            "feedback": {
+              "correct": false,
+              "explanation": "Green must immediately precede blue; red cannot be first. The only possible order is green, blue, red."
+            }
+          }
+        }
+      ],
+      "effects": "read",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
+    },
+    {
+      "id": "daily.question",
+      "name": "Offer a curated practical suggestion",
+      "description": "Offer a curated practical suggestion",
+      "category": "Apply/Ask",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.DailyQuestionChoice"
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": "np.DailyQuestionResponse"
+        }
+      ],
+      "criteria": [
+        "Reject unknown topics. No AI, diagnosis, profile-based conclusion or storage.",
+        "Suggest a reversible practical experiment and label it general."
+      ],
+      "scenarios": [],
+      "effects": "read",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/welcome-daily-v45.md",
+          "note": "Normative draft; independent conformance and Studio validation pending."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -9541,7 +9920,7 @@
         "standard",
         "assistive"
       ],
-      "experience": "Participant-first browser UI: Today offers one optional activity based on recorded coverage; Discover organizes reflection and cognitive tasks; Observe records daily experience; My profile prioritizes evidence; Over time supports repeated measurement and research. Detailed dashboard and methods are optional supporting views. No forced tests or diagnosis. Proposed play and ask experiences remain future journeys.",
+      "experience": "Optional welcome/setup for new local profiles, returning Today with four lightweight interactions (general tip, check-in, untimed puzzle and curated practical question), Discover, Observe, My profile and Over time. Detailed evidence, methods and export remain supporting views. No forced assessment, clinical inference, or play-derived evidence without separate consent.",
       "status": "draft",
       "presentation": {
         "initialView": "home",
@@ -9549,7 +9928,7 @@
           {
             "id": "home",
             "name": "Today",
-            "purpose": "Focused entry and optional next activity, with detailed evidence dashboard on request.",
+            "purpose": "Welcome and optional initial context/self-description for new profiles; returning daily activities and optional detailed evidence.",
             "controls": [
               {
                 "id": "nav-home",
@@ -9622,6 +10001,12 @@
                 "label": "Manage my local profile",
                 "kind": "command",
                 "journey": "profile-management"
+              },
+              {
+                "id": "daily-content",
+                "label": "Choose a tip, puzzle or practical question",
+                "kind": "output",
+                "capability": "daily.catalog"
               }
             ]
           },

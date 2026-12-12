@@ -51,3 +51,7 @@ Review scope: dashboard and preference editor, global navigation/profile lifecyc
 ## V44 participant experience redesign
 
 Direct participant feedback: incoherent navigation, too many disconnected panels and not enough direction. Promote UI-006/UI-007 to high priority. First pass: separate participant destinations, Today with optional next step, Discover activity catalogue, evidence-first profile with compact coverage below the topic, detailed customizable dashboard on demand. Existing capabilities, stored measurements and preferences remain intact. Added independent presentation tests and smoke coverage. UI-006/UI-007 partially addressed; visual and actual device validation pending. Keep UI-012 task exit safety high priority; V44 does not fix that existing issue. Next: longitudinal tab hierarchy, shared focused task shell and task exit protection, profile evidence drilldowns and visual consistency. Statistical modelling is temporarily deferred in favor of experience coherence.
+
+## V45 welcome and daily home
+
+Separate optional initial setup from returning daily use. One activity at a time (general tips, check-ins, recreational puzzle, curated question). No new evidence from play or curated advice. UI-006/UI-007 further addressed. New review candidate UI-013: test first visit, resume, explicit dismissal, profile switching, failed preference write, keyboard focus on return and actual mobile sizing. No free-text AI or personalized recommendations yet. UI-012 task exit safety and longitudinal tabs remain open; manual visual verification outstanding.

@@ -20,6 +20,7 @@ export function normalizeDashboardPreferences(value){
   const order=[...new Set(value.order.filter(id=>ids.includes(id)))];
   result.order=[...order,...result.order.filter(id=>!order.includes(id))];
  }
+ if(value.welcomeDismissed===true)result.welcomeDismissed=true;
  if(Array.isArray(value.hidden))result.hidden=[...new Set(value.hidden.filter(id=>ids.includes(id)))];
  return result;
 }
