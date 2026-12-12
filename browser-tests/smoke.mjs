@@ -610,7 +610,7 @@ try{
   await region.getByRole('button',{name:'Save acquisition'}).click();
   await visible(region.getByText('Waiting for delay',{exact:true}));
   const saved=await current();assert.equal(saved.learningRecords.at(-1).rounds.length,3);assert.equal(saved.learningRecords.at(-1).delayed,null);
-  await page.getByRole('button',{name:'Portable profile',exact:true}).click();
+  await page.getByRole('button',{name:'Privacy & portable profile',exact:true}).click();
   const portable=page.getByRole('region',{name:'Take your model with you'});
   await visible(portable);
   await portable.getByRole('radio',{name:'Both',exact:true}).check();
