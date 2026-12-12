@@ -31,6 +31,6 @@ export function discoveryItem(screen){return DISCOVERY_GROUPS.flatMap(g=>g.items
 export function todayInvitation(summary={},programmes=[]){
  if(programmes.some(p=>p.status==='active'&&p.counts?.due>0))return {title:'A measurement is due',description:'If you feel like taking part, review the current occurrence in your programme.',label:'Open measurement programmes',action:'research.longitudinal'};
  if(!(summary.inquiryCount>0))return {title:'Start with your own experience',description:'Explore how you usually function in a situation that matters to you. You can answer only what you want to share.',label:'Explore how I function',action:'profile.assess'};
- if(!(summary.recallCount+ (summary.responseCount??0)+(summary.patternCount??0)+(summary.learningCount??0)>0))return {title:'Explore a cognitive activity',description:'Try a short task and see what it records. There is no required result or target.',label:'Discover activities',action:'discover'};
+ if(!((summary.recallCount??0)+(summary.responseCount??0)+(summary.patternCount??0)+(summary.learningCount??0)>0))return {title:'Explore a cognitive activity',description:'Try a short task and see what it records. There is no required result or target.',label:'Discover activities',action:'discover'};
  return {title:'Explore what you have learned',description:'Review your observations and the questions they raise. You decide what to explore next.',label:'Open my profile',action:'understand.model'};
 }
