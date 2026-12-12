@@ -3,15 +3,21 @@ import {computed,ref,nextTick} from 'vue'
 import MomentCapture from './MomentCapture.vue'
 import DashboardWidget from './DashboardWidget.vue'
 import DashboardEditor from './DashboardEditor.vue'
-import {todayInvitation} from '../experience/participant-navigation.js'
+import DailyActivity from './DailyActivity.vue'
+import {homeStage,todayInvitation} from '../experience/participant-navigation.js'
 import {composeDashboard,normalizeDashboardPreferences} from '../experience/dashboard-composition.js'
-const props=defineProps({profileName:{type:String,required:true},data:{type:Object,required:true},programmes:{type:Array,default:()=>[]},preferences:{type:Object,required:true},contexts:{type:Array,required:true},instrument:{type:Array,required:true},activities:{type:Array,required:true},recordMoment:{type:Function,required:true},savePreferences:{type:Function,required:true},textCharts:{type:Boolean,default:false}})
+const props=defineProps({profileName:{type:String,required:true},data:{type:Object,required:true},programmes:{type:Array,default:()=>[]},contextReady:Boolean,execute:{type:Function,required:true},preferences:{type:Object,required:true},contexts:{type:Array,required:true},instrument:{type:Array,required:true},activities:{type:Array,required:true},recordMoment:{type:Function,required:true},savePreferences:{type:Function,required:true},textCharts:{type:Boolean,default:false}})
 const emit=defineEmits(['action','refresh'])
+const homeHeading=ref(null)
 const draft=ref(null),panelVisible=ref(false),error=ref(''),customizeButton=ref(null),resumeButton=ref(null)
 const configuring=computed(()=>draft.value!==null)
 const composition=computed(()=>composeDashboard(draft.value??props.preferences))
 const dirty=computed(()=>configuring.value&&JSON.stringify(normalizeDashboardPreferences(props.preferences))!==JSON.stringify(normalizeDashboardPreferences(draft.value)))
-const recording=ref(false),notice=ref(''),detailsVisible=ref(false)
+const recording=ref(false),notice=ref(''),detailsVisible=ref(false),dailyMode=ref(''),welcomeError=ref('')
+const stage=computed(()=>homeStage(props.data.summary,props.contextReady,props.preferences,props.programmes))
+async function dismissWelcome(){try{props.savePreferences({...props.preferences,welcomeDismissed:true});welcomeError.value='';await nextTick();homeHeading.value?.focus({preventScroll:true})}catch(e){welcomeError.value=e.message}}
+async function closeDaily(){const mode=dailyMode.value;dailyMode.value='';await nextTick();document.getElementById('daily-action-'+mode)?.focus({preventScroll:true})}
+function openDaily(mode){if(recording.value&&mode!=='checkin')return;if(mode==='checkin'){dailyMode.value='';recording.value=!recording.value}else dailyMode.value=dailyMode.value===mode?'':mode}
 const invitation=computed(()=>todayInvitation(props.data.summary,props.programmes))
 const detailed=computed(()=>detailsVisible.value||configuring.value)
 function startCustomization(){
@@ -21,7 +27,7 @@ function startCustomization(){
  draft.value=normalizeDashboardPreferences(props.preferences)
  panelVisible.value=true
 }
-function change(value){draft.value=normalizeDashboardPreferences(value);error.value=''}
+function change(value){draft.value=normalizeDashboardPreferences({...value,welcomeDismissed:props.preferences.welcomeDismissed});error.value=''}
 async function endCustomization(message=''){
  panelVisible.value=false
  draft.value=null
@@ -44,8 +50,8 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
    <div class="dashboard-edit-layout">
     <div class="dashboard-preview">
      <header class="dashboard-top">
-       <div><p class="eyebrow">Your private workspace · {{profileName}}</p><h1>Today</h1><p>Take a small step towards understanding how you function.</p></div>
-       <div class="dashboard-top-actions"><button class="secondary" :disabled="configuring" @click="recording=!recording" :aria-expanded="recording">Record a moment</button><button ref="customizeButton" class="text-button" :disabled="configuring" @click="startCustomization" :aria-expanded="configuring">Customize view</button></div>
+       <div><p class="eyebrow">Your private workspace · {{profileName}}</p><h1 ref="homeHeading" tabindex="-1">{{stage==='daily'||detailed?'Today':'Welcome to Neuroprofiler'}}</h1><p>{{stage==='daily'||detailed?'A small moment for yourself.':'Discover how you think, feel and function — in your own way.'}}</p></div>
+       <div class="dashboard-top-actions"><button v-if="detailed" class="secondary" :disabled="configuring" @click="openDaily('checkin')" :aria-expanded="recording">Record a moment</button><button ref="customizeButton" class="text-button" :disabled="configuring" @click="startCustomization" :aria-expanded="configuring">Customize view</button></div>
      </header>
      <p v-if="notice" role="status">{{ notice }}</p>
      <div v-if="configuring" class="dashboard-preview-bar">
@@ -54,17 +60,24 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
      </div>
      <MomentCapture v-if="recording" v-show="!configuring" compact :contexts="contexts" :instrument="instrument" :activities="activities" :record-moment="recordMoment" @saved="momentSaved" @cancel="recording=false" @expand="emit('action','observe.moment')" />
      <template v-if="!detailed">
-      <section class="dashboard-widget today-focus" aria-label="Suggested next activity">
-       <p class="eyebrow">A possible next step</p><h2>{{invitation.title}}</h2><p>{{invitation.description}}</p><button class="primary" @click="emit('action',invitation.action)">{{invitation.label}}</button>
-       <p class="widget-meta">An invitation based on recorded activity, not an assessment of your needs. Nothing is mandatory.</p>
+      <section v-if="stage!=='daily'" class="dashboard-widget today-focus welcome-focus" aria-label="Welcome and setup">
+       <p class="eyebrow">Your starting point</p><h2>{{stage==='resume'?'Continue your first exploration':'Get to know yourself'}}</h2>
+       <p>Neuroprofiler helps you explore your strengths, preferences and changing experiences, rather than assigning you a label.</p>
+       <ol class="welcome-steps"><li><strong>Describe your everyday life</strong><small>Broad settings only; no names or addresses.</small></li><li><strong>Answer initial questions</strong><small>22 common questions, with optional follow-up. Exploratory, not diagnostic.</small></li></ol>
+       <div class="dashboard-top-actions"><button class="primary" @click="emit('action','welcome.start')">{{stage==='resume'?'Continue setup':'Get started'}}</button><button class="secondary" @click="dismissWelcome">Explore first</button></div>
+       <p v-if="welcomeError" role="alert">{{welcomeError}}</p><p class="widget-meta">Your choice. Records stay in this browser; you can return to setup later.</p>
       </section>
-      <section class="today-paths" aria-label="Other ways to explore">
-       <h2>Or choose your own direction</h2>
-       <button class="discovery-choice" @click="emit('action','discover')"><span><strong>Discover</strong><small>Explore your thinking through questions and activities.</small></span><span aria-hidden="true">→</span></button>
-       <button class="discovery-choice" @click="emit('action','understand.model')"><span><strong>My profile</strong><small>See your reported experiences and available evidence.</small></span><span aria-hidden="true">→</span></button>
-       <button class="discovery-choice" @click="emit('action','research.longitudinal')"><span><strong>Over time</strong><small>Review repeated measurements and choose a personal rhythm.</small></span><span aria-hidden="true">→</span></button>
-      </section>
-      <div class="today-evidence"><div><h2>Your observations</h2><p>{{data.summary.momentCount}} check-ins · {{data.summary.inquiryCount}} inquiries · {{(data.summary.recallCount??0)+(data.summary.responseCount??0)+(data.summary.patternCount??0)+(data.summary.learningCount??0)}} saved task attempts</p><small>Recorded activity, not scores or required milestones.</small></div><button class="secondary" @click="detailsVisible=true">Open evidence dashboard</button></div>
+      <template v-else>
+       <section class="today-actions" aria-label="Daily activities"><h2>What would you like to do?</h2><p>Choose one small activity. Nothing is required.</p><div class="daily-choices">
+        <button class="discovery-choice" :disabled="recording" id="daily-action-tip" :aria-pressed="dailyMode==='tip'" @click="openDaily('tip')"><span><strong>Get a tip</strong><small>A small idea to try.</small></span><span aria-hidden="true">→</span></button>
+        <button class="discovery-choice" :aria-expanded="recording" @click="openDaily('checkin')" aria-label="Check in: record a moment"><span><strong>Check in</strong><small>How are you doing now?</small></span><span aria-hidden="true">→</span></button>
+        <button class="discovery-choice" :disabled="recording" id="daily-action-game" :aria-pressed="dailyMode==='game'" @click="openDaily('game')"><span><strong>Play a game</strong><small>A quick puzzle, just for fun.</small></span><span aria-hidden="true">→</span></button>
+        <button class="discovery-choice" :disabled="recording" id="daily-action-question" :aria-pressed="dailyMode==='question'" @click="openDaily('question')"><span><strong>Ask a practical question</strong><small>Explore ideas for everyday situations.</small></span><span aria-hidden="true">→</span></button>
+       </div></section>
+       <DailyActivity v-if="dailyMode&&!recording" :key="dailyMode" :mode="dailyMode" :execute="execute" @close="closeDaily" />
+       <section v-if="invitation.action==='research.longitudinal'" class="today-evidence"><div><h2>{{invitation.title}}</h2><p>{{invitation.description}}</p></div><button class="secondary" @click="emit('action',invitation.action)">{{invitation.label}}</button></section>
+       <div class="today-evidence"><div><h2>Your observations</h2><p>{{data.summary.momentCount}} check-ins · {{data.summary.inquiryCount}} inquiries · {{(data.summary.recallCount??0)+(data.summary.responseCount??0)+(data.summary.patternCount??0)+(data.summary.learningCount??0)}} saved task attempts</p><small>Activity, not ability or completeness.</small></div><div class="dashboard-top-actions"><button class="secondary" @click="detailsVisible=true">Open evidence dashboard</button><button class="text-button" @click="emit('action','welcome.start')">{{contextReady?'Revisit initial questions':'Initial setup'}}</button></div></div>
+      </template>
      </template>
      <template v-else>
      <div v-if="!configuring" class="today-evidence"><div><h2>Evidence dashboard</h2><p>Detailed observations in your chosen layout.</p></div><div class="dashboard-top-actions"><button class="secondary" @click="detailsVisible=false">Back to Today</button><button class="text-button" @click="emit('refresh')">Refresh</button></div></div>

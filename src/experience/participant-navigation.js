@@ -34,3 +34,9 @@ export function todayInvitation(summary={},programmes=[]){
  if(!((summary.recallCount??0)+(summary.responseCount??0)+(summary.patternCount??0)+(summary.learningCount??0)>0))return {title:'Explore a cognitive activity',description:'Try a short task and see what it records. There is no required result or target.',label:'Discover activities',action:'discover'};
  return {title:'Explore what you have learned',description:'Review your observations and the questions they raise. You decide what to explore next.',label:'Open my profile',action:'understand.model'};
 }
+
+/** Entry presentation state, not an evidence or completeness score. */
+export function homeStage(summary={},contextReady=false,preferences={},programmes=[]){
+ if(preferences.welcomeDismissed===true||summary.generalReported===true||programmes.length||['contextCount','inquiryCount','explorationCount','recallCount','responseCount','patternCount','learningCount','momentCount','experienceCount','focusedCount','planCount','physiologyCount','endocrineCount'].some(k=>summary[k]>0))return 'daily';
+ return contextReady?'resume':'welcome';
+}

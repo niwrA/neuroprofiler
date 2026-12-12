@@ -20,9 +20,28 @@ try{
  const check=async(name,fn)=>{await fn();console.log('PASS browser: '+name)};
  await page.goto(origin);await visible(page.locator('.personal-dashboard'));
  const first=await current();
- await check('Today prioritizes one optional activity; evidence details are opt-in',async()=>{
+ await check('Welcome dismissal is durable; daily activities are optional and read-only',async()=>{
+  await visible(page.getByRole('heading',{name:'Welcome to Neuroprofiler',exact:true}));
+  await page.evaluate(()=>{window.__originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('Test quota exceeded','QuotaExceededError')}});
+  try {
+   await page.getByRole('button',{name:'Explore first',exact:true}).click();
+   await visible(page.getByRole('alert').filter({hasText:'Test quota exceeded'}));
+   await visible(page.getByRole('heading',{name:'Welcome to Neuroprofiler',exact:true}));
+   assert.deepEqual(await current(),first);
+  } finally {await page.evaluate(()=>{Storage.prototype.setItem=window.__originalSetItem;delete window.__originalSetItem})}
+  await page.getByRole('button',{name:'Explore first',exact:true}).click();
   await visible(page.getByRole('heading',{name:'Today',exact:true}));
-  await visible(page.getByRole('region',{name:'Suggested next activity'}));
+  await page.waitForFunction(()=>document.activeElement?.textContent==='Today');
+  await visible(page.getByRole('region',{name:'Daily activities'}));
+  assert.equal((await current()).dashboardPreferences.welcomeDismissed,true);
+  await page.reload();await visible(page.getByRole('heading',{name:'Today',exact:true}));
+  const before=await current();
+  await page.getByRole('button',{name:/Get a tip/}).click();await visible(page.getByRole('heading',{name:'A small idea'}));
+  await page.getByRole('button',{name:/Play a game/}).click();const activity=page.getByRole('region',{name:'Daily activity'});await visible(activity.getByRole('heading',{name:'A quick puzzle'}));await activity.locator('.daily-answer-list button').first().click();await visible(activity.getByRole('status'));
+  await page.getByRole('button',{name:/Ask a practical question/}).click();await activity.locator('.daily-answer-list button').first().click();await visible(activity.getByRole('status'));
+  await activity.getByRole('button',{name:'Close',exact:true}).press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.id==='daily-action-question');
+  assert.deepEqual(await current(),before);
   assert.equal(await page.locator('.personal-dashboard-grid').count(),0);
   await page.getByRole('button',{name:'Open evidence dashboard'}).click();
   await visible(page.locator('.personal-dashboard-grid'));
@@ -36,7 +55,7 @@ try{
   await primary('Today').click();await visible(page.getByRole('heading',{name:'Today',exact:true}));
  });
  await check('dashboard quick capture and reload',async()=>{
-  await page.getByRole('button',{name:'Record a moment',exact:true}).click();
+  await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
   await page.locator('.quick-capture fieldset select').first().selectOption('level_3');
   await page.locator('.quick-capture input[type=checkbox]').check();
   await page.getByRole('button',{name:'Save moment',exact:true}).click();
@@ -50,7 +69,7 @@ try{
    const form=page.locator('.quick-capture');
    const editor=page.getByRole('dialog',{name:'Make it yours'});
    const before=(await current()).dynamicMoments.length;
-   await page.getByRole('button',{name:'Record a moment',exact:true}).click();
+   await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
    await form.locator('fieldset select').first().selectOption('level_3');
    await form.getByRole('checkbox').check();
    await page.getByRole('button',{name:'Customize view',exact:true}).click();
@@ -213,15 +232,16 @@ try{
  });
  await check('create profile, unsaved context preview and profile isolation',async()=>{
   await page.locator('.profile-trigger').click();await page.getByRole('button',{name:'Add profile'}).click();
-  const dialog=page.getByRole('dialog',{name:'Add profile'});await dialog.getByLabel('Profile name').fill('Browser second profile');await dialog.getByRole('button',{name:'Create & start map'}).click();
-  await visible(page.locator('.context-setup-view'));
+  const dialog=page.getByRole('dialog',{name:'Add profile'});await dialog.getByLabel('Profile name').fill('Browser second profile');await dialog.getByRole('button',{name:'Create profile'}).click();
+  await visible(page.getByRole('heading',{name:'Welcome to Neuroprofiler'}));await page.getByRole('button',{name:'Get started',exact:true}).click();await visible(page.locator('.context-setup-view'));
   const p=await current();assert.notEqual(p.id,first.id);assert.equal(p.dynamicMoments.length,0);assert.equal(p.observations.length,0);assert.equal(p.interactionPreferences.textSize,'standard');
   const summary=page.locator('.setup-summary h2');const before=await summary.innerText();await page.getByLabel('Work',{exact:true}).selectOption('none');await page.waitForFunction(old=>document.querySelector('.setup-summary h2').textContent!==old,before);
   assert.deepEqual((await current()).contextIntake,{});
-  await page.getByRole('button',{name:'Save & show first assessment'}).click();await visible(page.locator('.worlds-view'));assert.equal((await current()).contextIntake.workType,'none');
+  await page.getByRole('button',{name:/Save & continue to initial questions/}).click();await visible(page.getByRole('region',{name:'Functional inquiry'}));await page.getByRole('button',{name:'← Today',exact:true}).click();await visible(page.getByRole('button',{name:'Continue setup'}));await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Contexts',exact:true}).click();await visible(page.locator('.worlds-view'));assert.equal((await current()).contextIntake.workType,'none');
   await visible(page.getByText('These shapes include illustrative values.',{exact:false}));
+  await primary('Today').click();await page.getByRole('button',{name:'Continue setup'}).click();await visible(page.getByRole('region',{name:'Functional inquiry'}));
   await page.locator('.profile-trigger').click();await page.locator('.profile-menu button').filter({hasText:first.name}).click();
-  assert.equal((await current()).id,first.id);assert.equal((await current()).observations.length,22);assert.equal((await current()).dynamicMoments.length,1);
+  await visible(page.getByRole('heading',{name:'Today',exact:true}));assert.equal((await current()).id,first.id);assert.equal((await current()).observations.length,22);assert.equal((await current()).dynamicMoments.length,1);
  });
  await check('all major views open, summary export excludes notes',async()=>{
   await primary('My profile').click();await page.getByRole('button',{name:'Compare profiles',exact:true}).click();await visible(page.locator('.compare-profiles-view'));
@@ -238,7 +258,7 @@ try{
   const before=await current();
   await page.evaluate(()=>{window.__originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('Test quota exceeded','QuotaExceededError')}});
   try{
-   await page.getByRole('button',{name:'Record a moment',exact:true}).click();
+   await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
    await page.locator('.quick-capture fieldset select').first().selectOption('level_3');
    await page.locator('.quick-capture input[type=checkbox]').check();
    await page.getByRole('button',{name:'Save moment',exact:true}).click();
@@ -685,7 +705,8 @@ try{
   await page.setViewportSize({width:1280,height:900});
   const shell=page.locator('.app-shell');
   await page.emulateMedia({reducedMotion:'reduce'});
-  const motion=await page.locator('.dashboard-widget').first().evaluate(e=>({animation:getComputedStyle(e).animationName,transition:getComputedStyle(e).transitionDuration}));
+  await page.getByRole('button',{name:'Open evidence dashboard',exact:true}).click();
+  const motion=await page.locator('.personal-dashboard-grid .dashboard-widget').first().evaluate(e=>({animation:getComputedStyle(e).animationName,transition:getComputedStyle(e).transitionDuration}));
   assert.equal(motion.animation,'none');assert.equal(motion.transition,'0s');
   assert.equal(await shell.evaluate(e=>getComputedStyle(e).getPropertyValue('--radius-card').trim()),'18px');
  });
