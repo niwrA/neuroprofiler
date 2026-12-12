@@ -15,6 +15,7 @@ const dirty=computed(()=>configuring.value&&JSON.stringify(normalizeDashboardPre
 const recording=ref(false),notice=ref(''),detailsVisible=ref(false),dailyMode=ref(''),welcomeError=ref('')
 const stage=computed(()=>homeStage(props.data.summary,props.contextReady,props.preferences,props.programmes))
 function dismissWelcome(){try{props.savePreferences({...props.preferences,welcomeDismissed:true});welcomeError.value=''}catch(e){welcomeError.value=e.message}}
+async function closeDaily(){const mode=dailyMode.value;dailyMode.value='';await nextTick();document.getElementById('daily-action-'+mode)?.focus({preventScroll:true})}
 function openDaily(mode){if(recording.value&&mode!=='checkin')return;if(mode==='checkin'){dailyMode.value='';recording.value=!recording.value}else dailyMode.value=dailyMode.value===mode?'':mode}
 const invitation=computed(()=>todayInvitation(props.data.summary,props.programmes))
 const detailed=computed(()=>detailsVisible.value||configuring.value)
@@ -67,12 +68,12 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
       </section>
       <template v-else>
        <section class="today-actions" aria-label="Daily activities"><h2>What would you like to do?</h2><p>Choose one small activity. Nothing is required.</p><div class="daily-choices">
-        <button class="discovery-choice" :disabled="recording" :aria-pressed="dailyMode==='tip'" @click="openDaily('tip')"><span><strong>Get a tip</strong><small>A small idea to try.</small></span><span aria-hidden="true">→</span></button>
+        <button class="discovery-choice" :disabled="recording" id="daily-action-tip" :aria-pressed="dailyMode==='tip'" @click="openDaily('tip')"><span><strong>Get a tip</strong><small>A small idea to try.</small></span><span aria-hidden="true">→</span></button>
         <button class="discovery-choice" :aria-expanded="recording" @click="openDaily('checkin')" aria-label="Record a moment"><span><strong>Check in</strong><small>How are you doing now?</small></span><span aria-hidden="true">→</span></button>
-        <button class="discovery-choice" :disabled="recording" :aria-pressed="dailyMode==='game'" @click="openDaily('game')"><span><strong>Play a game</strong><small>A quick puzzle, just for fun.</small></span><span aria-hidden="true">→</span></button>
-        <button class="discovery-choice" :disabled="recording" :aria-pressed="dailyMode==='question'" @click="openDaily('question')"><span><strong>Ask a practical question</strong><small>Explore ideas for everyday situations.</small></span><span aria-hidden="true">→</span></button>
+        <button class="discovery-choice" :disabled="recording" id="daily-action-game" :aria-pressed="dailyMode==='game'" @click="openDaily('game')"><span><strong>Play a game</strong><small>A quick puzzle, just for fun.</small></span><span aria-hidden="true">→</span></button>
+        <button class="discovery-choice" :disabled="recording" id="daily-action-question" :aria-pressed="dailyMode==='question'" @click="openDaily('question')"><span><strong>Ask a practical question</strong><small>Explore ideas for everyday situations.</small></span><span aria-hidden="true">→</span></button>
        </div></section>
-       <DailyActivity v-if="dailyMode&&!recording" :key="dailyMode" :mode="dailyMode" :execute="execute" @close="dailyMode=''" />
+       <DailyActivity v-if="dailyMode&&!recording" :key="dailyMode" :mode="dailyMode" :execute="execute" @close="closeDaily" />
        <section v-if="invitation.action==='research.longitudinal'" class="today-evidence"><div><h2>{{invitation.title}}</h2><p>{{invitation.description}}</p></div><button class="secondary" @click="emit('action',invitation.action)">{{invitation.label}}</button></section>
        <div class="today-evidence"><div><h2>Your observations</h2><p>{{data.summary.momentCount}} check-ins · {{data.summary.inquiryCount}} inquiries · {{(data.summary.recallCount??0)+(data.summary.responseCount??0)+(data.summary.patternCount??0)+(data.summary.learningCount??0)}} saved task attempts</p><small>Activity, not ability or completeness.</small></div><div class="dashboard-top-actions"><button class="secondary" @click="detailsVisible=true">Open evidence dashboard</button><button class="text-button" @click="emit('action','welcome.start')">{{contextReady?'Revisit initial questions':'Initial setup'}}</button></div></div>
       </template>
