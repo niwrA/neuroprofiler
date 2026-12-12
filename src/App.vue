@@ -483,7 +483,7 @@ onMounted(()=>{
     <main>
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
       <nav v-if="profilePages.some(p=>p.id===screen)||['functional-model','patterns'].includes(screen)" class="workspace-subnav participant-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id||(page.id==='functional-overview'&&['functional-model','patterns'].includes(screen))}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
-      <div v-if="activeDiscoveryItem" class="participant-return"><button class="text-button" @click="guidedAnchor?returnFromGuided(null):go('discover')">{{guidedAnchor?'← Measurement programme':'← Discover activities'}}</button><span>{{activeDiscoveryItem.label}}</span></div>
+      <div v-if="activeDiscoveryItem&&!guidedAnchor" class="participant-return"><button class="text-button" @click="go('discover')">← Discover activities</button><span>{{activeDiscoveryItem.label}}</span></div>
       <section v-if="screen === 'home'" class="home-view workspace-home">
         <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :programmes="todayProgrammes" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
         <p v-else>Loading local profile…</p>
