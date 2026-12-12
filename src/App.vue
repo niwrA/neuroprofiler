@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
+import DiscoveryHome from './components/DiscoveryHome.vue'
+import {NAV_ITEMS as navItems,PROFILE_PAGES as profilePages,discoveryItem} from './experience/participant-navigation.js'
 import MomentObservation from './components/MomentObservation.vue'
 import FacetObservation from './components/FacetObservation.vue'
 import FocusedObservation from './components/FocusedObservation.vue'
@@ -89,6 +91,7 @@ function executeCapability(id,input={}){
 }
 const momentDefinition=computed(()=>workspaceSnapshot.value?executeCapability('observation.instrument'):null)
 const dashboardInstrument=computed(()=>momentDefinition.value?.fields??[])
+const todayProgrammes=computed(()=>{workspaceRevision.value;dashboardRefresh.value;return activeProfile.value&&screen.value==='home'?executeCapability('longitudinal.history').programmes:[]})
 const dashboardData=computed(()=>{
  dashboardRefresh.value
  return activeProfile.value?readDashboard({execute:executeCapability}):null
@@ -112,6 +115,8 @@ function dashboardAction(action){
     case 'understand.model':go('functional-overview');break
     case 'understand.patterns':go('patterns');break
     case 'research.plans':openResearch('plans');break
+    case 'research.longitudinal':go('longitudinal');break
+    case 'discover':go('discover');break
     case 'research.evidence':openResearch('evidence');break
     case 'profile.map':go('map');break
     case 'profile.contexts':go('worlds');break
@@ -194,14 +199,7 @@ const visualContext = ref('self')
 const detailStat = ref(null)
 const savedNotice = ref('')
 
-const navItems = [
-  { id:'home', label:'Overview', screens:['home'] },
-  { id:'map', label:'Profile', screens:['map','worlds','compare','assessment','context-setup','context-assessment','interactive','response-speed','pattern-task','learning-task','inquiry','exploration'] },
-  { id:'observe', label:'Observe', screens:['observe','rhythms'] },
-  { id:'functional-overview', label:'Understand', screens:['functional-overview','patterns','functional-model','cognition'] },
-  { id:'research', label:'Research', screens:['research','longitudinal','method','about'] },
-]
-const profilePages=[{id:'inquiry',label:'Functional inquiry'},{id:'exploration',label:'Personal exploration'},{id:'map',label:'Original map'},{id:'worlds',label:'Contexts'},{id:'compare',label:'Compare profiles'},{id:'interactive',label:'Interactive tasks'},{id:'response-speed',label:'Response speed'},{id:'pattern-task',label:'Pattern tasks'},{id:'learning-task',label:'Learning and memory'}]
+const activeDiscoveryItem=computed(()=>discoveryItem(screen.value))
 const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'endocrine',label:'Hormonal context'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
 const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
 
@@ -484,12 +482,14 @@ onMounted(()=>{
 
     <main>
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
-      <nav v-if="['map','worlds','compare','interactive','response-speed','pattern-task','learning-task','inquiry','exploration'].includes(screen)" class="workspace-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
+      <nav v-if="profilePages.some(p=>p.id===screen)||['functional-model','patterns'].includes(screen)" class="workspace-subnav participant-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id||(page.id==='functional-overview'&&['functional-model','patterns'].includes(screen))}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
+      <div v-if="activeDiscoveryItem" class="participant-return"><button class="text-button" @click="guidedAnchor?returnFromGuided(null):go('discover')">{{guidedAnchor?'← Measurement programme':'← Discover activities'}}</button><span>{{activeDiscoveryItem.label}}</span></div>
       <section v-if="screen === 'home'" class="home-view workspace-home">
-        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
+        <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :programmes="todayProgrammes" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
         <p v-else>Loading local profile…</p>
       </section>
 
+      <DiscoveryHome v-else-if="screen==='discover'" @navigate="go" />
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="go(screen==='assessment'?'home':'worlds')" @conditions="updateAssessmentConditions" />
       <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" />
 
@@ -539,7 +539,7 @@ onMounted(()=>{
     <footer v-if="screen !== 'assessment'">
       <button class="brand" @click="go('home')"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>neuroprofile</span></button>
       <p>A private map of how you think, work, connect and recharge.</p>
-      <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy</button><button @click="go('method')">Portable profile</button><button @click="exportProfile">Export</button></div>
+      <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy &amp; portable profile</button><button @click="exportProfile">Export</button></div>
       <small>Exploratory, not diagnostic · Personal understanding workspace</small>
     </footer>
 
