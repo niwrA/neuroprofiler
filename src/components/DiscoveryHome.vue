@@ -12,7 +12,7 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
    <section v-for="group in DISCOVERY_GROUPS" :key="group.id" class="discovery-group">
     <div><h2>{{group.name}}</h2><p>{{group.description}}</p></div>
     <div class="discovery-choices">
-     <button v-for="item in group.items" :key="item.id" class="discovery-choice" @click="emit('navigate',item.id)"><span><strong>{{item.label}}</strong><small>{{item.description}}</small></span><span aria-hidden="true">→</span></button>
+     <button v-for="item in group.items" :key="item.id" class="discovery-choice" :aria-label="item.label" :aria-describedby="'discover-desc-'+item.id" @click="emit('navigate',item.id)"><span><strong>{{item.label}}</strong><small :id="'discover-desc-'+item.id">{{item.description}}</small></span><span aria-hidden="true">→</span></button>
     </div>
    </section>
   </div>
