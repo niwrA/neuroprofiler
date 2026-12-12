@@ -28,16 +28,6 @@ const topicSummary=t=>[
    <div><p class="eyebrow">Individual functional model · evidence workspace</p><h1 ref="pageHeading" tabindex="-1">How you function</h1><p>Explore what you have reported, what you have observed and what you might want to understand. These records are not a personality type or a fitted brain model.</p></div>
    <div class="overview-setting"><label for="overview-setting" id="overview-setting-label">Setting</label><select id="overview-setting" aria-labelledby="overview-setting-label" v-model="contextId"><option v-for="id in data.contextIds" :key="id" :value="id">{{ setting(id) }}</option></select></div>
   </header>
-  <div class="overview-coverage" aria-label="Recorded evidence sources">
-   <div class="dashboard-widget"><h2>Functional inquiries</h2><strong>{{ data.coverage.inquiries }}</strong><p>{{ data.coverage.inquirySettings }} settings with a saved inquiry</p><button class="widget-action" @click="emit('navigate','inquiry')">Open inquiries →</button></div>
-   <div class="dashboard-widget"><h2>Personal evaluations</h2><strong>{{ data.coverage.explorations }}</strong><p>Appraisals, intentions and optional contrasts</p><button class="widget-action" @click="emit('navigate','exploration')">Explore what matters →</button></div>
-   <div class="dashboard-widget"><h2>Momentary check-ins</h2><strong>{{ data.coverage.moments }}</strong><p>Reported states and conditions</p><button class="widget-action" @click="emit('action','observe.moment')">Open log →</button></div>
-   <div class="dashboard-widget"><h2>Recalled occasions</h2><strong>{{ data.coverage.occasions }}</strong><p>Separate reports of behavior, effort and after-effects</p><button class="widget-action" @click="emit('action','observe.facet')">Open experiences →</button></div>
-   <div class="dashboard-widget"><h2>Physiological observations</h2><strong>{{ data.coverage.physiology }}</strong><p>Sleep history, hunger, irritability and optional measured signals</p><button class="widget-action" @click="emit('action','observe.physiology')">Open physiology →</button></div>
-   <div class="dashboard-widget"><h2>Hormonal and lifespan context</h2><strong>{{ data.coverage.unassignedEndocrineReports }}</strong><p>All voluntary dated reports; not assigned to a setting</p><button class="widget-action" @click="emit('action','observe.endocrine')">Open hormonal context →</button></div>
-   <div class="dashboard-widget"><h2>Interactive tasks</h2><strong>{{ data.coverage.unassignedTaskAttempts }}</strong><p>All saved attempts; real-life setting not recorded</p><button class="widget-action" @click="emit('navigate','interactive')">Open recall tasks →</button><button class="widget-action" @click="emit('navigate','response-speed')">Response speed →</button><button class="widget-action" @click="emit('navigate','pattern-task')">Pattern tasks →</button><button class="widget-action" @click="emit('navigate','cognition')">Cognitive processes and performance →</button></div>
-  </div>
-  <p class="widget-meta">Counts describe records, not ability, importance or completeness. The setting filter applies to reports with a recorded setting only.</p>
   <div class="overview-topic-layout">
    <aside class="dashboard-widget overview-topic-list">
     <h2>Functional topics</h2><p>Select a topic to inspect its evidence.</p>
@@ -81,6 +71,16 @@ const topicSummary=t=>[
     </section>
    </div>
   </div>
+  <section class="dashboard-widget profile-evidence" aria-label="Recorded evidence sources"><h2>Recorded evidence</h2><p>Counts describe records, not ability, importance or completeness. The setting filter applies to reports with a recorded setting only.</p><div class="profile-evidence-rows">
+   <div class="profile-evidence-row"><h3>Functional inquiries</h3><strong>{{ data.coverage.inquiries }}</strong><p>{{ data.coverage.inquirySettings }} settings with a saved inquiry</p><button class="widget-action" @click="emit('navigate','inquiry')">Open inquiries →</button></div>
+   <div class="profile-evidence-row"><h3>Personal evaluations</h3><strong>{{ data.coverage.explorations }}</strong><p>Appraisals, intentions and optional contrasts</p><button class="widget-action" @click="emit('navigate','exploration')">Explore what matters →</button></div>
+   <div class="profile-evidence-row"><h3>Momentary check-ins</h3><strong>{{ data.coverage.moments }}</strong><p>Reported states and conditions</p><button class="widget-action" @click="emit('action','observe.moment')">Open log →</button></div>
+   <div class="profile-evidence-row"><h3>Recalled occasions</h3><strong>{{ data.coverage.occasions }}</strong><p>Separate reports of behavior, effort and after-effects</p><button class="widget-action" @click="emit('action','observe.facet')">Open experiences →</button></div>
+   <div class="profile-evidence-row"><h3>Physiological observations</h3><strong>{{ data.coverage.physiology }}</strong><p>Sleep history, hunger, irritability and optional measured signals</p><button class="widget-action" @click="emit('action','observe.physiology')">Open physiology →</button></div>
+   <div class="profile-evidence-row"><h3>Hormonal and lifespan context</h3><strong>{{ data.coverage.unassignedEndocrineReports }}</strong><p>All voluntary dated reports; not assigned to a setting</p><button class="widget-action" @click="emit('action','observe.endocrine')">Open hormonal context →</button></div>
+   <div class="profile-evidence-row"><h3>Interactive tasks</h3><strong>{{ data.coverage.unassignedTaskAttempts }}</strong><p>All saved attempts; real-life setting not recorded</p><button class="widget-action" @click="emit('navigate','interactive')">Open recall tasks →</button><button class="widget-action" @click="emit('navigate','response-speed')">Response speed →</button><button class="widget-action" @click="emit('navigate','pattern-task')">Pattern tasks →</button><button class="widget-action" @click="emit('navigate','cognition')">Cognitive processes and performance →</button></div>
+  </div>
+  </section>
   <section class="dashboard-widget overview-state"><h2>Reported state in context</h2><p>Latest saved moment per setting, not a reconstruction of current or continuous state.</p><p v-if="!data.recentMoments.length">No momentary reports in this selection.</p>
    <details v-for="moment in data.recentMoments" :key="moment.id"><summary>{{ setting(moment.contextId) }} · {{ stamp(moment.recordedAt) }} · {{ moment.activity }}</summary><dl class="overview-responses"><div v-for="r in moment.responses" :key="r.fieldId"><dt>{{ r.label }}</dt><dd>{{ r.responseLabel }}</dd></div></dl><small>{{ moment.instrumentVersion }}</small></details>
    <button class="secondary" @click="emit('action','observe.moment')">Inspect momentary observations</button>

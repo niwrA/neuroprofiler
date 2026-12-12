@@ -9541,55 +9541,55 @@
         "standard",
         "assistive"
       ],
-      "experience": "Accessible composable browser UI; no forced tests or diagnosis.",
+      "experience": "Participant-first browser UI: Today offers one optional activity based on recorded coverage; Discover organizes reflection and cognitive tasks; Observe records daily experience; My profile prioritizes evidence; Over time supports repeated measurement and research. Detailed dashboard and methods are optional supporting views. No forced tests or diagnosis. Proposed play and ask experiences remain future journeys.",
       "status": "draft",
       "presentation": {
         "initialView": "home",
         "views": [
           {
             "id": "home",
-            "name": "Overview",
-            "purpose": "Entry and personal goals",
+            "name": "Today",
+            "purpose": "Focused entry and optional next activity, with detailed evidence dashboard on request.",
             "controls": [
               {
                 "id": "nav-home",
-                "label": "Overview",
+                "label": "Today",
                 "kind": "navigation",
                 "event": "go-home"
               },
               {
                 "id": "nav-play",
-                "label": "Play",
+                "label": "Play (planned)",
                 "kind": "navigation",
                 "event": "go-play"
               },
               {
                 "id": "nav-measure",
-                "label": "Measure",
+                "label": "Discover and Observe",
                 "kind": "navigation",
                 "event": "go-measure"
               },
               {
                 "id": "nav-understand",
-                "label": "Understand",
+                "label": "My profile",
                 "kind": "navigation",
                 "event": "go-understand"
               },
               {
                 "id": "nav-ask",
-                "label": "Ask",
+                "label": "Ask (planned)",
                 "kind": "navigation",
                 "event": "go-ask"
               },
               {
                 "id": "nav-experiment",
-                "label": "Experiment",
+                "label": "Over time",
                 "kind": "navigation",
                 "event": "go-experiment"
               },
               {
                 "id": "nav-export",
-                "label": "Portable model",
+                "label": "Methods and portable model",
                 "kind": "navigation",
                 "event": "go-export"
               },
@@ -9627,48 +9627,48 @@
           },
           {
             "id": "play",
-            "name": "Play",
+            "name": "Play (planned)",
             "purpose": "Voluntary daily challenge",
             "controls": [
               {
                 "id": "nav-home",
-                "label": "Overview",
+                "label": "Today",
                 "kind": "navigation",
                 "event": "go-home"
               },
               {
                 "id": "nav-play",
-                "label": "Play",
+                "label": "Play (planned)",
                 "kind": "navigation",
                 "event": "go-play"
               },
               {
                 "id": "nav-measure",
-                "label": "Measure",
+                "label": "Discover and Observe",
                 "kind": "navigation",
                 "event": "go-measure"
               },
               {
                 "id": "nav-understand",
-                "label": "Understand",
+                "label": "My profile",
                 "kind": "navigation",
                 "event": "go-understand"
               },
               {
                 "id": "nav-ask",
-                "label": "Ask",
+                "label": "Ask (planned)",
                 "kind": "navigation",
                 "event": "go-ask"
               },
               {
                 "id": "nav-experiment",
-                "label": "Experiment",
+                "label": "Over time",
                 "kind": "navigation",
                 "event": "go-experiment"
               },
               {
                 "id": "nav-export",
-                "label": "Portable model",
+                "label": "Methods and portable model",
                 "kind": "navigation",
                 "event": "go-export"
               },
@@ -9700,48 +9700,48 @@
           },
           {
             "id": "measure",
-            "name": "Measure",
-            "purpose": "Versioned task observations",
+            "name": "Discover and Observe",
+            "purpose": "Choose reflection or cognitive activities, or record daily observations through dedicated participant destinations.",
             "controls": [
               {
                 "id": "nav-home",
-                "label": "Overview",
+                "label": "Today",
                 "kind": "navigation",
                 "event": "go-home"
               },
               {
                 "id": "nav-play",
-                "label": "Play",
+                "label": "Play (planned)",
                 "kind": "navigation",
                 "event": "go-play"
               },
               {
                 "id": "nav-measure",
-                "label": "Measure",
+                "label": "Discover and Observe",
                 "kind": "navigation",
                 "event": "go-measure"
               },
               {
                 "id": "nav-understand",
-                "label": "Understand",
+                "label": "My profile",
                 "kind": "navigation",
                 "event": "go-understand"
               },
               {
                 "id": "nav-ask",
-                "label": "Ask",
+                "label": "Ask (planned)",
                 "kind": "navigation",
                 "event": "go-ask"
               },
               {
                 "id": "nav-experiment",
-                "label": "Experiment",
+                "label": "Over time",
                 "kind": "navigation",
                 "event": "go-experiment"
               },
               {
                 "id": "nav-export",
-                "label": "Portable model",
+                "label": "Methods and portable model",
                 "kind": "navigation",
                 "event": "go-export"
               },
@@ -9809,48 +9809,48 @@
           },
           {
             "id": "understand",
-            "name": "Understand",
-            "purpose": "Model evidence and lenses",
+            "name": "My profile",
+            "purpose": "Prioritize functional topic evidence and support cognitive evidence, original map, contexts and profile comparison.",
             "controls": [
               {
                 "id": "nav-home",
-                "label": "Overview",
+                "label": "Today",
                 "kind": "navigation",
                 "event": "go-home"
               },
               {
                 "id": "nav-play",
-                "label": "Play",
+                "label": "Play (planned)",
                 "kind": "navigation",
                 "event": "go-play"
               },
               {
                 "id": "nav-measure",
-                "label": "Measure",
+                "label": "Discover and Observe",
                 "kind": "navigation",
                 "event": "go-measure"
               },
               {
                 "id": "nav-understand",
-                "label": "Understand",
+                "label": "My profile",
                 "kind": "navigation",
                 "event": "go-understand"
               },
               {
                 "id": "nav-ask",
-                "label": "Ask",
+                "label": "Ask (planned)",
                 "kind": "navigation",
                 "event": "go-ask"
               },
               {
                 "id": "nav-experiment",
-                "label": "Experiment",
+                "label": "Over time",
                 "kind": "navigation",
                 "event": "go-experiment"
               },
               {
                 "id": "nav-export",
-                "label": "Portable model",
+                "label": "Methods and portable model",
                 "kind": "navigation",
                 "event": "go-export"
               },
@@ -9888,48 +9888,48 @@
           },
           {
             "id": "ask",
-            "name": "Ask",
+            "name": "Ask (planned)",
             "purpose": "Personal questions and opportunities",
             "controls": [
               {
                 "id": "nav-home",
-                "label": "Overview",
+                "label": "Today",
                 "kind": "navigation",
                 "event": "go-home"
               },
               {
                 "id": "nav-play",
-                "label": "Play",
+                "label": "Play (planned)",
                 "kind": "navigation",
                 "event": "go-play"
               },
               {
                 "id": "nav-measure",
-                "label": "Measure",
+                "label": "Discover and Observe",
                 "kind": "navigation",
                 "event": "go-measure"
               },
               {
                 "id": "nav-understand",
-                "label": "Understand",
+                "label": "My profile",
                 "kind": "navigation",
                 "event": "go-understand"
               },
               {
                 "id": "nav-ask",
-                "label": "Ask",
+                "label": "Ask (planned)",
                 "kind": "navigation",
                 "event": "go-ask"
               },
               {
                 "id": "nav-experiment",
-                "label": "Experiment",
+                "label": "Over time",
                 "kind": "navigation",
                 "event": "go-experiment"
               },
               {
                 "id": "nav-export",
-                "label": "Portable model",
+                "label": "Methods and portable model",
                 "kind": "navigation",
                 "event": "go-export"
               },
@@ -9955,48 +9955,48 @@
           },
           {
             "id": "experiment",
-            "name": "Experiment",
-            "purpose": "Plan and review",
+            "name": "Over time",
+            "purpose": "Review repeated measurement and voluntary research over time.",
             "controls": [
               {
                 "id": "nav-home",
-                "label": "Overview",
+                "label": "Today",
                 "kind": "navigation",
                 "event": "go-home"
               },
               {
                 "id": "nav-play",
-                "label": "Play",
+                "label": "Play (planned)",
                 "kind": "navigation",
                 "event": "go-play"
               },
               {
                 "id": "nav-measure",
-                "label": "Measure",
+                "label": "Discover and Observe",
                 "kind": "navigation",
                 "event": "go-measure"
               },
               {
                 "id": "nav-understand",
-                "label": "Understand",
+                "label": "My profile",
                 "kind": "navigation",
                 "event": "go-understand"
               },
               {
                 "id": "nav-ask",
-                "label": "Ask",
+                "label": "Ask (planned)",
                 "kind": "navigation",
                 "event": "go-ask"
               },
               {
                 "id": "nav-experiment",
-                "label": "Experiment",
+                "label": "Over time",
                 "kind": "navigation",
                 "event": "go-experiment"
               },
               {
                 "id": "nav-export",
-                "label": "Portable model",
+                "label": "Methods and portable model",
                 "kind": "navigation",
                 "event": "go-export"
               },
@@ -10016,48 +10016,48 @@
           },
           {
             "id": "export",
-            "name": "Portable model",
+            "name": "Methods and portable model",
             "purpose": "Preview and download",
             "controls": [
               {
                 "id": "nav-home",
-                "label": "Overview",
+                "label": "Today",
                 "kind": "navigation",
                 "event": "go-home"
               },
               {
                 "id": "nav-play",
-                "label": "Play",
+                "label": "Play (planned)",
                 "kind": "navigation",
                 "event": "go-play"
               },
               {
                 "id": "nav-measure",
-                "label": "Measure",
+                "label": "Discover and Observe",
                 "kind": "navigation",
                 "event": "go-measure"
               },
               {
                 "id": "nav-understand",
-                "label": "Understand",
+                "label": "My profile",
                 "kind": "navigation",
                 "event": "go-understand"
               },
               {
                 "id": "nav-ask",
-                "label": "Ask",
+                "label": "Ask (planned)",
                 "kind": "navigation",
                 "event": "go-ask"
               },
               {
                 "id": "nav-experiment",
-                "label": "Experiment",
+                "label": "Over time",
                 "kind": "navigation",
                 "event": "go-experiment"
               },
               {
                 "id": "nav-export",
-                "label": "Portable model",
+                "label": "Methods and portable model",
                 "kind": "navigation",
                 "event": "go-export"
               },
