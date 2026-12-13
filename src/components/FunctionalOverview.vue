@@ -1,9 +1,11 @@
 <script setup>
+import ParticipantSectionNav from './ParticipantSectionNav.vue'
+import {PROFILE_SECTIONS} from '../experience/section-navigation.js'
 import {computed,onMounted,ref} from 'vue'
 import {contexts} from '../data.js'
 import ExplorationReport from './ExplorationReport.vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number,selection:{type:Object,required:true}})
-const pageHeading=ref(null)
+const pageHeading=ref(null),section=ref('topics')
 onMounted(()=>pageHeading.value?.focus({preventScroll:true}))
 const emit=defineEmits(['update:selection','relation','navigate','action'])
 const contextId=computed({get:()=>props.selection.contextId,set:v=>emit('update:selection',{...props.selection,contextId:v})})
@@ -25,10 +27,11 @@ const topicSummary=t=>[
 <template>
  <section class="workspace-view functional-overview" aria-label="Functional overview">
   <header class="functional-overview-header">
-   <div><p class="eyebrow">Individual functional model · evidence workspace</p><h1 ref="pageHeading" tabindex="-1">How you function</h1><p>Explore what you have reported, what you have observed and what you might want to understand. These records are not a personality type or a fitted brain model.</p></div>
+   <div><p class="eyebrow">My profile</p><h1 ref="pageHeading" tabindex="-1">How you function</h1><p>Explore your experiences, preferences and observations. This is a developing picture of you, not a personality type or a fitted brain model.</p></div>
    <div class="overview-setting"><label for="overview-setting" id="overview-setting-label">Setting</label><select id="overview-setting" aria-labelledby="overview-setting-label" v-model="contextId"><option v-for="id in data.contextIds" :key="id" :value="id">{{ setting(id) }}</option></select></div>
   </header>
-  <div class="overview-topic-layout">
+  <ParticipantSectionNav :items="PROFILE_SECTIONS" v-model="section" label="Explore your profile" />
+  <div v-if="section==='topics'" class="overview-topic-layout">
    <aside class="dashboard-widget overview-topic-list">
     <h2>Functional topics</h2><p>Select a topic to inspect its evidence.</p>
     <div class="overview-mobile-topic"><label id="overview-topic-mobile-label" for="overview-topic-mobile">Select functional topic</label><select id="overview-topic-mobile" aria-labelledby="overview-topic-mobile-label" v-model="topicId"><option v-for="t in data.topics" :key="t.id" :value="t.id">{{ t.label }} — {{ topicSummary(t) }}</option></select></div>
@@ -71,6 +74,7 @@ const topicSummary=t=>[
     </section>
    </div>
   </div>
+  <template v-if="section==='evidence'">
   <section class="dashboard-widget profile-evidence" aria-label="Recorded evidence sources"><h2>Recorded evidence</h2><p>Counts describe records, not ability, importance or completeness. The setting filter applies to reports with a recorded setting only.</p><div class="profile-evidence-rows">
    <div class="profile-evidence-row"><h3>Functional inquiries</h3><strong>{{ data.coverage.inquiries }}</strong><p>{{ data.coverage.inquirySettings }} settings with a saved inquiry</p><button class="widget-action" @click="emit('navigate','inquiry')">Open inquiries →</button></div>
    <div class="profile-evidence-row"><h3>Personal evaluations</h3><strong>{{ data.coverage.explorations }}</strong><p>Appraisals, intentions and optional contrasts</p><button class="widget-action" @click="emit('navigate','exploration')">Explore what matters →</button></div>
@@ -85,9 +89,12 @@ const topicSummary=t=>[
    <details v-for="moment in data.recentMoments" :key="moment.id"><summary>{{ setting(moment.contextId) }} · {{ stamp(moment.recordedAt) }} · {{ moment.activity }}</summary><dl class="overview-responses"><div v-for="r in moment.responses" :key="r.fieldId"><dt>{{ r.label }}</dt><dd>{{ r.responseLabel }}</dd></div></dl><small>{{ moment.instrumentVersion }}</small></details>
    <button class="secondary" @click="emit('action','observe.moment')">Inspect momentary observations</button>
   </section>
+  </template>
+  <template v-if="section==='questions'">
   <section class="dashboard-widget"><h2>Candidate relationships and open questions</h2><p>These are the existing research questions, not inferred connections in your brain. Counts come from the original momentary-pair analysis for the selected setting.</p>
    <div class="overview-questions"><article v-for="q in data.questions" :key="q.id" class="research-alternative"><p class="eyebrow">Untested candidate</p><h3>{{ q.title }}</h3><p>{{ q.prediction }}</p><p>{{ q.usableEpisodes }} usable pairs · {{ q.displayableStrata }} groups meeting the descriptive display rule</p><button class="secondary" @click="emit('relation',q.id,contextId)">Inspect evidence and alternatives →</button></article></div>
   </section>
-  <section class="dashboard-widget"><h2>Other evidence and interpretive boundaries</h2><ul><li v-for="limit in data.limits" :key="limit">{{ limit }}</li></ul><div class="dashboard-top-actions"><button class="secondary" @click="emit('navigate','map')">Original questionnaire map</button><button class="secondary" @click="emit('navigate','patterns')">Original patterns and focused research</button><button class="secondary" @click="emit('action','research.plans')">Observation plans</button><button class="secondary" @click="emit('action','research.evidence')">Instrument and evidence review</button></div></section>
+  <details class="participant-disclosure"><summary>Other evidence and interpretive boundaries</summary><ul><li v-for="limit in data.limits" :key="limit">{{ limit }}</li></ul><div class="dashboard-top-actions"><button class="secondary" @click="emit('navigate','map')">Original questionnaire map</button><button class="secondary" @click="emit('navigate','patterns')">Original patterns and focused research</button><button class="secondary" @click="emit('action','research.plans')">Observation plans</button><button class="secondary" @click="emit('action','research.evidence')">Instrument and evidence review</button></div></details>
+  </template>
  </section>
 </template>

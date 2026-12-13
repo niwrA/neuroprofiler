@@ -63,7 +63,7 @@ onBeforeUnmount(()=>{alive=false;clearInterval(timer);if(session.value)try{props
   </section>
   <p v-if="error" role="alert">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
   <section v-if="!session" class="dashboard-widget"><h2>Saved learning sessions</h2><p v-if="!history.length">No saved sessions.</p><article class="widget-entry" v-for="r in history" :key="r.id"><h3>{{new Date(r.acquiredAt).toLocaleString()}} · {{r.formId}}</h3><p>{{labels[r.status]}}</p><p>Acquisition: {{r.summary.rounds.map(x=>x.correct+'/'+x.total).join(' → ')}}</p><template v-if="r.summary.delayed"><p>Recorded interval: {{Math.round(r.summary.delayed.intervalMs/60000)}} min · recall {{r.summary.delayed.recall.correct}}/{{r.summary.delayed.recall.total}} · recognition {{r.summary.delayed.recognition.correct}}/{{r.summary.delayed.recognition.total}}</p></template><template v-else-if="r.status==='waiting'"><p>Available from {{new Date(r.availableAt).toLocaleString()}}.</p></template><button v-if="r.status==='available'" class="primary" :disabled="linkEnabled&&conflict" @click="start(r.id)">Begin delayed retrieval</button><button class="text-button" @click="remove(r.id)">Delete result</button></article></section>
-  <section class="dashboard-widget"><h2>Interpretive boundaries</h2><ul><li v-for="l in catalog.limitations" :key="l">{{l}}</li></ul></section>
+  <details v-if="!session" class="participant-disclosure"><summary>Interpretive boundaries</summary><ul><li v-for="l in catalog.limitations" :key="l">{{l}}</li></ul></details>
  </section>
 </template>
 <style scoped>

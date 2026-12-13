@@ -1,4 +1,6 @@
 <script setup>
+import ParticipantSectionNav from './ParticipantSectionNav.vue'
+import {MEASUREMENT_SECTIONS,measurementEntry} from '../experience/section-navigation.js'
 import LongitudinalOutcomeSeries from './LongitudinalOutcomeSeries.vue'
 import {computed,ref,onMounted,onBeforeUnmount,watch} from 'vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number,guidedReturn:{type:Object,default:null}})
@@ -11,6 +13,7 @@ const request=computed(()=>({startDate:date.value,weeks:Number(weeks.value),zone
 const key=computed(()=>JSON.stringify(request.value)),validPreview=computed(()=>draftPreview.value&&previewKey.value===key.value)
 const history=computed(()=>{props.revision;tick.value;return props.execute('longitudinal.history')})
 const exposure=computed(()=>{props.revision;return props.execute('longitudinal.exposures')})
+const section=ref(measurementEntry(history.value.programmes.length>0,!!props.guidedReturn))
 const programme=computed(()=>history.value.programmes.find(p=>p.id===selected.value)||history.value.programmes[0])
 const occurrence=computed(()=>programme.value?.occurrences.find(o=>o.id===slotId.value))
 const statuses=['completed','late','partial','due','planned','missed','skipped','unavailable','paused','stopped']
@@ -25,10 +28,10 @@ const guidance=computed(()=>{props.revision;tick.value;return programme.value&&o
 const occurrenceFilter=ref('all')
 const occurrenceGroups=computed(()=>{const groups=new Map();for(const o of programme.value?.occurrences??[]){const matches=occurrenceFilter.value==='all'||o.id===slotId.value||(occurrenceFilter.value==='actionable'&&['due','partial','missed'].includes(o.status))||(occurrenceFilter.value==='future'&&o.status==='planned')||(occurrenceFilter.value==='history'&&!['planned','due'].includes(o.status));if(!matches)continue;const date=o.plannedLocalTime.slice(0,10);if(!groups.has(date))groups.set(date,[]);groups.get(date).push(o)}return [...groups.entries()]})
 function launch(a){if(a.canStart&&programme.value&&occurrence.value)emit('launch-anchor',{id:programme.value.id,occurrenceId:occurrence.value.id,kind:a.kind,variantId:a.id})}
-watch(()=>props.guidedReturn,r=>{if(!r)return;const p=history.value.programmes.find(x=>x.id===r.id);if(p&&p.occurrences.some(o=>o.id===r.occurrenceId)){selected.value=r.id;slotId.value=r.occurrenceId;recordKey.value='';if(r.recordId){const candidate=candidates.value.find(x=>x.recordId===r.recordId&&x.kind===r.kind&&x.variantId===r.variantId);if(candidate){recordKey.value=candidate.kind+':'+candidate.recordId;notice.value='Result saved. Confirm attachment to the selected occurrence.'}else notice.value='Result saved independently, but it is no longer eligible to attach to this occurrence.'}}else if(r.recordId)notice.value='Result saved independently; the selected occurrence is unavailable.';emit('return-consumed')},{immediate:true})
+watch(()=>props.guidedReturn,r=>{if(!r)return;section.value='schedule';const p=history.value.programmes.find(x=>x.id===r.id);if(p&&p.occurrences.some(o=>o.id===r.occurrenceId)){selected.value=r.id;slotId.value=r.occurrenceId;recordKey.value='';if(r.recordId){const candidate=candidates.value.find(x=>x.recordId===r.recordId&&x.kind===r.kind&&x.variantId===r.variantId);if(candidate){recordKey.value=candidate.kind+':'+candidate.recordId;notice.value='Result saved. Confirm attachment to the selected occurrence.'}else notice.value='Result saved independently, but it is no longer eligible to attach to this occurrence.'}}else if(r.recordId)notice.value='Result saved independently; the selected occurrence is unavailable.';emit('return-consumed')},{immediate:true})
 function run(id,input){try{error.value='';notice.value='';return props.execute(id,input)}catch(e){error.value=e.message;return null}}
 function preview(){const p=run('longitudinal.preview',{request:request.value});if(p){draftPreview.value=p;previewKey.value=key.value;confirmed.value=false}}
-function create(){if(!validPreview.value||!confirmed.value)return;const p=run('longitudinal.create',{request:request.value,confirmed:true});if(p){selected.value=p.id;slotId.value='';recordKey.value='';draftPreview.value=null;confirmed.value=false;notice.value='Programme saved locally.'}}
+function create(){if(!validPreview.value||!confirmed.value)return;const p=run('longitudinal.create',{request:request.value,confirmed:true});if(p){selected.value=p.id;slotId.value='';recordKey.value='';draftPreview.value=null;confirmed.value=false;section.value='schedule';notice.value='Programme saved locally.'}}
 function command(id,input,message){const x=run(id,input);if(x){notice.value=message;tick.value++}return x}
 function transition(type){if(!programme.value)return;if(type==='stop'&&!window.confirm('Stop this programme permanently? Existing evidence will remain.'))return;command('longitudinal.transition',{id:programme.value.id,type,confirmed:true},'Programme updated.')}
 function attach(){const r=candidates.value.find(r=>r.kind+':'+r.recordId===recordKey.value);if(!r||!occurrence.value)return;if(command('longitudinal.attach',{id:programme.value.id,occurrenceId:occurrence.value.id,kind:r.kind,recordId:r.recordId,confirmed:true},'Saved result linked.'))recordKey.value=''}
@@ -41,9 +44,10 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
 </script>
 <template>
  <section class="workspace-view longitudinal" aria-label="Longitudinal measurement programmes">
-  <header class="page-intro"><p class="eyebrow">Research · repeated measurement</p><h1>Your personal measurement rhythm</h1><p>Choose fixed weekly times for four to twelve weeks. Keep measurement protocols stable and review participation separately from task performance. No diagnosis or fitted cycle is inferred.</p></header>
-  <section class="dashboard-widget">
-   <h2>Plan a programme</h2>
+  <header class="page-intro"><p class="eyebrow">Over time</p><h1>Your personal measurement rhythm</h1><p>Explore how your performance varies by returning to the same short activities over several weeks. Choose a rhythm that suits you.</p></header>
+  <ParticipantSectionNav :items="MEASUREMENT_SECTIONS" v-model="section" label="Measurement programme views" />
+  <section v-show="section==='plan'" class="dashboard-widget">
+   <h2>Plan a programme</h2><p>Choose fixed weekly times for four to twelve weeks. Preview the number of activities before deciding whether to save.</p>
    <div class="schedule-fields">
     <label>Start date <input v-model="date" type="date"></label>
     <label>Weeks <input v-model.number="weeks" type="number" min="4" max="12"></label>
@@ -62,16 +66,18 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
    </div>
   </section>
   <p v-if="error" role="alert">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
-  <section class="dashboard-widget"><h2>My programmes</h2><p v-if="history.excludedCount">Some stored programmes could not be validated. Private raw export preserves them; modifications are blocked.</p><div v-if="history.timezoneReview.length" role="status"><p>Some saved schedules differ from this device’s current timezone rules. They remain unchanged in private raw export and cannot be edited until reviewed.</p><ul><li v-for="p in history.timezoneReview" :key="p.id">{{p.startDate}} · {{p.zone}} · {{p.nominalCount}} stored slots · needs timezone review</li></ul></div><p v-if="!programme">No saved programme.</p>
+  <section v-show="section==='schedule'" class="dashboard-widget"><h2>My programmes</h2><p v-if="history.excludedCount">Some stored programmes could not be validated. Private raw export preserves them; modifications are blocked.</p><div v-if="history.timezoneReview.length" role="status"><p>Some saved schedules differ from this device’s current timezone rules. They remain unchanged in private raw export and cannot be edited until reviewed.</p><ul><li v-for="p in history.timezoneReview" :key="p.id">{{p.startDate}} · {{p.zone}} · {{p.nominalCount}} stored slots · needs timezone review</li></ul></div><div v-if="!programme"><p>No saved programme yet. You can set one up whenever you want.</p><button class="primary" @click="section='plan'">Set up a plan</button></div>
    <template v-else>
     <label for="longitudinal-programme-select">Programme</label><select id="longitudinal-programme-select" :value="programme.id" @change="selected=$event.target.value;slotId='';recordKey=''"><option v-for="p in history.programmes" :key="p.id" :value="p.id">{{p.request.startDate}} · {{p.request.weeks}} weeks · {{p.status}}</option></select>
     <p>{{programme.request.zone}} · {{programme.status}} · {{programme.nominalCount}} planned occurrences</p>
-    <div class="schedule-counts"><div v-for="s in statuses" :key="s"><strong>{{programme.counts[s]}}</strong><span>{{names[s]}}</span></div></div>
+    <p class="participant-summary"><strong>{{programme.counts.due}} due</strong> · {{programme.counts.completed}} on time · {{programme.counts.late}} late · {{programme.counts.planned}} planned</p>
+    <details class="participant-disclosure"><summary>All participation counts</summary><div class="schedule-counts"><div v-for="s in statuses" :key="s"><strong>{{programme.counts[s]}}</strong><span>{{names[s]}}</span></div></div></details>
     <p v-if="programme.unresolvedLinks">{{programme.unresolvedLinks}} linked source(s) are unavailable. These cannot count as completed.</p>
+    <details class="participant-disclosure"><summary>Manage this programme</summary>
     <button v-if="programme.status==='active'" class="secondary" @click="transition('pause')">Pause</button>
     <button v-if="programme.status==='paused'" class="secondary" @click="transition('resume')">Resume</button>
     <button v-if="programme.status!=='stopped'" class="secondary" @click="transition('stop')">Stop</button>
-    <button class="text-button" @click="remove">Delete programme</button>
+    <button class="text-button" @click="remove">Delete programme</button></details>
     <h3>Choose an occurrence</h3><p>Planned times are in {{programme.request.zone}}. Saved results show their reported actual local timezone, or UTC if not reported.</p>
     <label for="longitudinal-occurrence-filter">Show occurrences</label><select id="longitudinal-occurrence-filter" v-model="occurrenceFilter"><option value="all">All occurrences</option><option value="actionable">Due, partial or missed</option><option value="future">Upcoming</option><option value="history">History and unavailable</option></select>
     <label for="longitudinal-occurrence-select">Planned occurrence</label><select id="longitudinal-occurrence-select" v-model="slotId" @change="recordKey=''"><option value="">Select a date and time</option><optgroup v-for="[date,rows] in occurrenceGroups" :key="date" :label="date"><option v-for="o in rows" :key="o.id" :value="o.id">{{o.plannedLocalTime.replace('T',' ')}} · {{names[o.status]}}</option></optgroup></select>
@@ -91,10 +97,12 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
     </template>
    </template>
   </section>
+  <template v-if="section==='details'">
   <section class="dashboard-widget"><h2>Known practice exposure</h2><p>{{exposure.entries.length}} saved completed anchor attempts, including {{exposure.entries.reduce((n,r)=>n+r.practiceTrials,0)}} recorded practice trials. This is not a complete exposure history.</p><p>{{exposure.starts.length}} opted-in anchor starts; {{exposure.starts.filter(r=>r.resultStatus==='no_matching_saved_result').length}} have no matching saved result. These are not additional independent attempts or failed tests.</p><details v-if="exposure.starts.length"><summary>Review retained starts</summary><ul><li v-for="r in exposure.starts" :key="r.kind+':'+r.id">{{new Date(r.startedAt).toISOString().slice(0,16).replace('T',' ')}} UTC · {{r.variantId}} · {{r.resultStatus==='saved_result_available'?'Saved result available':'No matching saved result'}}</li></ul></details><p v-if="exposure.excludedStartCount===null||exposure.excludedStartCount>0" role="status">Some start evidence could not be validated. Private raw export retains it.</p><button v-if="exposure.starts.length||exposure.excludedStartCount===null||exposure.excludedStartCount>0" class="secondary" @click="clearStarts">Clear retained start markers</button><ul><li v-for="l in exposure.limitations" :key="l">{{l}}</li></ul></section>
   <section class="dashboard-widget"><h2>Actual measurement time</h2><p>{{exposure.entries.filter(r=>r.temporalContext.context?.zone).length}} of {{exposure.entries.length}} saved anchors have a reported timezone. {{exposure.entries.filter(r=>r.temporalContext.context?.minutesSinceWaking!=null).length}} have estimated time since waking.</p><p v-if="exposure.entries.some(r=>r.temporalContext.status==='invalid')" role="status">Some saved results have invalid optional time context. Their outcomes are retained.</p><details v-if="exposure.entries.some(r=>r.temporalContext.status==='recorded')"><summary>Review reported time context</summary><ul><li v-for="r in exposure.entries.filter(r=>r.temporalContext.status==='recorded')" :key="r.kind+':'+r.recordId">{{label(r)}} · {{timeLabel(r)}} · {{r.temporalContext.context.minutesSinceWaking===null?'Time awake not reported':r.temporalContext.context.minutesSinceWaking+' min awake (estimated)'}}</li></ul></details><p>Missing time context is not reconstructed. Local clock time and time awake do not establish circadian phase or sleep pressure.</p></section>
-  <LongitudinalOutcomeSeries :execute="execute" :revision="revision" :tick="tick" :programme-id="programme?.id??null" :anchors="catalog.anchors" />
-  <section class="dashboard-widget"><h2>Interpretive boundaries</h2><ul><li v-for="l in catalog.limitations" :key="l">{{l}}</li></ul><p>Reminder delivery and practice-adjusted statistical estimates are not yet implemented.</p></section>
+  <details class="participant-disclosure"><summary>What these measurements can and cannot tell us</summary><ul><li v-for="l in catalog.limitations" :key="l">{{l}}</li></ul><p>Reminder delivery and practice-adjusted statistical estimates are not yet implemented.</p></details>
+  </template>
+  <LongitudinalOutcomeSeries v-if="section==='results'" :execute="execute" :revision="revision" :tick="tick" :programme-id="programme?.id??null" :anchors="catalog.anchors" />
  </section>
 </template>
 <style scoped>

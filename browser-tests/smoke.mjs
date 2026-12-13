@@ -245,7 +245,7 @@ try{
  });
  await check('all major views open, summary export excludes notes',async()=>{
   await primary('My profile').click();await page.getByRole('button',{name:'Compare profiles',exact:true}).click();await visible(page.locator('.compare-profiles-view'));
-  await primary('My profile').click();await visible(page.getByRole('region',{name:'Functional overview'}));await page.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();await visible(page.locator('.functional-model-page'));
+  await primary('My profile').click();await visible(page.getByRole('region',{name:'Functional overview'}));await page.getByRole('button',{name:'Questions to explore',exact:true}).click();await page.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();await visible(page.locator('.functional-model-page'));
   await primary('Observe').click();await visible(page.getByRole('region',{name:'Individual dynamics pilot'}));
   await page.getByRole('button',{name:'Recent experience',exact:true}).click();await visible(page.getByRole('region',{name:'Multidimensional measurement pilot'}));
   await page.getByRole('button',{name:'Focused check-in',exact:true}).click();await visible(page.getByRole('region',{name:'Personal research log'}));
@@ -443,7 +443,7 @@ try{
   await region.getByLabel('Setting',{exact:true}).selectOption('work');
   await visible(region.getByText('Switch to All settings to inspect unassigned task attempts.',{exact:false}));
   assert.equal(await region.getByText('Exact sequences',{exact:true}).count(),0);
-  await region.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
+  await region.getByRole('button',{name:'Questions to explore',exact:true}).click();await region.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
   await visible(page.locator('.functional-model-page'));
   assert.equal(await page.locator('#functional-context').inputValue(),'work');
   assert.ok(await page.locator('.functional-model-page h1').evaluate(e=>e===document.activeElement));
@@ -465,7 +465,7 @@ try{
  await check('competing explanations show conceptual alternatives and preserve selected context',async()=>{
   await primary('My profile').click();const overview=page.getByRole('region',{name:'Functional overview'});
   await overview.getByRole('combobox',{name:'Setting',exact:true}).selectOption('self');
-  await overview.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
+  await overview.getByRole('button',{name:'Questions to explore',exact:true}).click();await overview.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
   const region=page.getByRole('region',{name:'Competing explanations'});
   await visible(region.getByRole('heading',{name:'Competing explanations'}));
   await visible(region.getByRole('heading',{name:'Forward temporal association'}));
@@ -489,7 +489,7 @@ try{
   const before=await current();
   async function openForwardPlan(setting){
    await primary('My profile').click();
-   await overview.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
+   await overview.getByRole('button',{name:'Questions to explore',exact:true}).click();await overview.getByRole('button',{name:'Inspect evidence and alternatives'}).first().click();
    await page.locator('#functional-relation').selectOption('pressure-stress');
    await page.locator('#functional-context').selectOption(setting);
    await region.getByRole('button',{name:/^Reverse temporal association/}).click();
@@ -520,11 +520,13 @@ try{
   await region.getByRole('button',{name:'Save physiological observation'}).click();
   await visible(region.getByText('Physiological observation saved locally.',{exact:true}));
   const saved=(await current()).physiologyRecords.at(-1);assert.equal(saved.reports.hunger,'level_4');assert.equal(saved.reports.irritability,'level_3');assert.equal(saved.timing.sleepMinutes24h,420);assert.equal(saved.glucose,null);
+  await region.getByRole('button',{name:'My history',exact:true}).click();
   await visible(region.getByText('1 of 1 observations contain both ordinal reports.',{exact:true}));
+  await region.getByRole('button',{name:'Learn more',exact:true}).click();
   const path=region.locator('.sleep-pressure-plot path').last(),before=await path.getAttribute('d');
   await region.getByRole('slider',{name:/Illustrative wake duration/}).fill('12');
   assert.notEqual(await path.getAttribute('d'),before);
-  await primary('My profile').click();await visible(page.getByRole('heading',{name:'Physiological observations'}));
+  await primary('My profile').click();await page.getByRole('button',{name:'My observations',exact:true}).click();await visible(page.getByRole('heading',{name:'Physiological observations'}));
  });
  await check('voluntary endocrine observations preserve reported stage, date and independent symptoms',async()=>{
   await primary('Observe').click();await page.getByRole('button',{name:'Hormonal context',exact:true}).click();
@@ -541,8 +543,9 @@ try{
   await region.getByRole('button',{name:'Save hormonal context'}).click();await visible(region.getByText('Hormonal context saved locally.',{exact:true}));
   const saved=(await current()).endocrineRecords;
   assert.equal(saved.length,2);assert.equal(saved[0].stage,null);assert.deepEqual(saved[1].stage,{id:'perimenopause',source:'self_report'});assert.equal(saved[1].symptoms.sleepDisruption,'moderate');
+  await region.getByRole('button',{name:'My history',exact:true}).click();
   await region.getByText('Calendar gaps between reported onset dates',{exact:true}).click();await visible(region.getByText('2026-10-10 → 2026-11-12 · 33 days',{exact:true}));
-  await primary('My profile').click();await visible(page.getByRole('heading',{name:'Hormonal and lifespan context'}));
+  await primary('My profile').click();await page.getByRole('button',{name:'My observations',exact:true}).click();await visible(page.getByRole('heading',{name:'Hormonal and lifespan context'}));
  });
  await check('cognitive process view preserves explicitly linked pre-task observations and historical attempts',async()=>{
   await primary('Discover').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
@@ -643,8 +646,13 @@ try{
   await region.getByRole('checkbox',{name:/Save this schedule/}).check();
   await region.getByRole('button',{name:'Create programme'}).click();await visible(region.getByText('Programme saved locally.',{exact:true}));
   const p=(await current()).longitudinalProgrammes.at(-1);assert.equal(p.occurrences.length,96);assert.equal(p.status,'active');
+  await region.getByText('Manage this programme',{exact:true}).click();
   await region.getByRole('button',{name:'Pause',exact:true}).click();assert.equal((await current()).longitudinalProgrammes.at(-1).status,'paused');
   await region.getByRole('button',{name:'Resume',exact:true}).click();assert.equal((await current()).longitudinalProgrammes.at(-1).status,'active');
+  await region.getByRole('button',{name:'My results',exact:true}).click();await visible(region.getByRole('heading',{name:'Observed performance over time'}));
+  await region.getByRole('button',{name:'Measurement details',exact:true}).click();await visible(region.getByRole('heading',{name:'Known practice exposure'}));
+  assert.equal(await region.getByRole('button',{name:'Preview schedule'}).isVisible(),false);
+  await region.getByRole('button',{name:'My schedule',exact:true}).click();await visible(region.getByLabel('Programme',{exact:true}));
   await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
  });

@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
+import ParticipantSectionNav from './components/ParticipantSectionNav.vue'
 import DiscoveryHome from './components/DiscoveryHome.vue'
 import {NAV_ITEMS as navItems,PROFILE_PAGES as profilePages,discoveryItem} from './experience/participant-navigation.js'
 import MomentObservation from './components/MomentObservation.vue'
@@ -488,7 +489,7 @@ onMounted(()=>{
 
     <main>
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
-      <nav v-if="profilePages.some(p=>p.id===screen)||['functional-model','patterns'].includes(screen)" class="workspace-subnav participant-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id||(page.id==='functional-overview'&&['functional-model','patterns'].includes(screen))}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
+      <div v-if="profilePages.some(p=>p.id===screen)||['functional-model','patterns'].includes(screen)" class="participant-route-nav"><ParticipantSectionNav :items="profilePages" :model-value="['functional-model','patterns'].includes(screen)?'functional-overview':screen" label="Profile views" @update:model-value="go" /></div>
       <div v-if="activeDiscoveryItem&&!guidedAnchor" class="participant-return"><button class="text-button" @click="go(onboardingActive?'home':'discover')">{{onboardingActive?'← Today':'← Discover activities'}}</button><span>{{activeDiscoveryItem.label}}</span></div>
       <section v-if="screen === 'home'" class="home-view workspace-home">
         <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :programmes="todayProgrammes" :context-ready="contextSetupCompleted" :execute="executeCapability" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
@@ -512,20 +513,20 @@ onMounted(()=>{
       <PatternView v-else-if="screen==='patterns'" :key="activeProfileId" :projection="legacyProjection" :completed="activeProfile.completed" :questions="researchQuestions" :inspection="researchInspection" v-model:question-id="researchQuestionId" @navigate="go" @assess="startJourney" @assess-context="startContextAssessment" @research="openResearch" />
 
       <section v-else-if="screen === 'observe'" class="workspace-view">
-        <div class="page-intro"><p class="eyebrow">Observe · your local log</p><h1>Notice your<br><em>changing experience.</em></h1><p>Record only what interests you. Current moments, recent experiences and focused check-ins use different instruments and stay separate.</p></div>
-        <nav class="workspace-subnav" aria-label="Observation instrument"><button v-for="page in observePages" :key="page.id" :class="{active:observeMode===page.id}" :aria-pressed="observeMode===page.id" @click="observeMode=page.id">{{ page.label }}</button><button @click="go('rhythms')">Wearable exploration</button></nav>
+        <div class="page-intro"><p class="eyebrow">Observe</p><h1>How are you doing?</h1><p>Take a moment to notice how you feel, what you are doing or what has changed. Choose what you want to share.</p></div>
+        <ParticipantSectionNav :items="[...observePages,{id:'wearables',label:'Wearable exploration'}]" :model-value="observeMode" label="Observation instrument" @update:model-value="id=>id==='wearables'?go('rhythms'):observeMode=id" />
         <MomentObservation v-if="observeMode==='moment'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" @notice="savedNotice=$event" />
         <PhysiologyView v-else-if="observeMode==='physiology'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
         <EndocrineView v-else-if="observeMode==='endocrine'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
         <FacetObservation v-else-if="observeMode==='facet'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" @notice="savedNotice=$event" />
         <FocusedObservation v-else-if="observeMode==='linked'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" v-model:question-id="researchQuestionId" :initial-context="focusedInitialContext" @notice="savedNotice=$event" @export="exportResearchRecords" />
-        <div class="workspace-privacy"><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></div>
+        <details class="participant-disclosure"><summary>Privacy and private export</summary><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></details>
       </section>
 
       <LongitudinalView v-else-if="screen==='longitudinal'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided-return="guidedReturn" @return-consumed="guidedReturn=null" @launch-anchor="openGuidedAnchor" @navigate="go" />
       <section v-else-if="screen === 'research'" class="workspace-view">
-        <div class="page-intro"><p class="eyebrow">Research · optional personal inquiry</p><h1>Follow the questions<br><em>that matter to you.</em></h1><p>Choose what you want to understand. Collecting additional information is optional and is never a condition for using your profile.</p></div>
-        <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id;planScope=null">{{ page.label }}</button><button @click="go('longitudinal')">Measurement programmes</button><button @click="go('method')">Methods and privacy</button></nav>
+        <div class="page-intro"><p class="eyebrow">Over time</p><h1>Discover your patterns.</h1><p>Explore questions that matter to you, or plan a few repeated activities. There is no required schedule.</p></div>
+        <ParticipantSectionNav :items="[...researchPages,{id:'longitudinal',label:'Measurement programmes'},{id:'method',label:'Methods and privacy'}]" :model-value="researchMode" label="Research views" @update:model-value="id=>['longitudinal','method'].includes(id)?go(id):(researchMode=id,planScope=null)" />
         <ObservationDesign v-if="researchMode === 'plans'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :contexts="availableContexts" :initial-scope="planScope" :storage-error="planError" @save="saveObservationPlan" @stop="endObservationPlan" @delete="deleteObservationPlan" @observe="openObservation('moment')" />
         <EvidenceView v-else :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       </section>
