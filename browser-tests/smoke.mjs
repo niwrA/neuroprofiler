@@ -656,6 +656,32 @@ try{
   await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
   await page.setViewportSize({width:1440,height:1000});
  });
+ await check('unfinished activities block global navigation and retain original task',async()=>{
+  await primary('Discover').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  const recall=page.getByRole('region',{name:'Interactive recall pilot'});
+  const before=await current();
+  await recall.getByRole('button',{name:'Start practice',exact:true}).click();
+  await visible(recall.locator('[data-recall-digit]'));
+  const digit=await recall.locator('[data-recall-digit]').innerText();
+  await primary('Today').click();
+  await visible(page.getByText('Finish or discard your current activity before leaving.',{exact:false}));
+  assert.equal(await recall.locator('[data-recall-digit]').innerText(),digit);
+  assert.equal((await current()).recallRecords.length,before.recallRecords.length);
+  await page.locator('.profile-trigger').click();
+  await page.getByRole('button',{name:/Add profile/}).click();
+  assert.equal(await page.getByRole('dialog',{name:'Add profile'}).count(),0);
+  await page.locator('.profile-trigger').click();
+  await recall.getByRole('button',{name:'Discard attempt'}).click();
+  await primary('Today').click();await visible(page.locator('.personal-dashboard'));
+  assert.equal((await current()).recallRecords.length,before.recallRecords.length);
+  await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
+  const form=page.locator('.quick-capture');
+  await form.getByLabel('Activity',{exact:true}).selectOption({index:1});
+  await primary('Discover').click();
+  await visible(form);await visible(page.getByText('Save or cancel your unfinished check-in before leaving.',{exact:true}));
+  await form.getByRole('button',{name:'Cancel',exact:true}).click();
+  await primary('Discover').click();await visible(page.getByRole('region',{name:'Discover activities'}));
+ });
  await check('guided exact anchor returns to selected occurrence without automatic attachment',async()=>{
   const now=new Date(),date=now.toISOString().slice(0,10),time=now.toISOString().slice(11,16),weekday=now.getUTCDay()||7;
   const p=createProgramme({id:'synthetic-guided-browser',createdAt:new Date(now.getTime()-86400000).toISOString(),request:{startDate:date,weeks:4,zone:'UTC',weekdays:[weekday],localTimes:[time],windowMinutes:30,protocolIds:['digit-recall.visual.reverse.self-paced.v1']}});

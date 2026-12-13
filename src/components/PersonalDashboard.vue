@@ -1,4 +1,5 @@
 <script setup>
+import {useActivityGuard} from '../experience/use-activity-guard.js'
 import {computed,ref,nextTick} from 'vue'
 import MomentCapture from './MomentCapture.vue'
 import DashboardWidget from './DashboardWidget.vue'
@@ -13,11 +14,12 @@ const draft=ref(null),panelVisible=ref(false),error=ref(''),customizeButton=ref(
 const configuring=computed(()=>draft.value!==null)
 const composition=computed(()=>composeDashboard(draft.value??props.preferences))
 const dirty=computed(()=>configuring.value&&JSON.stringify(normalizeDashboardPreferences(props.preferences))!==JSON.stringify(normalizeDashboardPreferences(draft.value)))
+useActivityGuard(()=>dirty.value?{kind:'draft',label:'dashboard layout'}:null)
 const recording=ref(false),notice=ref(''),detailsVisible=ref(false),dailyMode=ref(''),welcomeError=ref('')
 const stage=computed(()=>homeStage(props.data.summary,props.contextReady,props.preferences,props.programmes))
 async function dismissWelcome(){try{props.savePreferences({...props.preferences,welcomeDismissed:true});welcomeError.value='';await nextTick();homeHeading.value?.focus({preventScroll:true})}catch(e){welcomeError.value=e.message}}
 async function closeDaily(){const mode=dailyMode.value;dailyMode.value='';await nextTick();document.getElementById('daily-action-'+mode)?.focus({preventScroll:true})}
-function openDaily(mode){if(recording.value&&mode!=='checkin')return;if(mode==='checkin'){dailyMode.value='';recording.value=!recording.value}else dailyMode.value=dailyMode.value===mode?'':mode}
+function openDaily(mode){if(recording.value&&mode!=='checkin')return;if(mode==='checkin'){dailyMode.value='';recording.value=true}else dailyMode.value=dailyMode.value===mode?'':mode}
 const invitation=computed(()=>todayInvitation(props.data.summary,props.programmes))
 const detailed=computed(()=>detailsVisible.value||configuring.value)
 function startCustomization(){

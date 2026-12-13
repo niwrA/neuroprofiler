@@ -1,9 +1,13 @@
 <script setup>
+import {useActivityGuard} from '../experience/use-activity-guard.js'
+import ActivityNotice from './ActivityNotice.vue'
+import ActivityHeader from './ActivityHeader.vue'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
 const emit=defineEmits(['cognition'])
 const catalog=props.execute('learning.catalog')
 const form=ref(catalog.forms[0]),method=ref('not_reported'),session=ref(null),answer=ref(''),error=ref(''),notice=ref(''),busy=ref(false),heading=ref(null),tick=ref(0)
+useActivityGuard(()=>session.value?{kind:'task',label:'activity'}:null)
 const history=computed(()=>{props.revision;tick.value;return props.execute('learning.history').records})
 const links=ref(props.execute('cognition.pre-task-options')),linkEnabled=ref(false),momentId=ref(''),physiologyId=ref('')
 const formCount=computed(()=>history.value.filter(r=>r.formId===form.value).length)
@@ -42,7 +46,7 @@ onBeforeUnmount(()=>{alive=false;clearInterval(timer);if(session.value)try{props
 </script>
 <template>
  <section class="workspace-view learning-task" aria-label="Associative learning and delayed retrieval">
-  <header class="page-intro"><p class="eyebrow">Learning · memory · repeated observations</p><h1>Learn, remember, recognize</h1><p>Learn six English word associations over three self-paced rounds, then return after at least five minutes for cued recall and recognition. These are exploratory verbal tasks, not a memory capacity test.</p></header>
+  <ActivityHeader title="Learn, remember, recognize" :active="!!session">Learn six English word associations over three self-paced rounds, then return after at least five minutes for cued recall and recognition. These are exploratory verbal tasks, not a memory capacity test.</ActivityHeader>
   <section v-if="!session" class="dashboard-widget">
    <h2>Start or continue</h2><p>There is no speed bonus. Choose a form and report your planned input method; familiar forms may be easier. Language familiarity and spelling affect results.</p>
    <label for="learning-form">Word-pair form</label><select id="learning-form" v-model="form"><option v-for="f in catalog.forms" :key="f" :value="f">{{ f }}</option></select>
@@ -61,7 +65,7 @@ onBeforeUnmount(()=>{alive=false;clearInterval(timer);if(session.value)try{props
    <template v-else><h2 ref="heading" tabindex="-1">Delayed retrieval complete</h2><p>Recall and recognition will be summarized separately after saving. No combined score is created.</p><button class="primary" @click="finish">Save delayed retrieval</button></template>
    <button class="text-button" @click="cancel">Discard unsaved answers</button>
   </section>
-  <p v-if="error" role="alert">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
+  <ActivityNotice :error="error" :message="notice" :saved="notice.startsWith('Acquisition saved locally.')||notice==='Delayed retrieval saved locally.'" />
   <section v-if="!session" class="dashboard-widget"><h2>Saved learning sessions</h2><p v-if="!history.length">No saved sessions.</p><article class="widget-entry" v-for="r in history" :key="r.id"><h3>{{new Date(r.acquiredAt).toLocaleString()}} · {{r.formId}}</h3><p>{{labels[r.status]}}</p><p>Acquisition: {{r.summary.rounds.map(x=>x.correct+'/'+x.total).join(' → ')}}</p><template v-if="r.summary.delayed"><p>Recorded interval: {{Math.round(r.summary.delayed.intervalMs/60000)}} min · recall {{r.summary.delayed.recall.correct}}/{{r.summary.delayed.recall.total}} · recognition {{r.summary.delayed.recognition.correct}}/{{r.summary.delayed.recognition.total}}</p></template><template v-else-if="r.status==='waiting'"><p>Available from {{new Date(r.availableAt).toLocaleString()}}.</p></template><button v-if="r.status==='available'" class="primary" :disabled="linkEnabled&&conflict" @click="start(r.id)">Begin delayed retrieval</button><button class="text-button" @click="remove(r.id)">Delete result</button></article></section>
   <details v-if="!session" class="participant-disclosure"><summary>Interpretive boundaries</summary><ul><li v-for="l in catalog.limitations" :key="l">{{l}}</li></ul></details>
  </section>
