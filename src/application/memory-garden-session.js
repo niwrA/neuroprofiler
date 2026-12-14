@@ -40,7 +40,7 @@ export function isMemoryGardenRecord(r){
 export function loadMemoryGardenRecords(p){
  const raw=Array.isArray(p?.memoryGardenRecords)?p.memoryGardenRecords:[],counts=new Map();
  for(const r of raw)if(typeof r?.id==='string')counts.set(r.id,(counts.get(r.id)||0)+1);
- return raw.filter(r=>isMemoryGardenRecord(r)&&counts.get(r.id)===1).map(clone);
+ return raw.filter(r=>isMemoryGardenRecord(r)&&counts.get(r.id)===1).map(r=>clone(r));
 }
 export function createMemoryGardenController({newId=()=>globalThis.crypto?.randomUUID?.()||'mg-'+Date.now()+'-'+Math.random().toString(36).slice(2)}={}){
  let session=null;
