@@ -1,4 +1,5 @@
 /** First experimental game slice. Pure local operations, no storage or browser timing. */
+import {describeShapeRecall,generateShapeRecall,scoreShapeRecall} from '../domain/shape-location-recall.js';
 import {validateContractInput} from './record-commands.js';
 const isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,keys)=>isObject(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -75,13 +76,20 @@ const handlers={
  'game.memory-garden.score':['round',scoreMemory],
  'game.fireflies.score':['trialSet',scoreFireflies],
  'game.memory-garden.generate':['request',generateMemory],
- 'game.memory-garden.next-load':['request',nextMemoryLoad]
+ 'game.memory-garden.next-load':['request',nextMemoryLoad],
+ 'game.shape-location.generate':['settings',generateShapeRecall],
+ 'game.shape-location.score':['attempt',scoreShapeRecall]
 };
 const operation=(id,port)=>({id,version:'1.0.0',kind:'query',label:id,description:'Experimental game operation; no storage or ability estimate',input:{type:'object',properties:{[port]:{type:'object'}},required:[port],additionalProperties:false},output:{type:'object',description:'Task-specific result'},interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:false},errors:['invalid_input']});
-export const GAME_OPERATIONS=Object.freeze(Object.entries(handlers).map(([id,[port]])=>operation(id,port)));
+const describeShapeOperation={...operation('game.shape-location.describe','settings'),label:'Describe shape and location recall',input:{type:'object',properties:{},additionalProperties:false}};
+export const GAME_OPERATIONS=Object.freeze([...Object.entries(handlers).map(([id,[port]])=>operation(id,port)),describeShapeOperation]);
 export function executeGame({capabilityId,input}){
  const contract=GAME_OPERATIONS.find(c=>c.id===capabilityId);
  if(!contract)throw RangeError('Unknown game operation');
  validateContractInput(contract,input);
+ if(capabilityId===describeShapeOperation.id){
+  if(!exact(input,[]))throw RangeError('This descriptor does not take input.');
+  return describeShapeRecall();
+ }
  const [port,handler]=handlers[capabilityId];return handler(input[port]);
 }

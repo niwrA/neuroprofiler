@@ -111,6 +111,53 @@ try{
   await garden.getByRole('button',{name:'Back to Today'}).click();await visible(page.locator('.personal-dashboard'));
   assert.deepEqual(await current(),before);
  });
+ await check('shape and pixel recall keeps feedback after keyboard submission and leaves no data',async()=>{
+  const before=await current();
+  await page.setViewportSize({width:390,height:844});
+  try {
+   await page.getByRole('button',{name:'Toggle menu',exact:true}).click();
+   await primary('Discover').click();
+   await page.getByRole('button',{name:/Shapes & locations/}).click();
+   const activity=page.getByRole('region',{name:'Shapes & locations'});
+   await activity.getByLabel('Challenge').selectOption('pixels');
+   await activity.getByLabel('Viewing time').selectOption('2500');
+   await activity.getByRole('button',{name:'Start round'}).click();
+   const original=activity.getByRole('group',{name:'Pattern to remember'});
+   const placements=await original.locator('.shape-cell.occupied').evaluateAll(nodes=>nodes.map(el=>({cell:Number(el.dataset.cell),shape:el.textContent.trim()==='●'?'circle':'square'})));
+   assert.equal(placements.length,8);
+   assert.equal(await activity.getByRole('button',{name:'Show answer'}).count(),0);
+   const recall=activity.getByRole('group',{name:'Recall grid'});
+   await visible(recall);
+   assert.equal(await recall.locator('.shape-cell.occupied').count(),0);
+   assert.equal(await original.count(),0);
+   await page.waitForFunction(()=>document.activeElement?.textContent?.trim().endsWith('circle'));
+   const target=placements.find(item=>item.shape==='circle');
+   await activity.getByRole('button',{name:'circle',exact:true}).press('Enter');
+   const targetCell=recall.locator('[data-cell="'+target.cell+'"]');
+   await targetCell.focus();
+   await targetCell.press('Enter');
+   assert.ok((await targetCell.getAttribute('aria-label')).endsWith(': circle'));
+   await targetCell.press('ArrowRight');
+   assert.equal(await recall.locator(':focus').count(),1);
+   assert.equal(await activity.getByText('Right shape and place',{exact:true}).count(),0);
+   await activity.getByRole('button',{name:'Submit layout'}).press('Enter');
+   await visible(activity.getByText('Right shape and place',{exact:true}));
+   await visible(activity.getByRole('group',{name:'Your layout'}));
+   await activity.getByRole('button',{name:'Show answer'}).press('Enter');
+   assert.equal(await activity.getByRole('group',{name:'Correct layout'}).locator('.occupied').count(),8);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+   await activity.getByRole('button',{name:'Next round'}).click();
+   await activity.getByRole('button',{name:'Start round'}).click();
+   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   await visible(activity.getByRole('alert').filter({hasText:'round was interrupted'}));
+   assert.equal(await activity.getByRole('button',{name:'Submit layout'}).count(),0);
+   await activity.getByRole('button',{name:'Back to Discover'}).click();
+   await page.getByRole('button',{name:'Toggle menu',exact:true}).click();
+   await primary('Today').click();
+   await visible(page.locator('.personal-dashboard'));
+   assert.deepEqual(await current(),before);
+  }finally{await page.setViewportSize({width:1440,height:1000})}
+ });
  await check('dashboard quick capture and reload',async()=>{
   await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
   await page.locator('.quick-capture fieldset select').first().selectOption('level_3');

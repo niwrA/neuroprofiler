@@ -4653,6 +4653,605 @@
           "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
         }
       ]
+    },
+    {
+      "id": "np.ShapeRecallDescriptor",
+      "name": "Shape recall information",
+      "description": "Available visual shapes and separate protocol settings.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "shapes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "circle",
+                "square",
+                "triangle",
+                "diamond"
+              ]
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "enum": [
+                    "scattered",
+                    "pixels"
+                  ]
+                },
+                "grids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 6
+                  }
+                },
+                "loads": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 12
+                  }
+                },
+                "palettes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 4
+                  }
+                },
+                "exposures": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 2500,
+                    "maximum": 8000
+                  }
+                },
+                "revision": {
+                  "enum": [
+                    "np.shape-location.scattered.1",
+                    "np.shape-location.pixels.1"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "grids",
+                "loads",
+                "palettes",
+                "exposures",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "shapes",
+          "variants"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallSettings",
+      "name": "Shape recall settings",
+      "description": "Explicit variant, board, load, palette, showing duration and seeded generation.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "enum": [
+              "scattered",
+              "pixels"
+            ]
+          },
+          "gridSize": {
+            "enum": [
+              4,
+              5,
+              6
+            ]
+          },
+          "pieceCount": {
+            "enum": [
+              4,
+              6,
+              8,
+              10,
+              12
+            ]
+          },
+          "shapeCount": {
+            "enum": [
+              2,
+              3,
+              4
+            ]
+          },
+          "exposureMs": {
+            "enum": [
+              2500,
+              4000,
+              6000,
+              8000
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "variant",
+          "gridSize",
+          "pieceCount",
+          "shapeCount",
+          "exposureMs",
+          "seed"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "variant": {
+                  "const": "pixels"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "gridSize": {
+                  "const": 5
+                },
+                "pieceCount": {
+                  "const": 8
+                },
+                "shapeCount": {
+                  "const": 2
+                }
+              }
+            }
+          }
+        ]
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallChallenge",
+      "name": "Shape recall challenge",
+      "description": "Protocol and exact generated cells. Before submission render targets only during presentation.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "enum": [
+                  "scattered",
+                  "pixels"
+                ]
+              },
+              "gridSize": {
+                "enum": [
+                  4,
+                  5,
+                  6
+                ]
+              },
+              "pieceCount": {
+                "enum": [
+                  4,
+                  6,
+                  8,
+                  10,
+                  12
+                ]
+              },
+              "shapeCount": {
+                "enum": [
+                  2,
+                  3,
+                  4
+                ]
+              },
+              "exposureMs": {
+                "enum": [
+                  2500,
+                  4000,
+                  6000,
+                  8000
+                ]
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            },
+            "required": [
+              "variant",
+              "gridSize",
+              "pieceCount",
+              "shapeCount",
+              "exposureMs",
+              "seed"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "variant": {
+                      "const": "pixels"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "gridSize": {
+                      "const": 5
+                    },
+                    "pieceCount": {
+                      "const": 8
+                    },
+                    "shapeCount": {
+                      "const": 2
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "protocolRevision": {
+            "enum": [
+              "np.shape-location.scattered.1",
+              "np.shape-location.pixels.1"
+            ]
+          },
+          "patternId": {
+            "anyOf": [
+              {
+                "enum": [
+                  "kite",
+                  "sail",
+                  "bridge"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "maxItems": 36,
+            "items": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 35
+                },
+                "shape": {
+                  "enum": [
+                    "circle",
+                    "square",
+                    "triangle",
+                    "diamond"
+                  ]
+                }
+              },
+              "required": [
+                "cell",
+                "shape"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "protocolRevision",
+          "patternId",
+          "orientation",
+          "targets"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallAttempt",
+      "name": "Submitted shape recall placement",
+      "description": "Final placements with explicated provenance. At most one placement per grid cell; all placements use the active palette.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "enum": [
+                  "scattered",
+                  "pixels"
+                ]
+              },
+              "gridSize": {
+                "enum": [
+                  4,
+                  5,
+                  6
+                ]
+              },
+              "pieceCount": {
+                "enum": [
+                  4,
+                  6,
+                  8,
+                  10,
+                  12
+                ]
+              },
+              "shapeCount": {
+                "enum": [
+                  2,
+                  3,
+                  4
+                ]
+              },
+              "exposureMs": {
+                "enum": [
+                  2500,
+                  4000,
+                  6000,
+                  8000
+                ]
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            },
+            "required": [
+              "variant",
+              "gridSize",
+              "pieceCount",
+              "shapeCount",
+              "exposureMs",
+              "seed"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "variant": {
+                      "const": "pixels"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "gridSize": {
+                      "const": 5
+                    },
+                    "pieceCount": {
+                      "const": 8
+                    },
+                    "shapeCount": {
+                      "const": 2
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "placements": {
+            "type": "array",
+            "maxItems": 36,
+            "items": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 35
+                },
+                "shape": {
+                  "enum": [
+                    "circle",
+                    "square",
+                    "triangle",
+                    "diamond"
+                  ]
+                }
+              },
+              "required": [
+                "cell",
+                "shape"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "placements"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallOutcome",
+      "name": "Shape recall round outcome",
+      "description": "Variant-scoped counts only; possible reciprocal swaps do not establish cause.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "enum": [
+              "scattered",
+              "pixels"
+            ]
+          },
+          "protocolRevision": {
+            "enum": [
+              "np.shape-location.scattered.1",
+              "np.shape-location.pixels.1"
+            ]
+          },
+          "patternId": {
+            "anyOf": [
+              {
+                "enum": [
+                  "kite",
+                  "sail",
+                  "bridge"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targets": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 12
+          },
+          "locations": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "matches": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "substitutions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "reciprocalPairs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "otherSubstitutions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "extras": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 36
+          },
+          "omissions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          }
+        },
+        "required": [
+          "variant",
+          "protocolRevision",
+          "patternId",
+          "orientation",
+          "targets",
+          "locations",
+          "matches",
+          "substitutions",
+          "reciprocalPairs",
+          "otherSubstitutions",
+          "extras",
+          "omissions"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -10307,6 +10906,280 @@
           "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
         }
       ]
+    },
+    {
+      "id": "game.shape-location.describe",
+      "name": "Describe shapes and locations",
+      "description": "Return explicit variants, palettes, grid and timing choices.",
+      "category": "Play/Measurement",
+      "input": [],
+      "output": [
+        {
+          "name": "descriptor",
+          "type": "np.ShapeRecallDescriptor"
+        }
+      ],
+      "criteria": [
+        "Scattered and pixel patterns are separate variant IDs and protocol revisions.",
+        "Results describe an exploratory visual task, not a medical assessment."
+      ],
+      "scenarios": [
+        {
+          "name": "Separate pixel and scattered variants",
+          "input": {},
+          "expected": {
+            "descriptor": {
+              "shapes": [
+                "circle",
+                "square",
+                "triangle",
+                "diamond"
+              ],
+              "variants": [
+                {
+                  "id": "scattered",
+                  "grids": [
+                    4,
+                    5,
+                    6
+                  ],
+                  "loads": [
+                    4,
+                    6,
+                    8,
+                    10,
+                    12
+                  ],
+                  "palettes": [
+                    2,
+                    3,
+                    4
+                  ],
+                  "exposures": [
+                    2500,
+                    4000,
+                    6000,
+                    8000
+                  ],
+                  "revision": "np.shape-location.scattered.1"
+                },
+                {
+                  "id": "pixels",
+                  "grids": [
+                    5
+                  ],
+                  "loads": [
+                    8
+                  ],
+                  "palettes": [
+                    2
+                  ],
+                  "exposures": [
+                    2500,
+                    4000,
+                    6000,
+                    8000
+                  ],
+                  "revision": "np.shape-location.pixels.1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "game.shape-location.generate",
+      "name": "Prepare a shape recall board",
+      "description": "Generate a bounded scattered or structured visual shape-and-location challenge.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "settings",
+          "type": "np.ShapeRecallSettings"
+        }
+      ],
+      "output": [
+        {
+          "name": "challenge",
+          "type": "np.ShapeRecallChallenge"
+        }
+      ],
+      "criteria": [
+        "For identical settings and generation revision, return the same placements and orientation.",
+        "Scattered targets occupy unique cells; every active shape appears with counts differing by at most one.",
+        "Pixel patterns repeat identifiable fixed boards with seed-selected rotations/reflections; they are not pooled with scattered tasks.",
+        "Do not retain a generated board. A presentation shows targets only before recall and optionally after submission."
+      ],
+      "scenarios": [
+        {
+          "name": "Unrotated kite, seed zero",
+          "input": {
+            "settings": {
+              "variant": "pixels",
+              "gridSize": 5,
+              "pieceCount": 8,
+              "shapeCount": 2,
+              "exposureMs": 2500,
+              "seed": 0
+            }
+          },
+          "expected": {
+            "challenge": {
+              "settings": {
+                "variant": "pixels",
+                "gridSize": 5,
+                "pieceCount": 8,
+                "shapeCount": 2,
+                "exposureMs": 2500,
+                "seed": 0
+              },
+              "protocolRevision": "np.shape-location.pixels.1",
+              "patternId": "kite",
+              "orientation": 0,
+              "targets": [
+                {
+                  "cell": 2,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 6,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 8,
+                  "shape": "square"
+                },
+                {
+                  "cell": 10,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 12,
+                  "shape": "square"
+                },
+                {
+                  "cell": 14,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 17,
+                  "shape": "square"
+                },
+                {
+                  "cell": 22,
+                  "shape": "square"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "game.shape-location.score",
+      "name": "Review a submitted shape recall board",
+      "description": "Classify occupied locations, exact matches, possible reciprocal swaps, extras and omissions.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "attempt",
+          "type": "np.ShapeRecallAttempt"
+        }
+      ],
+      "output": [
+        {
+          "name": "outcome",
+          "type": "np.ShapeRecallOutcome"
+        }
+      ],
+      "criteria": [
+        "Reject malformed, out-of-bounds, duplicate and out-of-palette placements; do not score interruptions.",
+        "Exact matches are a subset of recalled locations; extras and omissions use different denominators.",
+        "Count disjoint reciprocal pairs between wrong shapes at occupied target cells. Do not infer mental strategy or medical capacity from the counts.",
+        "No saving, and no implication that differently structured variants are comparable."
+      ],
+      "scenarios": [
+        {
+          "name": "Reciprocal pair and unrelated extra",
+          "input": {
+            "attempt": {
+              "settings": {
+                "variant": "pixels",
+                "gridSize": 5,
+                "pieceCount": 8,
+                "shapeCount": 2,
+                "exposureMs": 2500,
+                "seed": 0
+              },
+              "placements": [
+                {
+                  "cell": 2,
+                  "shape": "square"
+                },
+                {
+                  "cell": 6,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 8,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 24,
+                  "shape": "square"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "outcome": {
+              "variant": "pixels",
+              "protocolRevision": "np.shape-location.pixels.1",
+              "patternId": "kite",
+              "orientation": 0,
+              "targets": 8,
+              "locations": 3,
+              "matches": 1,
+              "substitutions": 2,
+              "reciprocalPairs": 1,
+              "otherSubstitutions": 0,
+              "extras": 1,
+              "omissions": 5
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -12235,6 +13108,89 @@
         }
       ],
       "scenarios": []
+    },
+    {
+      "id": "game-shape-location",
+      "name": "Remember and rebuild a shape pattern",
+      "kind": "goal",
+      "goal": "Choose a visual challenge variant and see its pattern before reconstructing it without hints.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "settings",
+          "type": "np.ShapeRecallSettings"
+        }
+      ],
+      "steps": [
+        {
+          "id": "choose",
+          "capability": "game.shape-location.describe",
+          "bindings": {}
+        },
+        {
+          "id": "prepare",
+          "capability": "game.shape-location.generate",
+          "bindings": {
+            "settings": {
+              "from": "external",
+              "key": "settings"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "A distinct structured or scattered board, with exact conditions and variant revision."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-review-shape-location",
+      "name": "Review a submitted shape pattern",
+      "kind": "goal",
+      "goal": "See what was correctly remembered after submitting one complete layout.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "attempt",
+          "type": "np.ShapeRecallAttempt"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "game.shape-location.score",
+          "bindings": {
+            "attempt": {
+              "from": "external",
+              "key": "attempt"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "One completed unsaved round distinguishes locations, exact pieces, substitutions, possible swaps, extras and omissions. No cross-variant comparison."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ],
+      "scenarios": []
     }
   ],
   "profiles": [
@@ -12311,7 +13267,9 @@
         "game-review-evidence",
         "game-memory-garden",
         "game-fireflies",
-        "game-memory-garden-challenge"
+        "game-memory-garden-challenge",
+        "game-shape-location",
+        "game-review-shape-location"
       ],
       "profiles": [
         "standard",
