@@ -57,3 +57,7 @@ The production output is written to `dist/` and can be served by any static host
 The questions, scores, context offsets, narratives and rhythm data are illustrative prototype material. They are not clinically or psychometrically validated and must not be used for diagnosis or consequential decisions.
 
 Before public release, follow the validation, licensing, accessibility, security and governance work described in the functional specification.
+
+## Development and research tracking
+
+See [Goals](GOALS.md), [Work board and taskboard](TASKBOARD.md), [Release notes](RELEASE_NOTES.md), and [UI language and density](docs/ui-language-and-density.md). The portable Capability Studio delivery-work board is separate from the functional workspace and contains no personal data. Latest candidate changes are not necessarily deployed; refer to exact verification and release evidence.

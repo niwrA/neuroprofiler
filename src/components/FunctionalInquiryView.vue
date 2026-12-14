@@ -1,4 +1,6 @@
 <script setup>
+import {useActivityGuard} from '../experience/use-activity-guard.js'
+import ActivityNotice from './ActivityNotice.vue'
 import {computed,ref,onBeforeUnmount,nextTick} from 'vue'
 import QuestionInteraction from './QuestionInteraction.vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number,onboarding:Boolean})
@@ -6,6 +8,7 @@ const emit=defineEmits(['model','explore','saved'])
 const catalog=props.execute('inquiry.catalog'),history=computed(()=>{props.revision;return props.execute('inquiry.history').records})
 const region=ref(null),startButton=ref(null)
 const contextId=ref('self'),session=ref(null),chosen=ref([]),error=ref(''),notice=ref(''),locked=ref(false),direction=ref('initial')
+useActivityGuard(()=>session.value?{kind:'task',label:'activity'}:null)
 let timer
 const topic=id=>catalog.topics.find(t=>t.id===id)
 const contextLabel=id=>catalog.contexts.find(c=>c.id===id)?.label||id
@@ -33,9 +36,9 @@ onBeforeUnmount(()=>{clearTimeout(timer);if(session.value)try{props.execute('inq
 <template>
  <section ref="region" class="workspace-view functional-inquiry" aria-label="Functional inquiry">
   <template v-if="!session">
-   <div class="page-intro"><p class="eyebrow">Functional self-description · exploratory</p><h1>How do you function?</h1><p>Explore your own experiences, preferences, strategies and conditions. This does not assign a type or update the original profile scores.</p></div>
-   <div class="dashboard-widget"><h2>Start with your experience</h2><p>22 common questions, then optionally explore up to four topics (two questions each). Choose a setting and think about the last four weeks. Include your usual support and strategies.</p><label>Setting<select v-model="contextId"><option v-for="c in catalog.contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></label><button ref="startButton" class="primary" @click="start">Start functional inquiry</button></div>
-   <p v-if="notice" role="status">{{ notice }}</p>
+   <div class="page-intro"><p class="eyebrow">Discover</p><h1>Everyday questions</h1><p>Answer about your usual experience in a setting you choose. This is separate from the original questionnaire.</p></div>
+   <div class="dashboard-widget"><h2>Start with your experience</h2><p>22 questions, with optional follow-up questions. Think about the past four weeks, including any support or strategies you usually use.</p><label>Setting<select v-model="contextId"><option v-for="c in catalog.contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></label><button ref="startButton" class="primary" @click="start">Start functional inquiry</button></div>
+   <ActivityNotice :message="notice" :saved="notice==='Functional inquiry saved locally.'" />
    <div v-if="!onboarding" class="dashboard-widget"><h2>Saved inquiries</h2><p v-if="!history.length">No completed inquiries yet.</p><article v-for="entry in history" :key="entry.id" class="widget-entry"><h3>{{ contextLabel(entry.contextId) }}</h3><p>{{ new Date(entry.recordedAt).toLocaleString() }} · {{ entry.answered }} substantive frequency answers of {{ entry.administered }} administered items · {{ entry.version }}</p><p v-if="entry.selectedTopics.length">Follow-up: {{ entry.selectedTopics.map(id=>topic(id).label).join(', ') }}</p><button class="secondary" @click="remove(entry.id)">Delete inquiry</button></article><div class="dashboard-top-actions"><button class="primary" @click="emit('explore')">Explore conditions and personal meaning</button><button class="secondary" @click="emit('model')">Explore functional model</button></div></div>
   </template>
   <template v-else-if="session.item">

@@ -1,0 +1,13 @@
+# Release notes
+
+## Unreleased — compact participant experience
+
+- Candidate V48: compact section navigation on narrow screens, smaller plain headings, shared page spacing, simpler settings view, optional illustrative comparisons, shorter success feedback and plain-language presentation edits across core views.
+- Added a portable Capability Studio v3 work board with contextual journey references, plus goals and taskboard conventions.
+- V46 candidate PR #35 passed Verify application and Azure Static Web Apps CI/CD checks for `225ee22ef032505b27f0c5b0de6ef7d7ea4d512a`. V47 candidate PR #36 verify job passed but browser check failed for `ad05e6c17904f2fc8f4a2e75631a75b42a8ca45b` ([run](https://github.com/niwrA/neuroprofiler/actions/runs/49111845677)); V48 adjusts the failing selector. V48 results and integration/deployment not yet verified.
+- Main remains at merged V45 `276db17e381956f1e950632a3f49d988f6b747f7` at this review. A successful preview pipeline is not proof of production deployment.
+- No change to instrument content, task scoring, saved record schema or authorization. Scientific validity and manual accessibility checks remain outstanding.
+
+## Earlier work
+
+See Git history and [UI review history](docs/ui-quality-backlog.md) for incremental implementation and review evidence. V44/V45 provide purpose-led navigation, optional welcome/setup and four everyday activities. V39–V43 implement repeated measurement programmes, known exposure markers, time context, descriptive outcome series and guided snapshots. Statistical parameter recovery remains future work.

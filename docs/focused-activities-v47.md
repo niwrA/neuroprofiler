@@ -1,0 +1,9 @@
+# V47 — Focused activities and safe in-app navigation
+
+Shared task headings and completion notices give cognitive activities a consistent appearance. While a task is active, the introductory description is hidden; protocol instructions and all task controls remain unchanged. After explicitly saving, acknowledge success and invite the user to take a break or explore. No model-derived result or score is invented.
+
+A presentation-only registry reads current activity state from mounted task components and dirty check-in/layout drafts. Global navigation and profile-changing actions are blocked while active, with a non-modal explanation. No confirmation dialog interrupts a timed trial; existing task-specific discard, finish and interruption rules remain authoritative. The legacy assessment's explicit Leave without saving action uses its existing cancellation command. Browser beforeunload requests a native warning when supported; browser reload/tab close and OS termination cannot be reliably prevented. Nothing promises recovery of in-memory drafts.
+
+A check-in with changed input must be saved or explicitly cancelled/cleared before leaving or expanding. Re-clicking its opening control no longer silently closes it. Dashboard layout changes use the existing Apply/Cancel controls. This does not yet cover every local form draft (context setup, physiology, endocrine, exploration, observation-plan setup and other non-session forms remain review candidates). This is a presentation safeguard, not new authorization or a semantic change to capabilities. No timer, stimulus, answer, scoring or persistence change. Timed measurements can still be interrupted by focus loss according to their existing protocol.
+
+Independent registry unit tests and Chromium scenarios exercise blocked navigation, unchanged displayed recall stimulus, explicit discard, blocked profile creation and dirty check-in. Manual mobile and assistive-technology testing remains necessary.

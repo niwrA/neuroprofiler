@@ -22,7 +22,7 @@ const openStat=stat=>emit('detail',stat)
 <template>
 <section class="dashboard-view">
         <div class="dashboard-heading">
-          <div><p class="eyebrow">Profile · original exploratory questionnaire</p><h1>A whole person,<br><em>not a label.</em></h1><p>These are legacy ordinal self-report codes and illustrative defaults where answers are missing; not measured capacities or percentiles.</p></div>
+          <div><p class="eyebrow">My profile</p><h1>Questionnaire map</h1><p>Review the original questionnaire. Values are based on self-reports; unanswered items may have example values. They are not ability scores or percentiles.</p></div>
           <div class="heading-actions"><button class="primary" @click="go('inquiry')">Explore how you function</button><button class="secondary" @click="go('patterns')">Understand reported patterns</button><button class="secondary" @click="beginAssessment">Retake map</button><button class="primary" @click="exportProfile">Export JSON ↓</button></div>
         </div>
         <div class="summary-card">

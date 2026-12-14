@@ -5,8 +5,8 @@ const startJourney=()=>emit('assess')
 <template>
 <section class="about-view">
         <div class="about-hero">
-          <p class="eyebrow">The general idea</p>
-          <h1>A map,<br><em>not a label.</em></h1>
+          <p class="eyebrow">About</p>
+          <h1>About Neuroprofiler</h1>
           <p>Most personality tools ask what kind of person you are. Neuroprofile asks how you tend to think, learn, act and communicate; what gives you energy; and which environments help different parts of you become available.</p>
           <button class="primary large" @click="startJourney">Start guided mapping <span>→</span></button>
         </div>

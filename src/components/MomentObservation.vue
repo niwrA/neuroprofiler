@@ -42,10 +42,10 @@ watch(dynamicFieldId,fieldId=>{
 <template>
 <section class="interpretation-method research-workspace" aria-label="Individual dynamics pilot">
           <div>
-            <span class="section-kicker">Individual dynamics · unvalidated pilot</span>
-            <h2>How does your experience change over time?</h2>
-            <p>Record your current state at different moments, rather than estimating a typical day. Nothing is collected automatically. These are separate momentary self-reports, not inferred brain states.</p>
-            <p>Compare actual recorded moments and simultaneous responses. No missing observations are filled in, and no energy or recovery predictions are generated.</p>
+            <span class="section-kicker">Your check-ins</span>
+            <h2>Check in</h2>
+            <p>Record how you feel right now. Nothing is collected automatically.</p>
+            <p>Compare your own check-ins. Unanswered questions remain blank; no predictions are made.</p>
           </div>
           <div>
             <MomentCapture :contexts="availableContexts" :instrument="instrument" :activities="activities" :record-moment="recordMoment" @saved="emit('notice','Momentary check-in saved locally')" />

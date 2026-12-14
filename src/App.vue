@@ -1,8 +1,11 @@
 <script setup>
-import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
+import { computed, onMounted, onBeforeUnmount, provide, reactive, ref, shallowRef, watch } from 'vue'
+import {createActivityRegistry,activityNavigationMessage} from './experience/activity-navigation.js'
+import {activityGuardKey} from './experience/use-activity-guard.js'
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
 import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
+import ParticipantSectionNav from './components/ParticipantSectionNav.vue'
 import DiscoveryHome from './components/DiscoveryHome.vue'
 import {NAV_ITEMS as navItems,PROFILE_PAGES as profilePages,discoveryItem} from './experience/participant-navigation.js'
 import MomentObservation from './components/MomentObservation.vue'
@@ -66,6 +69,14 @@ const guidedAnchor=ref(null),guidedReturn=ref(null)
 const onboardingActive=ref(false)
 const assessmentSession=ref(null)
 const assessmentError=ref('')
+const activityRegistry=createActivityRegistry(),navigationNotice=ref('')
+provide(activityGuardKey,activityRegistry)
+function currentActivity(){return assessmentSession.value?{kind:'task',label:'questionnaire'}:activityRegistry.current()}
+function canLeaveActivity(){const activity=currentActivity();navigationNotice.value=activityNavigationMessage(activity);return !activity}
+function beforeUnload(event){if(currentActivity()){event.preventDefault();event.returnValue=''}}
+onMounted(()=>window.addEventListener('beforeunload',beforeUnload))
+onBeforeUnmount(()=>window.removeEventListener('beforeunload',beforeUnload))
+function openInteractionSettings(){if(currentActivity()?.kind==='task'){canLeaveActivity();return}interactionSettingsOpen.value=true}
 const interactionSettingsOpen=ref(false)
 const interactionError=ref('')
 function saveInteraction(value){
@@ -152,11 +163,12 @@ function deleteObservationPlan(id){
   catch(error){planError.value=error.message}
 }
 function openObservation(mode='moment'){
+  if(screen.value==='observe'){if(mode!==observeMode.value&&!canLeaveActivity())return false}else if(!go('observe'))return false
   observeMode.value=mode
-  go('observe')
+  return true
 }
 function openResearch(mode='plans',scope=null){
-  go('research')
+  if(!go('research'))return false
   researchMode.value=mode
   planScope.value=mode==='plans'?scope:null
 }
@@ -200,10 +212,13 @@ const compareContext = ref('work')
 const visualContext = ref('self')
 const detailStat = ref(null)
 const savedNotice = ref('')
+let noticeTimer
+watch(savedNotice,value=>{clearTimeout(noticeTimer);if(value)noticeTimer=setTimeout(()=>savedNotice.value='',5000)})
+onBeforeUnmount(()=>clearTimeout(noticeTimer))
 
 const activeDiscoveryItem=computed(()=>discoveryItem(screen.value))
-const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'endocrine',label:'Hormonal context'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
-const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
+const observePages=[{id:'moment',label:'Right now'},{id:'physiology',label:'Physical state'},{id:'endocrine',label:'Hormonal changes'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
+const researchPages=[{id:'plans',label:'My plans'},{id:'evidence',label:'Research details'}]
 
 const profileList=computed(()=>activeProfile.value?executeCapability('profiles.list').profiles:[])
 const comparisonProfiles=computed(()=>activeProfile.value?executeCapability('profiles.comparison').profiles:[])
@@ -247,6 +262,7 @@ function discardAssessment(){
  }
 }
 function startAssessmentSession(contextId){
+ if(!canLeaveActivity())return
  assessmentError.value=''
  try{
   discardAssessment()
@@ -313,7 +329,7 @@ function setContextWeight(contextId,value){
   catch(e){profileError.value=e.message}
 }
 
-function startWelcome(){go(contextSetupCompleted.value?'inquiry':'context-setup');onboardingActive.value=true}
+function startWelcome(){if(go(contextSetupCompleted.value?'inquiry':'context-setup'))onboardingActive.value=true}
 function startJourney() {
   if (!contextSetupCompleted.value) go('context-setup')
   else if (!activeProfile.value?.completed) beginAssessment()
@@ -322,6 +338,7 @@ function startJourney() {
 }
 
 function resetWorkspacePresentation(){
+ navigationNotice.value=''
  const wasOnboarding=onboardingActive.value
  onboardingActive.value=false
  if(wasOnboarding||guidedAnchor.value||guidedReturn.value){guidedAnchor.value=null;guidedReturn.value=null;screen.value='home'}
@@ -347,6 +364,7 @@ function profileOperation(id,input){
 function openComparedProfile(id){if(switchProfile(id))go('map')}
 function switchProfile(id){
   if(id===activeProfileId.value){profileMenu.value=false;return true}
+  if(!canLeaveActivity())return false
   if(profileOperation('profiles.switch',{id})){
     profileMenu.value=false
     savedNotice.value='Switched to '+activeProfile.value.name
@@ -356,6 +374,7 @@ function switchProfile(id){
 }
 
 function openCreateProfile() {
+  if(!canLeaveActivity())return
   newProfileName.value = suggestProfileName()
   createProfileOpen.value = true
   profileMenu.value = false
@@ -366,6 +385,7 @@ function regenerateProfileName() {
 }
 
 function createProfile(){
+  if(!canLeaveActivity())return
   const name=newProfileName.value.trim()||suggestProfileName()
   if(profileOperation('profiles.create',{name})){
     createProfileOpen.value=false
@@ -380,12 +400,14 @@ function renameActiveProfile(name){
 }
 
 function openManageProfile() {
+  if(!canLeaveActivity())return
   editProfileName.value = activeProfile.value?.name || ''
   manageProfileOpen.value = true
   profileMenu.value = false
 }
 
 function deleteActiveProfile(){
+  if(!canLeaveActivity())return
   if(!activeProfile.value||!confirm('Delete '+activeProfile.value.name+' from this browser?'))return
   if(profileOperation('profiles.delete',{confirmed:true})){
     manageProfileOpen.value=false
@@ -396,18 +418,21 @@ function toggleComparedProfile(id){profileOperation('profiles.compare',{id})}
 
 const initialFunctionalRelation=ref(''),initialFunctionalContext=ref('all')
 const overviewSelection=ref({contextId:'all',topicId:'focus'})
-function openFunctionalRelation(id,contextId='all'){go('functional-model');initialFunctionalRelation.value=id;initialFunctionalContext.value=contextId}
+function openFunctionalRelation(id,contextId='all'){if(!go('functional-model'))return;initialFunctionalRelation.value=id;initialFunctionalContext.value=contextId}
 function go(id) {
+  if(id===screen.value){mobileMenu.value=false;return true}
+  if(!canLeaveActivity())return false
   onboardingActive.value=false
   guidedAnchor.value=null;guidedReturn.value=null
   planScope.value=null
   initialFunctionalRelation.value='';initialFunctionalContext.value='all'
-  if(['assessment','context-assessment'].includes(screen.value)&&id!==screen.value)discardAssessment()
   assessmentError.value=''
   screen.value = id
   mobileMenu.value = false
   window.scrollTo({ top: 0, behavior: interactionPreferences.value.motion==='reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth' })
+  return true
 }
+function leaveAssessment(){const destination=screen.value==='assessment'?'home':'worlds';try{discardAssessment();go(destination)}catch(e){assessmentError.value=e.message}}
 
 function openGuidedAnchor(request){
  // This is transient presentation state; the capability owns current eligibility.
@@ -415,19 +440,20 @@ function openGuidedAnchor(request){
   const review=executeCapability('longitudinal.snapshot-guidance',{id:request.id,occurrenceId:request.occurrenceId})
   const anchor=review.anchors.find(a=>a.kind===request.kind&&a.id===request.variantId&&a.canStart)
   if(!anchor)throw Error('This anchor is no longer available for a guided start.')
-  go(anchor.kind==='recall'?'interactive':'response-speed')
+  if(!go(anchor.kind==='recall'?'interactive':'response-speed'))return
   guidedAnchor.value={id:request.id,occurrenceId:request.occurrenceId,kind:anchor.kind,variantId:anchor.id,profileId:activeProfileId.value}
- }catch(e){savedNotice.value=e.message}
+ }catch(e){profileError.value=e.message}
 }
 function returnFromGuided(recordId=null){
  const guide=guidedAnchor.value
  if(!guide||guide.profileId!==activeProfileId.value)return
- go('longitudinal')
+ if(!go('longitudinal'))return
  guidedReturn.value={...guide,recordId:typeof recordId==='string'?recordId:null}
 }
 function beginAssessment(){startAssessmentSession('self')}
 
 function resetLocal(){
+ if(!canLeaveActivity())return
  if(!confirm('Erase every local profile from this browser and restore one anonymous example?'))return
  if(profileOperation('profiles.reset',{name:suggestProfileName(),confirmed:true})){
   screen.value='home'
@@ -465,7 +491,7 @@ onMounted(()=>{
         <button v-for="item in navItems" :key="item.id" :class="{ active: item.screens.includes(screen) }" :aria-current="item.screens.includes(screen) ? 'page' : undefined" @click="go(item.id)">{{ item.label }}</button>
       </nav>
       <div class="top-actions">
-        <span class="privacy-pill"><span></span> Private by design</span><button class="secondary interaction-trigger" @click="interactionSettingsOpen=true" aria-label="Interaction and accessibility settings">Aa</button>
+        <span class="privacy-pill"><span></span> Private by design</span><button class="secondary interaction-trigger" @click="openInteractionSettings" aria-label="Interaction and accessibility settings">Aa</button>
         <button class="icon-button menu-button" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu" aria-label="Toggle menu">☰</button>
         <div class="profile-switcher" @keydown.esc="profileMenu=false;$event.currentTarget.querySelector('.profile-trigger')?.focus()">
           <button class="profile-trigger" @click="profileMenu = !profileMenu" :aria-expanded="profileMenu" aria-controls="profile-switch-options">
@@ -488,7 +514,8 @@ onMounted(()=>{
 
     <main>
       <p v-if="profileError" class="assessment-note" role="alert">{{ profileError }}</p>
-      <nav v-if="profilePages.some(p=>p.id===screen)||['functional-model','patterns'].includes(screen)" class="workspace-subnav participant-subnav" aria-label="Profile views"><button v-for="page in profilePages" :key="page.id" :class="{active:screen===page.id||(page.id==='functional-overview'&&['functional-model','patterns'].includes(screen))}" :aria-current="screen===page.id?'page':undefined" @click="go(page.id)">{{ page.label }}</button></nav>
+      <div v-if="navigationNotice" class="participant-navigation-notice" role="status"><p>{{navigationNotice}}</p><button class="text-button" @click="navigationNotice=''">Dismiss</button></div>
+      <div v-if="profilePages.some(p=>p.id===screen)||['functional-model','patterns'].includes(screen)" class="participant-route-nav"><ParticipantSectionNav :items="profilePages" :model-value="['functional-model','patterns'].includes(screen)?'functional-overview':screen" label="Profile views" @update:model-value="go" /></div>
       <div v-if="activeDiscoveryItem&&!guidedAnchor" class="participant-return"><button class="text-button" @click="go(onboardingActive?'home':'discover')">{{onboardingActive?'← Today':'← Discover activities'}}</button><span>{{activeDiscoveryItem.label}}</span></div>
       <section v-if="screen === 'home'" class="home-view workspace-home">
         <PersonalDashboard v-if="dashboardData" :key="activeProfileId" :profile-name="activeProfile?.name || 'Local profile'" :data="dashboardData" :programmes="todayProgrammes" :context-ready="contextSetupCompleted" :execute="executeCapability" :preferences="dashboardPreferences" :text-charts="interactionPreferences.charts==='text'" :contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" :record-moment="recordDashboardMoment" :save-preferences="saveDashboardPreferences" @action="dashboardAction" @refresh="dashboardRefresh++" />
@@ -496,7 +523,7 @@ onMounted(()=>{
       </section>
 
       <DiscoveryHome v-else-if="screen==='discover'" @navigate="go" />
-      <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="go(screen==='assessment'?'home':'worlds')" @conditions="updateAssessmentConditions" />
+      <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="leaveAssessment" @conditions="updateAssessmentConditions" />
       <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" :onboarding="onboardingActive" />
 
       <FunctionalInquiryView v-else-if="screen==='inquiry'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @model="go('functional-overview')" @explore="go('exploration')" :onboarding="onboardingActive" @saved="onboardingActive&&go('home')" />
@@ -512,20 +539,20 @@ onMounted(()=>{
       <PatternView v-else-if="screen==='patterns'" :key="activeProfileId" :projection="legacyProjection" :completed="activeProfile.completed" :questions="researchQuestions" :inspection="researchInspection" v-model:question-id="researchQuestionId" @navigate="go" @assess="startJourney" @assess-context="startContextAssessment" @research="openResearch" />
 
       <section v-else-if="screen === 'observe'" class="workspace-view">
-        <div class="page-intro"><p class="eyebrow">Observe · your local log</p><h1>Notice your<br><em>changing experience.</em></h1><p>Record only what interests you. Current moments, recent experiences and focused check-ins use different instruments and stay separate.</p></div>
-        <nav class="workspace-subnav" aria-label="Observation instrument"><button v-for="page in observePages" :key="page.id" :class="{active:observeMode===page.id}" :aria-pressed="observeMode===page.id" @click="observeMode=page.id">{{ page.label }}</button><button @click="go('rhythms')">Wearable exploration</button></nav>
+        <div class="page-intro"><p class="eyebrow">Observe</p><h1>How are you doing?</h1><p>Record how you feel or reflect on an experience.</p></div>
+        <ParticipantSectionNav :items="[...observePages,{id:'wearables',label:'Wearable data'}]" :model-value="observeMode" label="Observation instrument" @update:model-value="id=>id==='wearables'?go('rhythms'):openObservation(id)" />
         <MomentObservation v-if="observeMode==='moment'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" @notice="savedNotice=$event" />
         <PhysiologyView v-else-if="observeMode==='physiology'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
         <EndocrineView v-else-if="observeMode==='endocrine'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
         <FacetObservation v-else-if="observeMode==='facet'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" @notice="savedNotice=$event" />
         <FocusedObservation v-else-if="observeMode==='linked'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" v-model:question-id="researchQuestionId" :initial-context="focusedInitialContext" @notice="savedNotice=$event" @export="exportResearchRecords" />
-        <div class="workspace-privacy"><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></div>
+        <details class="participant-disclosure"><summary>Privacy and private export</summary><p>Observations stay in the active profile. Raw export includes precise times, answers and any personal notes.</p><button class="secondary" @click="exportResearchRecords">Export private observation records</button></details>
       </section>
 
       <LongitudinalView v-else-if="screen==='longitudinal'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided-return="guidedReturn" @return-consumed="guidedReturn=null" @launch-anchor="openGuidedAnchor" @navigate="go" />
       <section v-else-if="screen === 'research'" class="workspace-view">
-        <div class="page-intro"><p class="eyebrow">Research · optional personal inquiry</p><h1>Follow the questions<br><em>that matter to you.</em></h1><p>Choose what you want to understand. Collecting additional information is optional and is never a condition for using your profile.</p></div>
-        <nav class="workspace-subnav" aria-label="Research views"><button v-for="page in researchPages" :key="page.id" :class="{active:researchMode===page.id}" :aria-pressed="researchMode===page.id" @click="researchMode=page.id;planScope=null">{{ page.label }}</button><button @click="go('longitudinal')">Measurement programmes</button><button @click="go('method')">Methods and privacy</button></nav>
+        <div class="page-intro"><h1>Over time</h1><p>Review your observations or plan repeated activities.</p></div>
+        <ParticipantSectionNav :items="[...researchPages,{id:'longitudinal',label:'Measurement programmes'},{id:'method',label:'Methods and privacy'}]" :model-value="researchMode" label="Research views" @update:model-value="id=>['longitudinal','method'].includes(id)?go(id):(researchMode=id,planScope=null)" />
         <ObservationDesign v-if="researchMode === 'plans'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :contexts="availableContexts" :initial-scope="planScope" :storage-error="planError" @save="saveObservationPlan" @stop="endObservationPlan" @delete="deleteObservationPlan" @observe="openObservation('moment')" />
         <EvidenceView v-else :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
       </section>
@@ -544,7 +571,7 @@ onMounted(()=>{
 
     <footer v-if="screen !== 'assessment'">
       <button class="brand" @click="go('home')"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>neuroprofile</span></button>
-      <p>A private map of how you think, work, connect and recharge.</p>
+      <p>Explore your experiences and observations, on your own terms.</p>
       <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy &amp; portable profile</button><button @click="exportProfile">Export</button></div>
       <small>Exploratory, not diagnostic · Personal understanding workspace</small>
     </footer>
@@ -575,6 +602,6 @@ onMounted(()=>{
     </ModalDialog>
 
     <InteractionSettings v-if="interactionSettingsOpen" :preferences="interactionPreferences" :error="interactionError" @save="saveInteraction" @close="interactionSettingsOpen=false" />
-    <div v-if="savedNotice" class="toast" role="status">✓ {{ savedNotice }}</div>
+    <div v-if="savedNotice" class="toast"><span role="status">{{ savedNotice }}</span><button type="button" @click="savedNotice=''" aria-label="Dismiss message">×</button></div>
   </div>
 </template>

@@ -1,4 +1,7 @@
 <script setup>
+import {useActivityGuard} from '../experience/use-activity-guard.js'
+import ActivityNotice from './ActivityNotice.vue'
+import ActivityHeader from './ActivityHeader.vue'
 import TaskTemporalContext from './TaskTemporalContext.vue'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number,guided:{type:Object,default:null}})
@@ -10,6 +13,7 @@ const retainStart=ref(false)
 const history=computed(()=>{props.revision;return props.execute('response.history').records})
 const links=ref(props.execute('cognition.pre-task-options')),linkEnabled=ref(false),momentId=ref(''),physiologyId=ref('')
 const session=ref(null),error=ref(''),notice=ref(''),stage=ref(null),onset=ref(null)
+useActivityGuard(()=>session.value?{kind:'task',label:'activity'}:null)
 const conflict=computed(()=>{const m=links.value.moments.find(r=>r.id===momentId.value),p=links.value.physiology.find(r=>r.id===physiologyId.value);return !!(m&&p&&m.contextId!==p.contextId)})
 let timer=null,frame=null,alive=true
 function refreshLinks(){links.value=props.execute('cognition.pre-task-options');momentId.value='';physiologyId.value=''}
@@ -82,8 +86,8 @@ onBeforeUnmount(()=>{alive=false;clearTimers();window.removeEventListener('keydo
 </script>
 <template>
  <section class="workspace-view response-speed" aria-label="Response speed tasks">
-  <header class="page-intro"><p class="eyebrow">Exploratory interactive measurement</p><h1>Response speed and accuracy</h1><p>Measure browser-reported response latency and accuracy under a defined protocol. Not a diagnostic test or estimate of pure processing speed.</p></header>
-  <div v-if="guided" class="dashboard-widget"><p>Scheduled anchor · {{guided.occurrenceId.replace('T',' ')}}. Saving the result does not attach it automatically.</p><button v-if="!session" class="secondary" @click="emit('guided-return',null)">Return to selected occurrence</button><p v-else>Discard the current attempt before returning without a result.</p></div>
+  <ActivityHeader title="Response speed and accuracy" :active="!!session">Respond to a signal. We show response times and accuracy recorded by this browser, not a diagnosis or a measure of innate speed.</ActivityHeader>
+  <div v-if="guided" class="dashboard-widget"><p>Scheduled activity · {{guided.occurrenceId.replace('T',' ')}}. Saving the result does not attach it automatically.</p><button v-if="!session" class="secondary" @click="emit('guided-return',null)">Return to selected occurrence</button><p v-else>Discard the current attempt before returning without a result.</p></div>
   <section v-if="!session" class="dashboard-widget">
    <h2>Choose a task</h2><div class="response-choices"><label v-for="p in catalog.protocols.filter(p=>!guided||p.id===guided.variantId)" :key="p.id"><input :disabled="!!guided" type="radio" name="response-variant" v-model="variantId" :value="p.id" /> <b>{{ p.label }}</b><span>{{ p.instruction }}</span></label></div>
    <div class="physiology-fields"><div><label for="response-input">Response method</label><select id="response-input" v-model="inputMethod"><option v-for="method in catalog.inputMethods" :key="method" :value="method">{{ method }}</option></select></div><div><label for="response-device">Device relative to previous attempts</label><select id="response-device" v-model="deviceContext"><option value="not_reported">Not reported / first attempt</option><option value="same_device">Same device (self-report)</option><option value="other_device">Other device (self-report)</option></select></div></div>
@@ -91,7 +95,7 @@ onBeforeUnmount(()=>{alive=false;clearTimers();window.removeEventListener('keydo
    <details class="research-alternative"><summary>Optional pre-task physiological context</summary><p>Select existing reports from the preceding {{ links.windowMinutes }} minutes. Nothing is selected automatically.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label><template v-if="linkEnabled"><button class="secondary" @click="refreshLinks">Refresh available observations</button><label for="response-moment">Earlier momentary check-in</label><select id="response-moment" v-model="momentId"><option value="">Do not link</option><option v-for="r in links.moments" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><label for="response-physiology">Earlier physiological observation</label><select id="response-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in links.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><p v-if="conflict">Choose reports from the same setting or link only one.</p></template></details>
    <TaskTemporalContext v-model="temporalDraft" />
    <label><input type="checkbox" v-model="retainStart"> Keep a local start marker for practice history, even if I discard this attempt or delete the result. No answers are retained by the marker; clear markers in Measurement programmes.</label>
-    <button class="primary" :disabled="linkEnabled&&conflict" @click="start">Start response practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button>
+    <button class="primary" :disabled="linkEnabled&&conflict" @click="start">Start response practice</button><button class="secondary" @click="emit('cognition')">Learn about thinking activities</button>
   </section>
   <section v-else class="dashboard-widget" ref="stage" tabindex="-1">
    <p class="widget-meta" role="status">{{ session.practice?'Practice '+session.index:'Scored trial '+(session.index-catalog.practiceTrials) }} · {{ session.index }} / {{ session.total }}</p>
@@ -103,8 +107,8 @@ onBeforeUnmount(()=>{alive=false;clearTimers();window.removeEventListener('keydo
    <template v-else-if="session.phase==='complete'"><h2>Observed response performance</h2><p>{{ session.summary.correct }} / {{ session.summary.completedTrials }} correct · {{ session.summary.incorrect }} wrong · {{ session.summary.early }} early · {{ session.summary.anticipatory }} anticipatory · {{ session.summary.omission }} omissions</p><p>Median correct latency: {{ ms(session.summary.medianCorrectMs) }} · median absolute deviation: {{ ms(session.summary.madCorrectMs) }}</p><p>Saving stores renderer-reported timings and trial outcomes locally. Not calibrated hardware timings.</p><button class="primary" @click="finish">Save response result</button></template>
    <button class="text-button" @click="discard()">Discard attempt</button>
   </section>
-  <p v-if="error" role="alert">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
-  <section class="dashboard-widget"><h2>Saved response attempts</h2><p v-if="!history.length">No saved response attempts.</p><article class="widget-entry" v-for="r in history" :key="r.id"><h3>{{ catalog.protocols.find(p=>p.id===r.variantId)?.label }}</h3><p>{{ new Date(r.recordedAt).toLocaleString() }} · {{ r.administration.inputMethod }} · {{ r.administration.deviceContext.replaceAll('_',' ') }}</p><p>{{ r.summary.correct }} / {{ r.summary.completedTrials }} correct · median {{ ms(r.summary.medianCorrectMs) }} · MAD {{ ms(r.summary.madCorrectMs) }}</p><p>{{ r.summary.incorrect }} wrong · {{ r.summary.early }} early · {{ r.summary.anticipatory }} anticipatory · {{ r.summary.omission }} omissions</p><button class="text-button" @click="remove(r.id)">Delete result</button></article></section>
-  <section class="dashboard-widget"><h2>Interpretive boundaries</h2><ul><li v-for="l in catalog.limitations" :key="l">{{ l }}</li></ul></section>
+  <ActivityNotice :error="error" :message="notice" :saved="notice==='Response task saved locally.'" />
+  <section v-if="!session" class="dashboard-widget"><h2>Saved response attempts</h2><p v-if="!history.length">No saved response attempts.</p><article class="widget-entry" v-for="r in history" :key="r.id"><h3>{{ catalog.protocols.find(p=>p.id===r.variantId)?.label }}</h3><p>{{ new Date(r.recordedAt).toLocaleString() }} · {{ r.administration.inputMethod }} · {{ r.administration.deviceContext.replaceAll('_',' ') }}</p><p>{{ r.summary.correct }} / {{ r.summary.completedTrials }} correct · median {{ ms(r.summary.medianCorrectMs) }} · MAD {{ ms(r.summary.madCorrectMs) }}</p><p>{{ r.summary.incorrect }} wrong · {{ r.summary.early }} early · {{ r.summary.anticipatory }} anticipatory · {{ r.summary.omission }} omissions</p><button class="text-button" @click="remove(r.id)">Delete result</button></article></section>
+  <details v-if="!session" class="participant-disclosure"><summary>Interpretive boundaries</summary><ul><li v-for="l in catalog.limitations" :key="l">{{ l }}</li></ul></details>
  </section>
 </template>

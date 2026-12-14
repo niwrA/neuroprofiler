@@ -1,0 +1,866 @@
+{
+  "schemaVersion": 3,
+  "kind": "delivery-work",
+  "id": "niwra.neuroprofiler.work",
+  "lineage": {
+    "workspaceId": "niwra.neuroprofiler",
+    "repository": "niwrA/neuroprofiler",
+    "path": ".capability-studio/workspace.json"
+  },
+  "cards": [
+    {
+      "id": "UI-001",
+      "kind": "task",
+      "title": "Improve long measurement schedules",
+      "description": "Make due, upcoming and previous occurrences easy to find without hiding any required slot.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "longitudinal"
+        },
+        {
+          "kind": "journey",
+          "id": "review-programme"
+        }
+      ]
+    },
+    {
+      "id": "UI-002",
+      "kind": "task",
+      "title": "Simplify guided repeated activities",
+      "description": "Keep exact variant and provenance, reduce manual navigation and attachment effort without silently linking results.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "scheduled-snapshot"
+        }
+      ]
+    },
+    {
+      "id": "UI-003",
+      "kind": "task",
+      "title": "Clarify scheduled and actual times",
+      "description": "Verify civil time, travel and daylight-saving labels on all schedule and result views.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "longitudinal"
+        }
+      ]
+    },
+    {
+      "id": "UI-004",
+      "kind": "task",
+      "title": "Unify activity setup and controls",
+      "description": "Consolidate compatible context, consent and setup presentation; preserve task-specific stimuli, input method and timing.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "task-recall"
+        },
+        {
+          "kind": "journey",
+          "id": "task-response"
+        },
+        {
+          "kind": "journey",
+          "id": "task-pattern"
+        },
+        {
+          "kind": "journey",
+          "id": "task-acquisition"
+        }
+      ]
+    },
+    {
+      "id": "UI-005",
+      "kind": "task",
+      "title": "Make consent readable",
+      "description": "Compact optional context/retention explanations, independent confirmations and clear export/deletion access.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "portable"
+        },
+        {
+          "kind": "journey",
+          "id": "scheduled-snapshot"
+        }
+      ]
+    },
+    {
+      "id": "UI-006",
+      "kind": "task",
+      "title": "Compact, consistent navigation",
+      "description": "V44–V48: purpose-led destinations and compact native mobile section selectors. Verify all routes, blocked navigation and keyboard selection.",
+      "status": "in-progress",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "understand"
+        },
+        {
+          "kind": "journey",
+          "id": "context"
+        },
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        }
+      ]
+    },
+    {
+      "id": "UI-007",
+      "kind": "task",
+      "title": "Harmonize layout and density",
+      "description": "V48 shared heading and spacing changes. Review all screens in light/dark mode, small mobile and large desktop, without changing stimuli.",
+      "status": "in-progress",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "understand"
+        }
+      ]
+    },
+    {
+      "id": "UI-008",
+      "kind": "task",
+      "title": "Improve evidence and uncertainty language",
+      "description": "Plain language at the surface; retain explicit source, uncertainty and illustrative/missing evidence in details. No diagnostic or ability claims.",
+      "status": "in-progress",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "understand"
+        },
+        {
+          "kind": "journey",
+          "id": "verify-coverage"
+        }
+      ]
+    },
+    {
+      "id": "UI-009",
+      "kind": "task",
+      "title": "Clean up legacy styles and components",
+      "description": "Reference audit; remove superseded selectors/components only after regression tests and visual comparison.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "UI-010",
+      "kind": "task",
+      "title": "Share attachment eligibility rules",
+      "description": "V42 shared domain check and scoped candidate query. CI passed for V42; broader user acceptance remains separate.",
+      "status": "done",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "scheduled-snapshot"
+        }
+      ]
+    },
+    {
+      "id": "UI-011",
+      "kind": "task",
+      "title": "Make long histories easy to review",
+      "description": "Pagination, accessible plots and filtering; retain denominators, missing outcomes and protocol strata.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "longitudinal"
+        }
+      ]
+    },
+    {
+      "id": "UI-012",
+      "kind": "task",
+      "title": "Protect unfinished work",
+      "description": "V47 guards active sessions and check-in/layout drafts; browser test failed at an activity-field selector. V48 adjusts test. Other forms and device behavior remain open.",
+      "status": "in-progress",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "profile-management"
+        },
+        {
+          "kind": "journey",
+          "id": "task-recall"
+        },
+        {
+          "kind": "journey",
+          "id": "task-response"
+        }
+      ]
+    },
+    {
+      "id": "UI-013",
+      "kind": "task",
+      "title": "Review welcome and everyday activities",
+      "description": "Verify first visit, resume, skipped setup, profile switch, keyboard focus, failed preference write and mobile usability.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        },
+        {
+          "kind": "journey",
+          "id": "context"
+        }
+      ]
+    },
+    {
+      "id": "UI-014",
+      "kind": "task",
+      "title": "Use natural, direct UI language",
+      "description": "User screenshot: remove poetic headings, repeated intros and research jargon from everyday views; keep scientific definitions in details.",
+      "status": "in-progress",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "understand"
+        },
+        {
+          "kind": "journey",
+          "id": "context"
+        }
+      ]
+    },
+    {
+      "id": "UI-015",
+      "kind": "task",
+      "title": "Rework the everyday settings view",
+      "description": "User screenshot: compact heading, settings selector, useful first action and optional coverage. Example chart hidden until opened if answers missing.",
+      "status": "in-progress",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "context"
+        },
+        {
+          "kind": "journey",
+          "id": "understand"
+        }
+      ]
+    },
+    {
+      "id": "UI-016",
+      "kind": "task",
+      "title": "Check actual device accessibility and layout",
+      "description": "iPhone Safari, Android, desktop/4K, 200% zoom, keyboard, screen reader, reduced motion, contrast and readable touch targets. Record actual verification evidence.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "UI-017",
+      "kind": "task",
+      "title": "Clear save and error feedback",
+      "description": "Short dismissible success messages; persistent errors; no obstruction of actions. Review all forms and task completion states.",
+      "status": "in-progress",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "profile-management"
+        }
+      ]
+    },
+    {
+      "id": "UI-018",
+      "kind": "task",
+      "title": "Make the personal model understandable",
+      "description": "Design a person-centred view of strengths, preferences, conditions and unknowns with traceable evidence and no premature scores.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "understand"
+        },
+        {
+          "kind": "journey",
+          "id": "predict"
+        },
+        {
+          "kind": "journey",
+          "id": "lens"
+        }
+      ]
+    },
+    {
+      "id": "UI-019",
+      "kind": "task",
+      "title": "Make activities genuinely enjoyable",
+      "description": "Improve optional untimed recreational challenges and variety without collecting play evidence by default.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        },
+        {
+          "kind": "journey",
+          "id": "adaptive-play"
+        },
+        {
+          "kind": "journey",
+          "id": "selected-puzzle"
+        }
+      ]
+    },
+    {
+      "id": "DEV-001",
+      "kind": "task",
+      "title": "Resolve and consolidate V46–V48 verification",
+      "description": "V46 CI and Azure checks passed; V47 verify passed, browser failed on a new selector. V48 includes candidate fix. Re-run checks before integration and verify resulting deployment.",
+      "status": "in-progress",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "DEV-002",
+      "kind": "task",
+      "title": "Validate functional workspace in Capability Studio",
+      "description": "Run the actual Studio validator against the exact canonical workspace and review independent scenarios; no approval inferred from Git.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "verify-coverage"
+        }
+      ]
+    },
+    {
+      "id": "DEV-003",
+      "kind": "task",
+      "title": "Maintain development artifacts and work board",
+      "description": "Keep workspace, work board, goals, taskboard, release notes and agent conventions synchronized through reviewed Git changes. Import board and compare against any existing local board.",
+      "status": "in-progress",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "SCI-001",
+      "kind": "task",
+      "title": "Review instrument validity and coverage",
+      "description": "Independent scientific review of constructs, protocol alternatives, accessibility, repeatability and uncertainty; preserve historical provenance.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "task-recall"
+        },
+        {
+          "kind": "journey",
+          "id": "task-response"
+        },
+        {
+          "kind": "journey",
+          "id": "task-pattern"
+        },
+        {
+          "kind": "journey",
+          "id": "task-acquisition"
+        },
+        {
+          "kind": "journey",
+          "id": "task-delayed"
+        }
+      ]
+    },
+    {
+      "id": "SCI-002",
+      "kind": "task",
+      "title": "Simulate individuals and recover known parameters",
+      "description": "Generate synthetic outcomes under known ability, learning, time awake, context and noise; test recovery and non-identifiability.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "predict"
+        },
+        {
+          "kind": "journey",
+          "id": "longitudinal"
+        }
+      ]
+    },
+    {
+      "id": "SCI-003",
+      "kind": "task",
+      "title": "Investigate confounding, missingness and reliability",
+      "description": "Evaluate practice, fatigue, daily/weekly effects, unequal participation and device influences without assuming separation is possible.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "longitudinal"
+        },
+        {
+          "kind": "journey",
+          "id": "predict"
+        }
+      ]
+    },
+    {
+      "id": "SCI-004",
+      "kind": "task",
+      "title": "Estimate individual parameters with uncertainty",
+      "description": "Only after synthetic recovery and validation, evaluate within-person estimators, uncertainty and held-out predictions.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "predict"
+        }
+      ]
+    },
+    {
+      "id": "SCI-005",
+      "kind": "task",
+      "title": "Expand biological and contextual observations",
+      "description": "Review sleep, stress, energy, hunger, hormonal/lifespan changes and learned strategies; distinguish self-report from direct observation and inference.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "context"
+        },
+        {
+          "kind": "journey",
+          "id": "longitudinal"
+        }
+      ]
+    },
+    {
+      "id": "SCI-006",
+      "kind": "task",
+      "title": "Plan feasibility study and external validation",
+      "description": "Define ethical research, participant burden, inclusion, outcomes, collaborators, and consent; no clinical validity claim or funded pilot assumed.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "scheduled-snapshot"
+        },
+        {
+          "kind": "journey",
+          "id": "verify-schedule-size"
+        }
+      ]
+    },
+    {
+      "id": "PROD-001",
+      "kind": "task",
+      "title": "Evidence-grounded tips and practical questions",
+      "description": "Design suggestions based on stated goals, preferences, relevant evidence and uncertainty; general suggestions remain clearly labelled; no external AI by default.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "ask"
+        },
+        {
+          "kind": "journey",
+          "id": "strategies"
+        },
+        {
+          "kind": "journey",
+          "id": "motivation"
+        }
+      ]
+    },
+    {
+      "id": "PROD-002",
+      "kind": "task",
+      "title": "Connect users with fitting activities and support",
+      "description": "Explore optional practical recommendations for social, sport, coaching and other goals; preserve user autonomy and limits of evidence.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "opportunities"
+        },
+        {
+          "kind": "journey",
+          "id": "reflect-opportunity"
+        }
+      ]
+    },
+    {
+      "id": "PROD-003",
+      "kind": "task",
+      "title": "Validate independent portable model reuse",
+      "description": "Review privacy-reduced portable format, exact interpretation contracts, downstream consumer, provenance and uncertainty; never treat it as diagnosis.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "portable"
+        },
+        {
+          "kind": "journey",
+          "id": "consume-portable"
+        }
+      ]
+    },
+    {
+      "id": "PROD-004",
+      "kind": "task",
+      "title": "Prepare research collaboration and funding material",
+      "description": "Maintain concise nontechnical paper and prototype link; clarify scientific maturity, proposed feasibility phase and budget only when agreed.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    }
+  ]
+}

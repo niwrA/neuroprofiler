@@ -1,10 +1,14 @@
 <script setup>
+import {useActivityGuard} from '../experience/use-activity-guard.js'
+import ActivityNotice from './ActivityNotice.vue'
+import ActivityHeader from './ActivityHeader.vue'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import PatternPair from './PatternPair.vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
 const emit=defineEmits(['cognition'])
 const catalog=props.execute('pattern.catalog'),history=computed(()=>{props.revision;return props.execute('pattern.history').records})
 const method=ref('not_reported'),effort=ref('not_reported'),session=ref(null),selected=ref(''),error=ref(''),notice=ref(''),heading=ref(null),ready=ref(false)
+useActivityGuard(()=>session.value?{kind:'task',label:'activity'}:null)
 const links=ref(props.execute('cognition.pre-task-options')),linkEnabled=ref(false),momentId=ref(''),physiologyId=ref('')
 const conflict=computed(()=>{const m=links.value.moments.find(r=>r.id===momentId.value),p=links.value.physiology.find(r=>r.id===physiologyId.value);return !!(m&&p&&m.contextId!==p.contextId)})
 const choices=computed(()=>session.value?.phase==='identify'?[...catalog.rules,{id:'uncertain',label:'Not sure'}]:[{id:'match',label:'Matches the rule'},{id:'nonmatch',label:'Does not match the rule'},{id:'uncertain',label:'Not sure'}])
@@ -46,12 +50,12 @@ onBeforeUnmount(()=>{alive=false;generation++;window.removeEventListener('blur',
 </script>
 <template>
  <section class="workspace-view pattern-task" aria-label="Pattern recognition task">
-  <header class="page-intro"><p class="eyebrow">Exploratory interactive measurement</p><h1>Recognize a rule, apply it</h1><p>Identify a rule from examples, then apply the revealed rule to unfamiliar combinations. Identification and instructed application are measured separately; this is not a general reasoning test.</p></header>
+  <ActivityHeader title="Recognize a rule, apply it" :active="!!session">Find a rule in the examples, then use the rule with new examples. Finding and applying a rule are scored separately; this is not a general reasoning test.</ActivityHeader>
   <section v-if="!session" class="dashboard-widget">
    <h2>How it works</h2><p>Two blocks. Each starts with four labelled example pairs, followed by a choice among four possible rules. Then the actual rule is shown and you classify six new pairs. There is no time limit or bonus for speed. Choose Not sure when appropriate.</p><PatternPair :pair="{left:{shape:'circle',quantity:2},right:{shape:'square',quantity:2}}" /><p>Each side has a shape and a quantity; for example, these sides have the same quantity but different shapes. Text labels are part of the task.</p>
    <label for="pattern-method">Planned response method</label><select id="pattern-method" v-model="method"><option v-for="m in catalog.inputMethods" :key="m" :value="m">{{ m.replaceAll('_',' ') }}</option></select>
    <details class="research-alternative"><summary>Optional pre-task physiological context</summary><p>Select existing reports from the preceding {{ links.windowMinutes }} minutes. Nothing is selected automatically.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label><template v-if="linkEnabled"><button class="secondary" @click="refreshLinks">Refresh available observations</button><label for="pattern-moment">Earlier momentary check-in</label><select id="pattern-moment" v-model="momentId"><option value="">Do not link</option><option v-for="r in links.moments" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><label for="pattern-physiology">Earlier physiological observation</label><select id="pattern-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in links.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select><p v-if="conflict">Choose reports from the same setting or link only one.</p></template></details>
-   <button class="primary" :disabled="linkEnabled&&conflict" @click="start">Start pattern task</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button>
+   <button class="primary" :disabled="linkEnabled&&conflict" @click="start">Start pattern task</button><button class="secondary" @click="emit('cognition')">Learn about thinking activities</button>
   </section>
   <section v-else class="dashboard-widget pattern-stage" :data-pattern-phase="session.phase">
    <p role="status" class="widget-meta">Block {{ session.block }} of {{ session.totalBlocks }}<template v-if="session.phase==='apply'"> · Application {{ session.item }} of {{ session.totalItems }}</template></p>
@@ -66,8 +70,8 @@ onBeforeUnmount(()=>{alive=false;generation++;window.removeEventListener('blur',
    <form v-if="['identify','apply'].includes(session.phase)" @submit.prevent="answer" class="pattern-answer"><fieldset><legend>Choose an answer</legend><label v-for="c in choices" :key="c.id" :class="{selected:selected===c.id}"><input type="radio" name="pattern-answer" v-model="selected" :value="c.id" /> {{ c.label }}</label></fieldset><button type="submit" class="primary" :disabled="!ready||!selected">Submit answer</button></form>
    <button class="text-button" @click="discard()">Discard attempt</button>
   </section>
-  <p v-if="error" role="alert">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
-  <section class="dashboard-widget"><h2>Saved pattern attempts</h2><p v-if="!history.length">No saved pattern attempts.</p><article v-for="r in history" :key="r.id" class="widget-entry"><h3>{{ new Date(r.recordedAt).toLocaleString() }}</h3><p>{{ r.summary.blocks.map(b=>ruleLabel(b.ruleId)).join(' → ') }} · {{ r.administration.responseMethod }}</p><p>Identification {{ r.summary.identification.correct }}/{{ r.summary.identification.total }} · instructed application {{ r.summary.application.correct }}/{{ r.summary.application.total }} · effort: {{ r.effort.replaceAll('_',' ') }}</p><button class="text-button" @click="remove(r.id)">Delete result</button></article></section>
-  <section class="dashboard-widget"><h2>Interpretive boundaries</h2><ul><li v-for="l in catalog.limitations" :key="l">{{ l }}</li></ul></section>
+  <ActivityNotice :error="error" :message="notice" :saved="notice==='Pattern task saved locally.'" />
+  <section v-if="!session" class="dashboard-widget"><h2>Saved pattern attempts</h2><p v-if="!history.length">No saved pattern attempts.</p><article v-for="r in history" :key="r.id" class="widget-entry"><h3>{{ new Date(r.recordedAt).toLocaleString() }}</h3><p>{{ r.summary.blocks.map(b=>ruleLabel(b.ruleId)).join(' → ') }} · {{ r.administration.responseMethod }}</p><p>Identification {{ r.summary.identification.correct }}/{{ r.summary.identification.total }} · instructed application {{ r.summary.application.correct }}/{{ r.summary.application.total }} · effort: {{ r.effort.replaceAll('_',' ') }}</p><button class="text-button" @click="remove(r.id)">Delete result</button></article></section>
+  <details v-if="!session" class="participant-disclosure"><summary>Interpretive boundaries</summary><ul><li v-for="l in catalog.limitations" :key="l">{{ l }}</li></ul></details>
  </section>
 </template>
