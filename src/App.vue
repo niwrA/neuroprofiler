@@ -7,6 +7,7 @@ import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
 import ParticipantSectionNav from './components/ParticipantSectionNav.vue'
 import DiscoveryHome from './components/DiscoveryHome.vue'
+import MemoryGarden from './components/MemoryGarden.vue'
 import {NAV_ITEMS as navItems,PROFILE_PAGES as profilePages,discoveryItem} from './experience/participant-navigation.js'
 import MomentObservation from './components/MomentObservation.vue'
 import FacetObservation from './components/FacetObservation.vue'
@@ -129,6 +130,7 @@ function dashboardAction(action){
     case 'research.plans':openResearch('plans');break
     case 'research.longitudinal':go('longitudinal');break
     case 'discover':go('discover');break
+    case 'game.memory-garden':go('memory-garden');break
     case 'welcome.start':startWelcome();break
     case 'research.evidence':openResearch('evidence');break
     case 'profile.map':go('map');break
@@ -523,6 +525,7 @@ onMounted(()=>{
       </section>
 
       <DiscoveryHome v-else-if="screen==='discover'" @navigate="go" />
+      <MemoryGarden v-else-if="screen==='memory-garden'" :execute="executeCapability" @done="go('home')" />
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="leaveAssessment" @conditions="updateAssessmentConditions" />
       <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" :onboarding="onboardingActive" />
 

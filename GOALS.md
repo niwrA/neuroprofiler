@@ -14,3 +14,7 @@ Help people understand their own experiences, abilities, preferences and variabi
 - A reproducible development and research process, independent scenarios and transparent decisions, using Capability Studio for functional contracts and work tracking.
 
 Scientific priorities include synthetic parameter recovery, confounding and missingness, instrument and usability validation, and prospective feasibility study design. These are goals, not completed functionality or approved research. [Work board](TASKBOARD.md).
+
+## Core stream: enjoyable adaptive assessment games
+
+Develop games as experimental functional measurement instruments from the outset, with explicit targets, confounding demands, independently adjustable parameters and accessible alternatives. Balance enjoyment, accessibility, information needs and current state without inferring diagnoses or enforcing participation. First families: Memory Garden and Fireflies, followed by Hidden Rule; evaluate longitudinal learning, transfer, uncertainty, reliability and genuine enjoyment before model estimates. See [design](docs/adaptive-assessment-games.md) and GAME-000 in the work board.

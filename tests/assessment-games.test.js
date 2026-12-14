@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {executeGame,generateMemory,nextMemoryLoad,scoreMemory} from '../src/application/assessment-games.js';
+import {createLocalWorkspace} from '../src/adapters/local-workspace.js';
+import {createLocalProfileRepository} from '../src/adapters/local-profile-repository.js';
+const model=JSON.parse(readFileSync(new URL('../.capability-studio/workspace.json',import.meta.url),'utf8'));
+const ids=['game.describe-measurement','game.review-evidence','game.memory-garden.score','game.fireflies.score','game.memory-garden.generate','game.memory-garden.next-load'];
+test('implemented draft game operations replay independently authored expected cases',()=>{
+ let count=0;
+ for(const id of ids){const c=model.capabilities.find(x=>x.id===id);assert.ok(c);for(const s of c.scenarios){assert.deepEqual({[c.output[0].name]:executeGame({capabilityId:id,input:s.input})},s.expected,id+' '+s.name);count++}}
+ assert.equal(count,17);
+});
+test('bounded deterministic generation is unique and reproducible across many seeds',()=>{
+ for(const gridSize of [3,4,5])for(let seed=0;seed<128;seed++){const r={gridSize,objectCount:8,exposureMs:2000,seed};const c=generateMemory(r);assert.deepEqual(c,generateMemory(r));assert.equal(new Set(c.targetCells).size,8);assert.ok(c.targetCells.every(i=>i>=0&&i<gridSize**2));assert.equal(c.generatorRevision,'mg.shuffle.1')}
+ assert.throws(()=>generateMemory({gridSize:2,objectCount:4,exposureMs:3000,seed:0}));
+ assert.throws(()=>generateMemory({gridSize:3,objectCount:4,exposureMs:3000,seed:-1}));
+ assert.equal(scoreMemory({cellCount:9,targetCells:[1],selectedCells:[9]}).status,'rejected');
+ assert.throws(()=>nextMemoryLoad({objectCount:4,hits:3,misses:2,falseSelections:0}));
+});
+test('all game operations are local read-only and do not write an observation or profile',()=>{
+ const bytes=new Map();let seq=0;const w=createLocalWorkspace({repository:createLocalProfileRepository({getItem:k=>bytes.get(k)??null,setItem:(k,v)=>bytes.set(k,v),removeItem:k=>bytes.delete(k)}),initialName:'A',newProfileId:()=> 'synthetic-'+(++seq),clock:()=> '2026-01-01T10:00:00.000Z'});
+ const before=w.snapshot(),rev=w.revision();
+ for(const id of ids){assert.ok(w.describe().some(c=>c.id===id));const c=model.capabilities.find(x=>x.id===id);for(const s of c.scenarios)w.execute(id,s.input)}
+ assert.equal(w.revision(),rev);assert.deepEqual(w.snapshot(),before);
+});
