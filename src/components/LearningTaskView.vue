@@ -46,7 +46,7 @@ onBeforeUnmount(()=>{alive=false;clearInterval(timer);if(session.value)try{props
 </script>
 <template>
  <section class="workspace-view learning-task" aria-label="Associative learning and delayed retrieval">
-  <ActivityHeader title="Learn, remember, recognize" :active="!!session">Learn six English word associations over three self-paced rounds, then return after at least five minutes for cued recall and recognition. These are exploratory verbal tasks, not a memory capacity test.</ActivityHeader>
+  <ActivityHeader title="Remember word pairs" :active="!!session">Learn six English word pairs in three self-paced rounds. Return after at least five minutes to see what you recall and recognize. This is not a general memory test.</ActivityHeader>
   <section v-if="!session" class="dashboard-widget">
    <h2>Start or continue</h2><p>There is no speed bonus. Choose a form and report your planned input method; familiar forms may be easier. Language familiarity and spelling affect results.</p>
    <label for="learning-form">Word-pair form</label><select id="learning-form" v-model="form"><option v-for="f in catalog.forms" :key="f" :value="f">{{ f }}</option></select>

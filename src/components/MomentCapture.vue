@@ -23,7 +23,7 @@ function save(){
 <template>
  <form :class="compact?'dashboard-widget quick-capture':'research-alternative'" @submit.prevent="save">
   <h3>{{ compact?'Quick check-in':'How are things right now?' }}</h3>
-  <p>{{ compact?'Use the same momentary instrument as the full observation screen. Other fields remain unanswered.':'Answer about the present moment, not a past activity. Each entry receives the recording time from your device.' }}</p>
+  <p>{{ compact?'Answer a couple of questions about how you feel now. You can leave either blank.':'Answer about right now. The time of the check-in is saved with your answers.' }}</p>
   <div :class="compact?'quick-fields':''">
    <label>Setting<select v-model="draft.contextId" required><option v-for="c in contexts" :key="c.id" :value="c.id">{{ c.label }}</option></select></label>
    <label>Activity<select v-model="draft.activity"><option v-for="a in activities" :key="a" :value="a">{{ a }}</option></select></label>

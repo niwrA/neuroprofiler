@@ -48,7 +48,7 @@ try{
   await page.getByRole('button',{name:'Back to Today'}).click();
   assert.equal(await page.locator('.personal-dashboard-grid').count(),0);
   await primary('Discover').click();await visible(page.getByRole('region',{name:'Discover activities'}));
-  await page.getByRole('button',{name:/Interactive tasks/}).click();
+  await page.getByRole('button',{name:/Remember sequences/}).click();
   await visible(page.getByRole('region',{name:'Interactive recall pilot'}));
   await page.getByRole('button',{name:'← Discover activities',exact:true}).click();
   await visible(page.getByRole('region',{name:'Discover activities'}));
@@ -334,7 +334,7 @@ try{
    await keyboardPage.goto(origin);
    await enter(button('Toggle menu'));
    await enter(keyboardPage.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Discover',exact:true}));
-   await enter(button('Interactive tasks'));
+   await enter(button('Remember sequences'));
    await enter(button('Start practice'));
    for(const [trial,length] of [2,3,3,4,4,5,5].entries()){
     const digits=[];
@@ -563,8 +563,8 @@ try{
   }
   await recall.getByRole('button',{name:'Save local result'}).click();await visible(recall.getByText('Recall pilot saved locally.',{exact:true}));
   assert.equal((await current()).recallRecords.at(-1).preTaskLink.physiologyId,source.id);
-  await recall.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
-  const region=page.getByRole('region',{name:'Cognitive processes and performance'});await visible(region.getByRole('heading',{name:'Repeated performance'}));
+  await recall.getByRole('button',{name:'Learn about thinking activities'}).click();
+  const region=page.getByRole('region',{name:'Your thinking activities'});await visible(region.getByRole('heading',{name:'Repeated performance'}));
   await visible(region.getByText('No explicit pre-task link. No physiological condition inferred.',{exact:true}).first());
   await visible(region.getByText(/Linked physiological report/).first());
   await region.getByRole('button',{name:/^Long-term memory/}).click();await visible(region.getByRole('button',{name:'Open learning and memory tasks'}));await visible(region.getByText('No saved attempts for this phase.',{exact:true}));
@@ -581,8 +581,8 @@ try{
   await visible(region.getByRole('heading',{name:'Observed response performance'}));
   await region.getByRole('button',{name:'Save response result'}).click();await visible(region.getByText('Response task saved locally.',{exact:true}));
   const r=(await current()).responseRecords.at(-1);assert.equal(r.trials.length,14);assert.equal(r.trials.filter(t=>!t.practice&&t.outcome==='correct').length,12);
-  await region.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
-  const c=page.getByRole('region',{name:'Cognitive processes and performance'});await c.getByRole('button',{name:/^Processing speed/}).click();await visible(c.getByRole('heading',{name:'Repeated response performance'}));await visible(c.getByText('12/12 correct',{exact:false}));
+  await region.getByRole('button',{name:'Learn about thinking activities'}).click();
+  const c=page.getByRole('region',{name:'Your thinking activities'});await c.getByRole('button',{name:/^Processing speed/}).click();await visible(c.getByRole('heading',{name:'Repeated response performance'}));await visible(c.getByText('12/12 correct',{exact:false}));
  });
  await check('pattern task separates identification, instructed application and uncertainty',async()=>{
   await primary('Discover').click();await page.getByRole('button',{name:'Recognize patterns',exact:true}).click();
@@ -605,8 +605,8 @@ try{
   await visible(region.getByText('Instructed application: 6/12 correct · 0 unsure',{exact:true}));
   await region.getByRole('button',{name:'Save pattern result'}).click();await visible(region.getByText('Pattern task saved locally.',{exact:true}));
   const r=(await current()).patternRecords.at(-1);assert.equal(r.blocks.length,2);assert.ok(r.blocks.every(b=>b.application.length===6&&b.identification.response==='uncertain'));
-  await region.getByRole('button',{name:'Explore cognitive processes and performance'}).click();
-  const c=page.getByRole('region',{name:'Cognitive processes and performance'});await c.getByRole('button',{name:/^Pattern recognition/}).click();await visible(c.getByRole('heading',{name:'Repeated pattern performance'}));
+  await region.getByRole('button',{name:'Learn about thinking activities'}).click();
+  const c=page.getByRole('region',{name:'Your thinking activities'});await c.getByRole('button',{name:/^Pattern recognition/}).click();await visible(c.getByRole('heading',{name:'Repeated pattern performance'}));
   await visible(c.getByText('Rule identification: 0/2 correct · 2 unsure',{exact:true}));
  });
  await check('learning acquisition and portable export are independently available',async()=>{
@@ -641,7 +641,7 @@ try{
  await check('longitudinal programme preview and local persistence',async()=>{
   await primary('Over time').click();await page.getByRole('button',{name:'Measurement programmes',exact:true}).click();
   const region=page.getByRole('region',{name:'Longitudinal measurement programmes'});
-  await visible(region.getByRole('heading',{name:'Your personal measurement rhythm'}));
+  await visible(region.getByRole('heading',{name:'Repeated activities'}));
   await region.getByRole('button',{name:'Preview schedule'}).click();await visible(region.getByRole('heading',{name:'96 planned occurrences'}));
   await region.getByRole('checkbox',{name:/Save this schedule/}).check();
   await region.getByRole('button',{name:'Create programme'}).click();await visible(region.getByText('Programme saved locally.',{exact:true}));

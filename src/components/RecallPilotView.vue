@@ -110,17 +110,17 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
 <template>
  <section class="workspace-view recall-pilot" aria-label="Interactive recall pilot">
   <ActivityHeader title="Sequence recall" :active="!!session">{{ catalog.constructQuestion }} This is a voluntary pilot, not a diagnostic test or a measure of general memory capacity.</ActivityHeader>
-  <div v-if="guided" class="dashboard-widget"><p>Scheduled anchor · {{guided.occurrenceId.replace('T',' ')}}. Saving the result does not attach it automatically.</p><button v-if="!session" class="secondary" @click="emit('guided-return',null)">Return to selected occurrence</button><p v-else>Discard the current attempt before returning without a result.</p></div>
+  <div v-if="guided" class="dashboard-widget"><p>Scheduled activity · {{guided.occurrenceId.replace('T',' ')}}. Saving the result does not attach it automatically.</p><button v-if="!session" class="secondary" @click="emit('guided-return',null)">Return to selected occurrence</button><p v-else>Discard the current attempt before returning without a result.</p></div>
   <div v-if="!session" class="dashboard-widget">
    <h2>Choose a task</h2>
    <div v-if="!guided" class="dashboard-top-actions recall-task-options" role="group" aria-label="Recall task"><button v-for="i in catalog.instruments" :key="i.id" class="secondary" :aria-pressed="instrumentId===i.id" @click="chooseInstrument(i.id)">{{ i.label }}</button></div>
    <p v-if="instrumentId==='backward-serial-digit-recall'">Example: if the presented digits are 2, 7, 4, enter 4, 7, 2. This changes the required operation, not just the layout.</p>
-   <h2>Choose an administration variant</h2>
+   <h2>Choose how to see or hear the numbers</h2>
    <label v-for="v in variants.filter(v=>!guided||v.id===guided.variantId)" :key="v.id" class="recall-choice"><input v-model="variantId" :disabled="!!guided" type="radio" name="recall-variant" :value="v.id" /> <b>{{ v.label }}</b> <span>{{ v.instruction }}</span></label>
-   <p>One practice trial and six recorded trials of three to five digits. There is no time limit. Do not write down digits or replay them; stop whenever you want.</p>
+   <p>One practice round, then six recorded rounds of three to five digits. There is no time limit. Don't write down or replay the digits; stop whenever you want.</p>
    <p v-if="variant.modality==='visual'">If you rely on spoken output to perceive digits, choose the spoken protocol instead. Changing the stimulus modality changes the protocol.</p>
    <div v-else><label>Local English speech voice<select v-model="voiceId"><option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }} ({{ v.lang }})</option></select></label><p v-if="!voices.length" role="status">No local English speech voice is available in this browser. You can try another device or choose visual digits if accessible to you.</p><p v-else>Use a comfortable listening volume. Audio comes from the browser's local voice; the application does not record your voice.</p></div>
-   <label>Planned response method<select v-model="responseMethod"><option value="not_reported">Not reported</option><option value="keyboard">Keyboard</option><option value="touch">Touch</option><option value="mouse">Mouse</option><option value="mixed">Mixed</option><option value="other">Other</option></select></label>
+   <label>How will you answer?<select v-model="responseMethod"><option value="not_reported">Not reported</option><option value="keyboard">Keyboard</option><option value="touch">Touch</option><option value="mouse">Mouse</option><option value="mixed">Mixed</option><option value="other">Other</option></select></label>
    <details class="research-alternative"><summary>Optional pre-task physiological context</summary><p>You can explicitly link recent reports that describe your conditions before this task. Nothing is selected automatically. Links retain source identifiers, not copies of observations. Reports must be from the preceding {{ linkOptions.windowMinutes }} minutes at task start.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label>
     <template v-if="linkEnabled"><button type="button" class="secondary" @click="refreshLinks">Refresh available observations</button>
      <label for="recall-pre-moment">Earlier momentary check-in</label><select id="recall-pre-moment" v-model="momentId"><option value="">Do not link</option><option v-for="r in linkOptions.moments" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select>
@@ -129,7 +129,7 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
     </template></details>
    <TaskTemporalContext v-model="temporalDraft" />
    <label v-if="variant.modality==='visual'"><input type="checkbox" v-model="retainStart"> Keep a local start marker for practice history, even if I discard this attempt or delete the result. No answers are retained by the marker; clear markers in Measurement programmes.</label>
-    <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Explore cognitive processes and performance</button><button class="secondary" @click="emit('response')">Try response speed tasks</button>
+    <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Learn about thinking activities</button><button class="secondary" @click="emit('response')">Try response speed tasks</button>
   </div>
   <div v-else class="dashboard-widget recall-task" @keydown="editResponseKey">
    <p role="status">{{ session.practice?'Practice':'Trial '+(session.trial-1)+' of '+(session.totalTrials-1) }} · {{ label(session.variantId) }}</p>

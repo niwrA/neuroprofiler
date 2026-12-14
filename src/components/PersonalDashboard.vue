@@ -52,7 +52,7 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
    <div class="dashboard-edit-layout">
     <div class="dashboard-preview">
      <header class="dashboard-top">
-       <div><p class="eyebrow">{{profileName}} · on this device</p><h1 ref="homeHeading" tabindex="-1">{{stage==='daily'||detailed?'Today':'Welcome to Neuroprofiler'}}</h1><p>{{stage==='daily'||detailed?'What would you like to do today?':'Explore how you think, feel and act in everyday life.'}}</p></div>
+       <div><p class="eyebrow">{{profileName}} · on this device</p><h1 ref="homeHeading" tabindex="-1">{{stage==='daily'||detailed?'Today':'Welcome to Neuroprofiler'}}</h1><p v-if="stage!=='daily'&&!detailed">Explore how you think, feel and act in everyday life.</p></div>
        <div class="dashboard-top-actions"><button v-if="detailed" class="secondary" :disabled="configuring" @click="openDaily('checkin')" :aria-expanded="recording">Record a moment</button><button ref="customizeButton" class="text-button" :disabled="configuring" @click="startCustomization" :aria-expanded="configuring">Customize view</button></div>
      </header>
      <p v-if="notice" role="status">{{ notice }}</p>
