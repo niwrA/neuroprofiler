@@ -27,3 +27,7 @@ Added a local playable visual spatial recall challenge, independent generation/s
 ## Higher Memory Garden loads
 
 - Try up to 10 shapes on 4 × 4 or 12 on 5 × 5. The 3 × 3 limit is still eight. Selecting a smaller grid explains any reduction. There is no change to scoring, retention, or feedback timing.
+
+## Pattern Rule Lab
+
+- Discover → Recognize patterns has a separate untimed round: find a rule, apply it to new cards, and recognize the same relation on routes. Stage results are shown at the end and are not saved. Historical pattern results and protocol are unchanged.

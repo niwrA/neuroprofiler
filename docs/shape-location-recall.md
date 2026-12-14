@@ -1,0 +1,17 @@
+# Shape & Location and Pixel Patterns
+
+GAME-024 and GAME-025 extend the family UI, not the existing Memory Garden task or its scoring. Discover → Games → Shapes & locations opens a new view. Choose a shape, then a cell, and submit your whole grid. There are no hints, correctness indicators, answer overlays, scores, or seed/replay controls during recall. Roles, setup, navigation, and result summaries do not authorize retention.
+
+## Protocol
+
+- **Scattered shapes** generates a new seeded placement across a selectable 4×4, 5×5, or 6×6 board, with 4–12 targets and 2–4 non-colour shape choices. Counts stay within board limits and every active shape appears. Generation shuffles positions and independently mixes a roughly balanced multiset of shape identities. Higher settings can increase different demands; no one-dimensional difficulty estimate is produced.
+- **Pixel patterns** uses original curated 5×5 two-shape designs with eight pieces, varied by seed and orientation. Pattern identity, orientation and protocol revision are distinct from the generated scattered mode. The designs are not assumed equally hard; familiarity and recognizable structure may help. Selecting this mode keeps its structured results distinct. Do not compare its scores to scattered shapes or to location-only Memory Garden.
+- Both have fixed participant-selected presentation duration and untimed reconstruction, with touch and ordinary keyboard controls. Visual encoding remains intrinsic; nonvisual equivalent administration is not claimed. Source stimuli disappear before recall; interrupted viewing/recall is cancelled without scoring, as is a local profile switch. No data are kept on leaving the view.
+- Exact position-and-shape matches, occupied targets remembered, wrong shapes at right positions, extras, and omissions are separate counts. Reciprocal substitutions are classified conservatively as possible swaps (number of disjoint reciprocal pairs, not necessarily what the participant intended). A wrong shape at a correct location still counts as a recalled location; no partial match is portrayed as a fully correct piece.
+- Once submitted, a review overlays the expected symbols only on request, and the same completed response cannot be altered. A shareable text summary is an explicit action, with only settings and outcome counts, no profile ID, layout seed, or event timings. Clipboard fallback is selectable text. No app persistence or telemetry.
+
+## Independent anchors
+
+For Pixel Patterns, seed zero selects an unrotated original eight-cell design. The target sequence (zero-based cells) is 2 circle, 6 circle, 8 square, 10 circle, 12 square, 14 circle, 17 square, 22 square. In the fixed review example, place square at 2, circle at 6, circle at 8 and square at 24. Three occupied target locations are remembered, one piece exactly matches, two wrong shapes form one reciprocal pair, one placement is extra and five targets are missed.
+
+Semantic contracts and independent cases live in the portable workspace. The application rejects malformed configuration or placements; the presentation only uses the registry and a local phase controller. Verify deterministic behavior, refusal and no profile writes; verify the visual entry, timed transition, keyboard operation and post-submit feedback in Chromium. Real device, assistive-technology, timing, item equivalence and scientific validation remain separate.
