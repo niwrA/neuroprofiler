@@ -89,7 +89,7 @@ export function createMemoryGardenController({newId=()=>globalThis.crypto?.rando
     if(s.phase!=='recall')throw Error('Round is not ready for answers');
     const outcome=scoreMemory({cellCount:s.challenge.gridSize**2,targetCells:s.challenge.targetCells,selectedCells:input.selectedCells});
     if(outcome.status!=='scored')throw Error('Invalid selected squares');
-    s.selectedCells=clone(input.selectedCells);s.outcome=outcome;s.phase='complete';return view();
+    s.selectedCells=[...input.selectedCells];s.outcome=outcome;s.phase='complete';return view();
    }
    case 'memory-garden.cancel':session=null;return {cancelled:true};
    case 'memory-garden.save':{
