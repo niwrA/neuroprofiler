@@ -696,7 +696,7 @@ try{
    await lab.getByRole('button',{name:'Continue to routes'}).click();
    for(let i=0;i<4;i++){
     await visible(lab.getByRole('heading',{name:'Recognize the relation again',exact:true}));
-    await visible(lab.getByRole('group',{name:/^Route A:.*Route B:/}));
+    await visible(lab.getByRole('group',{name:/^Route A:.*route B:/i}));
     await lab.getByRole('radio',{name:'Not sure',exact:true}).check();
     await submit.click();
    }
