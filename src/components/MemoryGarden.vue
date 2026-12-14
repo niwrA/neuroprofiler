@@ -1,5 +1,6 @@
 <script setup>
 import {computed,nextTick,onMounted,onBeforeUnmount,ref} from 'vue'
+import MemoryGardenRoundShare from './MemoryGardenRoundShare.vue'
 import {useActivityGuard} from '../experience/use-activity-guard.js'
 const props=defineProps({execute:{type:Function,required:true}})
 const emit=defineEmits(['done'])
@@ -66,6 +67,7 @@ onBeforeUnmount(()=>{clearTiming();document.removeEventListener('visibilitychang
    <template v-else-if="phase==='recall'"><p>{{selected.length}} selected · {{round.objectCount}} to remember</p><div class="memory-actions"><button class="primary" @click="finish">Check my answer</button><button class="secondary" @click="reset()">Cancel round</button></div></template>
    <template v-else>
     <div role="status" class="memory-result"><h2>{{result.hits}} of {{result.targets}} remembered</h2><p>{{result.falseSelections}} extra · {{result.misses}} missed. This is the result of one round, not a memory assessment.</p><p v-if="suggestion.reason!=='same'">Try {{suggestion.objectCount}} shapes next? You can change this before starting.</p></div>
+    <MemoryGardenRoundShare :round="round" :result="result" />
     <div class="memory-actions"><button class="primary" @click="reset()">Next round</button><button v-if="suggestion.reason!=='same'" class="secondary" @click="reset(true)">Try {{suggestion.objectCount}} shapes</button><button class="text-button" @click="emit('done')">Done</button></div>
    </template>
   </template>
