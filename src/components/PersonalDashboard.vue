@@ -52,7 +52,7 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
    <div class="dashboard-edit-layout">
     <div class="dashboard-preview">
      <header class="dashboard-top">
-       <div><p class="eyebrow">Your private workspace · {{profileName}}</p><h1 ref="homeHeading" tabindex="-1">{{stage==='daily'||detailed?'Today':'Welcome to Neuroprofiler'}}</h1><p>{{stage==='daily'||detailed?'A small moment for yourself.':'Discover how you think, feel and function — in your own way.'}}</p></div>
+       <div><p class="eyebrow">{{profileName}} · on this device</p><h1 ref="homeHeading" tabindex="-1">{{stage==='daily'||detailed?'Today':'Welcome to Neuroprofiler'}}</h1><p>{{stage==='daily'||detailed?'What would you like to do today?':'Explore how you think, feel and act in everyday life.'}}</p></div>
        <div class="dashboard-top-actions"><button v-if="detailed" class="secondary" :disabled="configuring" @click="openDaily('checkin')" :aria-expanded="recording">Record a moment</button><button ref="customizeButton" class="text-button" :disabled="configuring" @click="startCustomization" :aria-expanded="configuring">Customize view</button></div>
      </header>
      <p v-if="notice" role="status">{{ notice }}</p>
@@ -63,14 +63,14 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
      <MomentCapture v-if="recording" v-show="!configuring" compact :contexts="contexts" :instrument="instrument" :activities="activities" :record-moment="recordMoment" @saved="momentSaved" @cancel="recording=false" @expand="emit('action','observe.moment')" />
      <template v-if="!detailed">
       <section v-if="stage!=='daily'" class="dashboard-widget today-focus welcome-focus" aria-label="Welcome and setup">
-       <p class="eyebrow">Your starting point</p><h2>{{stage==='resume'?'Continue your first exploration':'Get to know yourself'}}</h2>
-       <p>Neuroprofiler helps you explore your strengths, preferences and changing experiences, rather than assigning you a label.</p>
+       <p class="eyebrow">Getting started</p><h2>{{stage==='resume'?'Continue your first exploration':'Start with a few questions'}}</h2>
+       <p>Answer some questions to start building your profile. You can also explore without doing the setup.</p>
        <ol class="welcome-steps"><li><strong>Describe your everyday life</strong><small>Broad settings only; no names or addresses.</small></li><li><strong>Answer initial questions</strong><small>22 common questions, with optional follow-up. Exploratory, not diagnostic.</small></li></ol>
        <div class="dashboard-top-actions"><button class="primary" @click="emit('action','welcome.start')">{{stage==='resume'?'Continue setup':'Get started'}}</button><button class="secondary" @click="dismissWelcome">Explore first</button></div>
        <p v-if="welcomeError" role="alert">{{welcomeError}}</p><p class="widget-meta">Your choice. Records stay in this browser; you can return to setup later.</p>
       </section>
       <template v-else>
-       <section class="today-actions" aria-label="Daily activities"><h2>What would you like to do?</h2><p>Choose one small activity. Nothing is required.</p><div class="daily-choices">
+       <section class="today-actions" aria-label="Daily activities"><h2>What would you like to do?</h2><p>Choose anything that interests you.</p><div class="daily-choices">
         <button class="discovery-choice" :disabled="recording" id="daily-action-tip" :aria-pressed="dailyMode==='tip'" @click="openDaily('tip')"><span><strong>Get a tip</strong><small>A small idea to try.</small></span><span aria-hidden="true">→</span></button>
         <button class="discovery-choice" :aria-expanded="recording" @click="openDaily('checkin')" aria-label="Check in: record a moment"><span><strong>Check in</strong><small>How are you doing now?</small></span><span aria-hidden="true">→</span></button>
         <button class="discovery-choice" :disabled="recording" id="daily-action-game" :aria-pressed="dailyMode==='game'" @click="openDaily('game')"><span><strong>Play a game</strong><small>A quick puzzle, just for fun.</small></span><span aria-hidden="true">→</span></button>
@@ -78,7 +78,7 @@ function momentSaved(){recording.value=false;notice.value='Moment saved locally.
        </div></section>
        <DailyActivity v-if="dailyMode&&!recording" :key="dailyMode" :mode="dailyMode" :execute="execute" @close="closeDaily" />
        <section v-if="invitation.action==='research.longitudinal'" class="today-evidence"><div><h2>{{invitation.title}}</h2><p>{{invitation.description}}</p></div><button class="secondary" @click="emit('action',invitation.action)">{{invitation.label}}</button></section>
-       <div class="today-evidence"><div><h2>Your observations</h2><p>{{data.summary.momentCount}} check-ins · {{data.summary.inquiryCount}} inquiries · {{(data.summary.recallCount??0)+(data.summary.responseCount??0)+(data.summary.patternCount??0)+(data.summary.learningCount??0)}} saved task attempts</p><small>Activity, not ability or completeness.</small></div><div class="dashboard-top-actions"><button class="secondary" @click="detailsVisible=true">Open evidence dashboard</button><button class="text-button" @click="emit('action','welcome.start')">{{contextReady?'Revisit initial questions':'Initial setup'}}</button></div></div>
+       <div class="today-evidence"><div><h2>Your observations</h2><p>{{data.summary.momentCount}} check-ins · {{data.summary.inquiryCount}} inquiries · {{(data.summary.recallCount??0)+(data.summary.responseCount??0)+(data.summary.patternCount??0)+(data.summary.learningCount??0)}} saved task attempts</p><small>These are counts of saved activities, not scores.</small></div><div class="dashboard-top-actions"><button class="secondary" @click="detailsVisible=true">Open evidence dashboard</button><button class="text-button" @click="emit('action','welcome.start')">{{contextReady?'Revisit initial questions':'Initial setup'}}</button></div></div>
       </template>
      </template>
      <template v-else>

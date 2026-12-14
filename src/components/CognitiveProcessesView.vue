@@ -19,8 +19,8 @@ const factorLabel=(f,v)=>f.source==='physiology'?ordinal(v):momentLabel(f.id,v)
 function exportDefinition(){downloadJson(props.execute('export.definition',{definitionId:'cognition'}),'neuroprofiler-cognitive-processes-v1.json')}
 </script>
 <template>
- <section class="workspace-view functional-overview" aria-label="Cognitive processes and performance">
-  <header class="page-intro"><button class="back-link" @click="emit('navigate','functional-overview')">← Understand</button><p class="eyebrow">Cognitive functions · repeated measurements</p><h1>Cognitive processes and performance</h1><p>Capacity, observed performance, physiological state and learned strategies are distinct. These exploratory tasks provide partial evidence, not estimates of innate ability.</p></header>
+ <section class="workspace-view functional-overview" aria-label="Your thinking activities">
+  <header class="page-intro"><button class="back-link" @click="emit('navigate','functional-overview')">← My profile</button><p class="eyebrow">My profile</p><h1>Cognitive processes and performance</h1><p>Review what you have tried and what the results describe. Task results are not estimates of innate ability.</p></header>
   <div class="overview-topic-layout">
    <aside class="dashboard-widget overview-topic-list"><h2>Processes</h2><p>Select a process to inspect the available measurements.</p><div class="overview-mobile-topic"><label for="cognition-mobile">Cognitive process</label><select id="cognition-mobile" v-model="processId"><option v-for="p in catalog.processes" :key="p.id" :value="p.id">{{ p.label }}</option></select></div><div class="overview-desktop-topics" role="group" aria-label="Cognitive process"><button v-for="p in catalog.processes" :key="p.id" class="overview-topic" :aria-pressed="processId===p.id" @click="processId=p.id"><b>{{ p.label }}</b><small>{{ p.availableProtocols.length?'Partial task coverage':'No direct task yet' }}</small></button></div></aside>
    <div class="overview-topic-detail">

@@ -27,7 +27,7 @@ const topicSummary=t=>[
 <template>
  <section class="workspace-view functional-overview" aria-label="Functional overview">
   <header class="functional-overview-header">
-   <div><p class="eyebrow">My profile</p><h1 ref="pageHeading" tabindex="-1">How you function</h1><p>Explore your experiences, preferences and observations. This is a developing picture of you, not a personality type or a fitted brain model.</p></div>
+   <div><p class="eyebrow">My profile</p><h1 ref="pageHeading" tabindex="-1">How you function</h1><p>Explore your experiences, preferences and observations. Your profile is a work in progress, not a diagnosis.</p></div>
    <div class="overview-setting"><label for="overview-setting" id="overview-setting-label">Setting</label><select id="overview-setting" aria-labelledby="overview-setting-label" v-model="contextId"><option v-for="id in data.contextIds" :key="id" :value="id">{{ setting(id) }}</option></select></div>
   </header>
   <ParticipantSectionNav :items="PROFILE_SECTIONS" v-model="section" label="Explore your profile" />
@@ -41,7 +41,7 @@ const topicSummary=t=>[
    </aside>
    <div class="overview-topic-detail">
     <section class="dashboard-widget" aria-labelledby="selected-topic-title">
-     <p class="eyebrow">Selected functional topic</p><h2 id="selected-topic-title">{{ selected.label }}</h2>
+     <p class="eyebrow">Selected topic</p><h2 id="selected-topic-title">{{ selected.label }}</h2>
      <h3>Reported tendencies and preferences</h3>
      <p v-if="!selected.inquiry.length">No completed inquiry in this setting. This is a coverage gap, not evidence that a characteristic is absent.</p>
      <details v-for="group in selected.inquiry" :key="group.id" open>
@@ -92,7 +92,7 @@ const topicSummary=t=>[
   </template>
   <template v-if="section==='questions'">
   <section class="dashboard-widget"><h2>Candidate relationships and open questions</h2><p>These are the existing research questions, not inferred connections in your brain. Counts come from the original momentary-pair analysis for the selected setting.</p>
-   <div class="overview-questions"><article v-for="q in data.questions" :key="q.id" class="research-alternative"><p class="eyebrow">Untested candidate</p><h3>{{ q.title }}</h3><p>{{ q.prediction }}</p><p>{{ q.usableEpisodes }} usable pairs · {{ q.displayableStrata }} groups meeting the descriptive display rule</p><button class="secondary" @click="emit('relation',q.id,contextId)">Inspect evidence and alternatives →</button></article></div>
+   <div class="overview-questions"><article v-for="q in data.questions" :key="q.id" class="research-alternative"><p class="eyebrow">Possible explanation</p><h3>{{ q.title }}</h3><p>{{ q.prediction }}</p><p>{{ q.usableEpisodes }} usable pairs · {{ q.displayableStrata }} groups meeting the descriptive display rule</p><button class="secondary" @click="emit('relation',q.id,contextId)">Inspect evidence and alternatives →</button></article></div>
   </section>
   <details class="participant-disclosure"><summary>Other evidence and interpretive boundaries</summary><ul><li v-for="limit in data.limits" :key="limit">{{ limit }}</li></ul><div class="dashboard-top-actions"><button class="secondary" @click="emit('navigate','map')">Original questionnaire map</button><button class="secondary" @click="emit('navigate','patterns')">Original patterns and focused research</button><button class="secondary" @click="emit('action','research.plans')">Observation plans</button><button class="secondary" @click="emit('action','research.evidence')">Instrument and evidence review</button></div></details>
   </template>

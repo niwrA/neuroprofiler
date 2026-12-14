@@ -217,8 +217,8 @@ watch(savedNotice,value=>{clearTimeout(noticeTimer);if(value)noticeTimer=setTime
 onBeforeUnmount(()=>clearTimeout(noticeTimer))
 
 const activeDiscoveryItem=computed(()=>discoveryItem(screen.value))
-const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'endocrine',label:'Hormonal context'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
-const researchPages=[{id:'plans',label:'My observation plans'},{id:'evidence',label:'Instrument & evidence'}]
+const observePages=[{id:'moment',label:'Right now'},{id:'physiology',label:'Physical state'},{id:'endocrine',label:'Hormonal changes'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
+const researchPages=[{id:'plans',label:'My plans'},{id:'evidence',label:'Research details'}]
 
 const profileList=computed(()=>activeProfile.value?executeCapability('profiles.list').profiles:[])
 const comparisonProfiles=computed(()=>activeProfile.value?executeCapability('profiles.comparison').profiles:[])
@@ -540,7 +540,7 @@ onMounted(()=>{
 
       <section v-else-if="screen === 'observe'" class="workspace-view">
         <div class="page-intro"><p class="eyebrow">Observe</p><h1>How are you doing?</h1><p>Record how you feel or reflect on an experience.</p></div>
-        <ParticipantSectionNav :items="[...observePages,{id:'wearables',label:'Wearable exploration'}]" :model-value="observeMode" label="Observation instrument" @update:model-value="id=>id==='wearables'?go('rhythms'):openObservation(id)" />
+        <ParticipantSectionNav :items="[...observePages,{id:'wearables',label:'Wearable data'}]" :model-value="observeMode" label="Observation instrument" @update:model-value="id=>id==='wearables'?go('rhythms'):openObservation(id)" />
         <MomentObservation v-if="observeMode==='moment'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" @notice="savedNotice=$event" />
         <PhysiologyView v-else-if="observeMode==='physiology'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
         <EndocrineView v-else-if="observeMode==='endocrine'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />

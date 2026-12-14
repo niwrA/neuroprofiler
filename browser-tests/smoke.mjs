@@ -149,7 +149,7 @@ try{
  });
  await check('focused assessment keeps progress and every first-question answer visible at standard text size',async()=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Original map',exact:true}).click();await page.getByRole('button',{name:'Retake map'}).click();
+  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Questionnaire map',exact:true}).click();await page.getByRole('button',{name:'Retake map'}).click();
   const answers=page.locator('.answer-scale button'),progress=page.getByRole('progressbar',{name:'Question position'});
   const fit=async(width,height)=>{
    await page.setViewportSize({width,height});
@@ -212,7 +212,7 @@ try{
   await page.reload();await visible(page.locator('.app-shell[data-text-size=larger][data-charts=text]'));
  });
  await check('profile views and questionnaire draft cancellation',async()=>{
-  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Original map',exact:true}).click();await visible(page.locator('.dashboard-view'));
+  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Questionnaire map',exact:true}).click();await visible(page.locator('.dashboard-view'));
   await visible(page.getByRole('table',{name:'Profile web values'}));
   await page.locator('.stat-card').first().click();await visible(page.getByRole('dialog'));await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Retake map'}).click();await visible(page.locator('.answer-scale button').first());
@@ -223,7 +223,7 @@ try{
   assert.equal((await current()).observations.length,0);
  });
  await check('complete general questionnaire through shared session',async()=>{
-  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Original map',exact:true}).click();await page.getByRole('button',{name:'Retake map'}).click();
+  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Questionnaire map',exact:true}).click();await page.getByRole('button',{name:'Retake map'}).click();
   for(let i=0;i<22;i++){await page.locator('.answer-scale button').first().click();if(i<21)await page.waitForFunction(n=>document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')===String(n),i+2)}
   await visible(page.locator('.dashboard-view'));
   const p=await current();assert.equal(p.observations.length,22);assert.equal(p.completed,true);
@@ -237,7 +237,7 @@ try{
   const p=await current();assert.notEqual(p.id,first.id);assert.equal(p.dynamicMoments.length,0);assert.equal(p.observations.length,0);assert.equal(p.interactionPreferences.textSize,'standard');
   const summary=page.locator('.setup-summary h2');const before=await summary.innerText();await page.getByLabel('Work',{exact:true}).selectOption('none');await page.waitForFunction(old=>document.querySelector('.setup-summary h2').textContent!==old,before);
   assert.deepEqual((await current()).contextIntake,{});
-  await page.getByRole('button',{name:/Save & continue to initial questions/}).click();await visible(page.getByRole('region',{name:'Functional inquiry'}));await page.getByRole('button',{name:'← Today',exact:true}).click();await visible(page.getByRole('button',{name:'Continue setup'}));await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Contexts',exact:true}).click();await visible(page.locator('.worlds-view'));assert.equal((await current()).contextIntake.workType,'none');
+  await page.getByRole('button',{name:/Save & continue to initial questions/}).click();await visible(page.getByRole('region',{name:'Functional inquiry'}));await page.getByRole('button',{name:'← Today',exact:true}).click();await visible(page.getByRole('button',{name:'Continue setup'}));await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Everyday settings',exact:true}).click();await visible(page.locator('.worlds-view'));assert.equal((await current()).contextIntake.workType,'none');
   await visible(page.getByText('These shapes include illustrative values.',{exact:false}));
   await primary('Today').click();await page.getByRole('button',{name:'Continue setup'}).click();await visible(page.getByRole('region',{name:'Functional inquiry'}));
   await page.locator('.profile-trigger').click();await page.locator('.profile-menu button').filter({hasText:first.name}).click();
@@ -250,8 +250,8 @@ try{
   await page.getByRole('button',{name:'Recent experience',exact:true}).click();await visible(page.getByRole('region',{name:'Multidimensional measurement pilot'}));
   await page.getByRole('button',{name:'Focused check-in',exact:true}).click();await visible(page.getByRole('region',{name:'Personal research log'}));
   await primary('Over time').click();await visible(page.getByRole('region',{name:'Personal observation plans'}));
-  await page.getByRole('button',{name:'Instrument & evidence'}).click();await visible(page.getByRole('region',{name:'Scientific validation status'}));
-  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Original map',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export JSON'}).click();const file=await download;assert.match(file.suggestedFilename(),/^neuroprofile-/);
+  await page.getByRole('button',{name:'Research details'}).click();await visible(page.getByRole('region',{name:'Scientific validation status'}));
+  await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Questionnaire map',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export JSON'}).click();const file=await download;assert.match(file.suggestedFilename(),/^neuroprofile-/);
  });
  await check('failed storage write preserves the saved profile and form is retryable',async()=>{
   await primary('Today').click();
@@ -270,7 +270,7 @@ try{
   assert.equal((await current()).dynamicMoments.length,before.dynamicMoments.length+1);
  });
  await check('interactive visual recall: practice, all trials, saved result and reload',async()=>{
-  await primary('Discover').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await primary('Discover').click();await page.getByRole('button',{name:'Remember sequences',exact:true}).click();
   await page.getByRole('button',{name:'Start practice'}).click();
   for(const length of [2,3,3,4,4,5,5]){
    const digits=[];
@@ -282,7 +282,7 @@ try{
   await visible(page.getByText('6 of 6 sequences reproduced exactly; 24 of 24 positions matched.',{exact:true}));
   await page.getByRole('button',{name:'Save local result'}).click();await visible(page.getByText('Recall pilot saved locally.',{exact:true}));
   assert.equal((await current()).recallRecords.length,1);assert.equal((await current()).observations.length,22);
-  await page.reload();await primary('Discover').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await page.reload();await primary('Discover').click();await page.getByRole('button',{name:'Remember sequences',exact:true}).click();
   await visible(page.getByText('6 / 6 exact sequences · 24 / 24 matching positions',{exact:false}));
   await page.getByRole('button',{name:'Start practice'}).click();await page.getByRole('button',{name:'Discard attempt'}).click();
   assert.equal((await current()).recallRecords.length,1);
@@ -385,7 +385,7 @@ try{
  });
  await check('functional inquiry keeps independent answers and optional topic path',async()=>{
   await page.setViewportSize({width:1440,height:1000});
-  await primary('Discover').click();await page.getByRole('button',{name:'Functional inquiry',exact:true}).click();
+  await primary('Discover').click();await page.getByRole('button',{name:'Everyday questions',exact:true}).click();
   const region=page.getByRole('region',{name:'Functional inquiry'});
   await region.getByRole('button',{name:'Start functional inquiry'}).click();
   const before=await current();
@@ -406,7 +406,7 @@ try{
   await region.getByRole('button',{name:'Explore functional model'}).click();await visible(page.getByRole('region',{name:'Functional overview'}));
  });
  await check('personal exploration preserves appraisal, intentions and condition reports independently',async()=>{
-  await primary('Discover').click();await page.getByRole('button',{name:'Personal exploration',exact:true}).click();
+  await primary('Discover').click();await page.getByRole('button',{name:'What matters to me',exact:true}).click();
   const region=page.getByRole('region',{name:'Personal exploration'});
   const before=await current();
   await region.getByLabel('Topic',{exact:true}).selectOption('starting');
@@ -427,7 +427,7 @@ try{
   await visible(page.getByRole('heading',{name:'Personal evaluation and reported condition contrasts'}));
   await visible(page.getByText('Both valuable and unwanted',{exact:true}));
   assert.equal(await page.locator('#functional-relation').inputValue(),'motivation-effort');
-  await primary('Discover').click();await page.getByRole('button',{name:'Personal exploration',exact:true}).click();
+  await primary('Discover').click();await page.getByRole('button',{name:'What matters to me',exact:true}).click();
   await region.getByRole('button',{name:'Delete exploration'}).click();
   await visible(region.getByText('Personal exploration deleted.',{exact:true}));
   assert.ok(await region.getByRole('heading',{name:'Saved explorations'}).evaluate(e=>e===document.activeElement));
@@ -511,7 +511,7 @@ try{
   assert.deepEqual((await current()).observationPlans,before.observationPlans);
  });
  await check('physiology records hunger and irritability independently and offers illustrative sleep dynamics',async()=>{
-  await primary('Observe').click();await page.getByRole('button',{name:'Physiology',exact:true}).click();
+  await primary('Observe').click();await page.getByRole('button',{name:'Physical state',exact:true}).click();
   const region=page.getByRole('region',{name:'Physiological regulation'});
   await visible(region.getByRole('heading',{name:'Body, brain and experience'}));
   await region.getByLabel('Hunger',{exact:true}).selectOption('level_4');
@@ -529,7 +529,7 @@ try{
   await primary('My profile').click();await page.getByRole('button',{name:'My observations',exact:true}).click();await visible(page.getByRole('heading',{name:'Physiological observations'}));
  });
  await check('voluntary endocrine observations preserve reported stage, date and independent symptoms',async()=>{
-  await primary('Observe').click();await page.getByRole('button',{name:'Hormonal context',exact:true}).click();
+  await primary('Observe').click();await page.getByRole('button',{name:'Hormonal changes',exact:true}).click();
   const region=page.getByRole('region',{name:'Hormonal and lifespan context'});
   await visible(region.getByRole('heading',{name:'Hormones and changing baselines'}));
   await region.getByLabel('Observed local calendar date',{exact:true}).fill('2026-10-10');
@@ -548,7 +548,7 @@ try{
   await primary('My profile').click();await page.getByRole('button',{name:'My observations',exact:true}).click();await visible(page.getByRole('heading',{name:'Hormonal and lifespan context'}));
  });
  await check('cognitive process view preserves explicitly linked pre-task observations and historical attempts',async()=>{
-  await primary('Discover').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await primary('Discover').click();await page.getByRole('button',{name:'Remember sequences',exact:true}).click();
   const recall=page.getByRole('region',{name:'Interactive recall pilot'});
   await recall.getByText('Optional pre-task physiological context',{exact:true}).click();
   await recall.getByRole('checkbox',{name:'Link existing observations'}).check();
@@ -585,7 +585,7 @@ try{
   const c=page.getByRole('region',{name:'Cognitive processes and performance'});await c.getByRole('button',{name:/^Processing speed/}).click();await visible(c.getByRole('heading',{name:'Repeated response performance'}));await visible(c.getByText('12/12 correct',{exact:false}));
  });
  await check('pattern task separates identification, instructed application and uncertainty',async()=>{
-  await primary('Discover').click();await page.getByRole('button',{name:'Pattern tasks',exact:true}).click();
+  await primary('Discover').click();await page.getByRole('button',{name:'Recognize patterns',exact:true}).click();
   const region=page.getByRole('region',{name:'Pattern recognition task'});
   await region.getByRole('button',{name:'Start pattern task'}).click();
   for(let block=0;block<2;block++){
@@ -657,7 +657,7 @@ try{
   await page.setViewportSize({width:1440,height:1000});
  });
  await check('unfinished activities block global navigation and retain original task',async()=>{
-  await primary('Discover').click();await page.getByRole('button',{name:'Interactive tasks',exact:true}).click();
+  await primary('Discover').click();await page.getByRole('button',{name:'Remember sequences',exact:true}).click();
   const recall=page.getByRole('region',{name:'Interactive recall pilot'});
   const before=await current();
   await recall.getByRole('button',{name:'Start practice',exact:true}).click();

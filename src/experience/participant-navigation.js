@@ -1,22 +1,22 @@
 /** Presentation only. These routes organize existing capabilities; they do not
  * determine availability, diagnose, rank abilities or authorize writes. */
 export const DISCOVERY_GROUPS=Object.freeze([
- {id:'reflect',name:'Get to know yourself',description:'Describe how everyday situations feel and what matters to you.',items:[
-  {id:'inquiry',label:'Functional inquiry',description:'Reflect on how you function in a setting.'},
-  {id:'exploration',label:'Personal exploration',description:'Explore preferences, conditions and what you might want to change.'}
+ {id:'reflect',name:'Everyday life',description:'Answer questions about your experiences and preferences.',items:[
+  {id:'inquiry',label:'Everyday questions',description:'How do you usually feel and act in a particular setting?'},
+  {id:'exploration',label:'What matters to me',description:'Explore what you enjoy and what you might want to change.'}
  ]},
- {id:'tasks',name:'Try a cognitive activity',description:'Explore performance under a particular task protocol. These are not ability scores.',items:[
-  {id:'interactive',label:'Interactive tasks',description:'Try remembering sequences in forward or reverse order.'},
-  {id:'response-speed',label:'Response speed',description:'Explore response timing and accuracy.'},
-  {id:'pattern-task',label:'Pattern tasks',description:'Explore how you recognize and apply rules.'},
-  {id:'learning-task',label:'Learning and memory',description:'Learn associations and optionally return for delayed retrieval.'}
+ {id:'tasks',name:'Thinking activities',description:'Try a short activity. Results describe the task, not your overall ability.',items:[
+  {id:'interactive',label:'Remember sequences',description:'Recall numbers in the same or reverse order.'},
+  {id:'response-speed',label:'Response speed',description:'Respond to a signal and see your timing and accuracy.'},
+  {id:'pattern-task',label:'Recognize patterns',description:'Find a rule and try it with new examples.'},
+  {id:'learning-task',label:'Learning and memory',description:'Learn word pairs and return later to see what you remember.'}
  ]}
 ]);
 export const PROFILE_PAGES=Object.freeze([
- {id:'functional-overview',label:'Understanding'},
- {id:'cognition',label:'Cognitive evidence'},
- {id:'map',label:'Original map'},
- {id:'worlds',label:'Contexts'},
+ {id:'functional-overview',label:'Overview'},
+ {id:'cognition',label:'Thinking activities'},
+ {id:'map',label:'Questionnaire map'},
+ {id:'worlds',label:'Everyday settings'},
  {id:'compare',label:'Compare profiles'}
 ]);
 const discoveryScreens=['discover',...DISCOVERY_GROUPS.flatMap(g=>g.items.map(i=>i.id))];
