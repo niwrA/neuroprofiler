@@ -4681,6 +4681,42 @@
           },
           "confirmed": {
             "const": true
+          },
+          "temporalContext": {
+            "type": "object",
+            "properties": {
+              "zone": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "minutesSinceWaking": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10080
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "zone",
+              "minutesSinceWaking"
+            ],
+            "additionalProperties": false
+          },
+          "preTaskLink": {
+            "$ref": "urn:capability-studio:term:np.PreTaskLink"
           }
         },
         "required": [
@@ -4830,18 +4866,22 @@
     },
     {
       "id": "np.MemoryGardenSavedIdentity",
-      "name": "Saved exploratory round identity",
-      "description": "Saved exploratory round identity",
+      "name": "Saved exploratory round identity and outcome",
+      "description": "Saved record identity and task-specific descriptive outcome.",
       "schema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "minLength": 1
+          },
+          "outcome": {
+            "$ref": "urn:capability-studio:term:np.MemoryGardenOutcome"
           }
         },
         "required": [
-          "id"
+          "id",
+          "outcome"
         ],
         "additionalProperties": false
       },
@@ -4887,7 +4927,42 @@
             ]
           },
           "conditions": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "gridSize": {
+                "enum": [
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "objectCount": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 8
+              },
+              "exposureMs": {
+                "type": "integer",
+                "minimum": 2000,
+                "maximum": 8000
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "generatorRevision": {
+                "const": "mg.shuffle.1"
+              }
+            },
+            "required": [
+              "gridSize",
+              "objectCount",
+              "exposureMs",
+              "seed",
+              "generatorRevision"
+            ],
+            "additionalProperties": false
           },
           "inputMethod": {
             "type": "string",
@@ -4912,7 +4987,22 @@
             "type": "boolean"
           },
           "presentation": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "source": {
+                "const": "browser_callback_proxy"
+              },
+              "elapsedMs": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60000
+              }
+            },
+            "required": [
+              "source",
+              "elapsedMs"
+            ],
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
