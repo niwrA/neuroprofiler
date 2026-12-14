@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, provide, reactive, ref, shallowRef } from 'vue'
+import { computed, onMounted, onBeforeUnmount, provide, reactive, ref, shallowRef, watch } from 'vue'
 import {createActivityRegistry,activityNavigationMessage} from './experience/activity-navigation.js'
 import {activityGuardKey} from './experience/use-activity-guard.js'
 import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUNCTIONAL_MODEL_V10
@@ -212,6 +212,9 @@ const compareContext = ref('work')
 const visualContext = ref('self')
 const detailStat = ref(null)
 const savedNotice = ref('')
+let noticeTimer
+watch(savedNotice,value=>{clearTimeout(noticeTimer);if(value)noticeTimer=setTimeout(()=>savedNotice.value='',5000)})
+onBeforeUnmount(()=>clearTimeout(noticeTimer))
 
 const activeDiscoveryItem=computed(()=>discoveryItem(screen.value))
 const observePages=[{id:'moment',label:'Current moment'},{id:'physiology',label:'Physiology'},{id:'endocrine',label:'Hormonal context'},{id:'facet',label:'Recent experience'},{id:'linked',label:'Focused check-in'}]
@@ -439,7 +442,7 @@ function openGuidedAnchor(request){
   if(!anchor)throw Error('This anchor is no longer available for a guided start.')
   if(!go(anchor.kind==='recall'?'interactive':'response-speed'))return
   guidedAnchor.value={id:request.id,occurrenceId:request.occurrenceId,kind:anchor.kind,variantId:anchor.id,profileId:activeProfileId.value}
- }catch(e){savedNotice.value=e.message}
+ }catch(e){profileError.value=e.message}
 }
 function returnFromGuided(recordId=null){
  const guide=guidedAnchor.value
@@ -536,7 +539,7 @@ onMounted(()=>{
       <PatternView v-else-if="screen==='patterns'" :key="activeProfileId" :projection="legacyProjection" :completed="activeProfile.completed" :questions="researchQuestions" :inspection="researchInspection" v-model:question-id="researchQuestionId" @navigate="go" @assess="startJourney" @assess-context="startContextAssessment" @research="openResearch" />
 
       <section v-else-if="screen === 'observe'" class="workspace-view">
-        <div class="page-intro"><p class="eyebrow">Observe</p><h1>How are you doing?</h1><p>Take a moment to notice how you feel, what you are doing or what has changed. Choose what you want to share.</p></div>
+        <div class="page-intro"><p class="eyebrow">Observe</p><h1>How are you doing?</h1><p>Record how you feel or reflect on an experience.</p></div>
         <ParticipantSectionNav :items="[...observePages,{id:'wearables',label:'Wearable exploration'}]" :model-value="observeMode" label="Observation instrument" @update:model-value="id=>id==='wearables'?go('rhythms'):openObservation(id)" />
         <MomentObservation v-if="observeMode==='moment'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :available-contexts="availableContexts" :instrument="dashboardInstrument" :activities="dynamicActivities" @notice="savedNotice=$event" />
         <PhysiologyView v-else-if="observeMode==='physiology'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
@@ -548,7 +551,7 @@ onMounted(()=>{
 
       <LongitudinalView v-else-if="screen==='longitudinal'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :guided-return="guidedReturn" @return-consumed="guidedReturn=null" @launch-anchor="openGuidedAnchor" @navigate="go" />
       <section v-else-if="screen === 'research'" class="workspace-view">
-        <div class="page-intro"><p class="eyebrow">Over time</p><h1>Discover your patterns.</h1><p>Explore questions that matter to you, or plan a few repeated activities. There is no required schedule.</p></div>
+        <div class="page-intro"><h1>Over time</h1><p>Review your observations or plan repeated activities.</p></div>
         <ParticipantSectionNav :items="[...researchPages,{id:'longitudinal',label:'Measurement programmes'},{id:'method',label:'Methods and privacy'}]" :model-value="researchMode" label="Research views" @update:model-value="id=>['longitudinal','method'].includes(id)?go(id):(researchMode=id,planScope=null)" />
         <ObservationDesign v-if="researchMode === 'plans'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" :contexts="availableContexts" :initial-scope="planScope" :storage-error="planError" @save="saveObservationPlan" @stop="endObservationPlan" @delete="deleteObservationPlan" @observe="openObservation('moment')" />
         <EvidenceView v-else :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" />
@@ -568,7 +571,7 @@ onMounted(()=>{
 
     <footer v-if="screen !== 'assessment'">
       <button class="brand" @click="go('home')"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>neuroprofile</span></button>
-      <p>A private map of how you think, work, connect and recharge.</p>
+      <p>Explore your experiences and observations, on your own terms.</p>
       <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy &amp; portable profile</button><button @click="exportProfile">Export</button></div>
       <small>Exploratory, not diagnostic · Personal understanding workspace</small>
     </footer>
@@ -599,6 +602,6 @@ onMounted(()=>{
     </ModalDialog>
 
     <InteractionSettings v-if="interactionSettingsOpen" :preferences="interactionPreferences" :error="interactionError" @save="saveInteraction" @close="interactionSettingsOpen=false" />
-    <div v-if="savedNotice" class="toast" role="status">✓ {{ savedNotice }}</div>
+    <div v-if="savedNotice" class="toast"><span role="status">{{ savedNotice }}</span><button type="button" @click="savedNotice=''" aria-label="Dismiss message">×</button></div>
   </div>
 </template>

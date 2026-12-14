@@ -676,7 +676,7 @@ try{
   assert.equal((await current()).recallRecords.length,before.recallRecords.length);
   await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
   const form=page.locator('.quick-capture');
-  await form.getByLabel('Activity',{exact:true}).selectOption({index:1});
+  await form.locator('fieldset select').first().selectOption('level_3');
   await primary('Discover').click();
   await visible(form);await visible(page.getByText('Save or cancel your unfinished check-in before leaving.',{exact:true}));
   await form.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -727,6 +727,20 @@ try{
   await region.getByRole('button',{name:'Attach selected result',exact:true}).click();
   assert.equal((await current()).longitudinalProgrammes.find(x=>x.id===p.id).occurrences[0].links[0].record.recordId,saved.id);
   await page.setViewportSize({width:390,height:844});const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
+  await page.setViewportSize({width:1440,height:1000});
+ });
+ await check('compact mobile profile navigation and settings put actions above the fold',async()=>{
+  await primary('My profile').click();
+  await page.setViewportSize({width:390,height:844});
+  const nav=page.getByRole('navigation',{name:'Profile views'});
+  await visible(nav.getByRole('combobox',{name:'Profile views'}));
+  await nav.getByRole('combobox',{name:'Profile views'}).selectOption('worlds');
+  await visible(page.getByRole('heading',{name:'Everyday settings',exact:true}));
+  const route=await nav.boundingBox(),heading=await page.getByRole('heading',{name:'Everyday settings',exact:true}).boundingBox();
+  const next=await page.getByRole('region',{name:'Suggested next step'}).getByRole('button').first().boundingBox();
+  assert.ok(route.height<=72,JSON.stringify(route));assert.ok(heading.height<=80,JSON.stringify(heading));assert.ok(next.y+next.height<=844,JSON.stringify(next));
+  const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+5,JSON.stringify(size));
+  await nav.getByRole('combobox',{name:'Profile views'}).selectOption('functional-overview');await visible(page.getByRole('region',{name:'Functional overview'}));
   await page.setViewportSize({width:1440,height:1000});
  });
  await check('mobile navigation and accessible settings at narrow viewport',async()=>{
