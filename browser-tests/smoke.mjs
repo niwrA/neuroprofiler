@@ -669,6 +669,49 @@ try{
   const c=page.getByRole('region',{name:'Your thinking activities'});await c.getByRole('button',{name:/^Pattern recognition/}).click();await visible(c.getByRole('heading',{name:'Repeated pattern performance'}));
   await visible(c.getByText('Rule identification: 0/2 correct · 2 unsure',{exact:true}));
  });
+ await check('Pattern Rule Lab separates three untimed stages without saving',async()=>{
+  const before=await current();
+  await primary('Discover').click();await page.getByRole('button',{name:'Recognize patterns',exact:true}).click();
+  const open=page.getByRole('button',{name:'Open Pattern Rule Lab',exact:true});
+  await open.press('Enter');
+  const lab=page.getByRole('region',{name:'Pattern Rule Lab',exact:true});
+  await visible(lab.getByRole('heading',{name:'One rule, three ways to try it'}));
+  await lab.getByRole('button',{name:'Start a round'}).press('Enter');
+  await visible(lab.getByRole('heading',{name:'Find the rule'}));
+  await primary('Today').click();await visible(lab);
+  const old=page.viewportSize();
+  try{
+   await page.setViewportSize({width:390,height:844});
+   const submit=lab.getByRole('button',{name:'Submit answer'});
+   assert.ok(await submit.isDisabled());
+   await lab.getByRole('radio',{name:'Not sure',exact:true}).check();
+   await submit.press('Enter');
+   assert.equal(await lab.getByRole('heading',{name:'Round results'}).count(),0);
+   await lab.getByRole('button',{name:'Continue to new cards'}).click();
+   for(let i=0;i<4;i++){
+    await visible(lab.getByRole('heading',{name:'Use the rule',exact:true}));
+    await lab.getByRole('radio',{name:'Not sure',exact:true}).check();
+    await submit.click();
+   }
+   await lab.getByRole('button',{name:'Continue to routes'}).click();
+   for(let i=0;i<4;i++){
+    await visible(lab.getByRole('heading',{name:'Recognize the relation again',exact:true}));
+    await visible(lab.getByRole('group',{name:/^Route A:.*Route B:/}));
+    await lab.getByRole('radio',{name:'Not sure',exact:true}).check();
+    await submit.click();
+   }
+   await visible(lab.getByRole('heading',{name:'Round results',exact:true}));
+   await visible(lab.getByText('0 of 1 correct · 1 not sure',{exact:true}));
+   assert.equal(await lab.getByText('0 of 4 correct · 4 not sure',{exact:true}).count(),2);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+   await lab.getByRole('button',{name:'Try a fresh round'}).click();
+   await visible(lab.getByRole('heading',{name:'Find the rule',exact:true}));
+   await lab.getByRole('button',{name:'Discard round'}).click();
+   await lab.getByRole('button',{name:'Back to pattern activities'}).click();
+   await page.waitForFunction(()=>document.activeElement?.textContent?.trim()==='Open Pattern Rule Lab');
+  } finally {await page.setViewportSize(old)}
+  assert.deepEqual(await current(),before);
+ });
  await check('learning acquisition and portable export are independently available',async()=>{
   await primary('Discover').click();await page.getByRole('button',{name:'Learning and memory',exact:true}).click();
   const region=page.getByRole('region',{name:'Associative learning and delayed retrieval'});

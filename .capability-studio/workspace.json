@@ -4272,6 +4272,192 @@
       ]
     },
     {
+      "id": "np.PatternTransferRequest",
+      "name": "Pattern Rule Lab score request",
+      "description": "A version-scoped unsigned seed and complete stage-specific choices. An unsure answer is an explicit choice.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "answers": {
+            "type": "object",
+            "properties": {
+              "discover": {
+                "enum": [
+                  "shape",
+                  "quantity",
+                  "both",
+                  "one",
+                  "unsure"
+                ]
+              },
+              "apply": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "match",
+                    "nonmatch",
+                    "unsure"
+                  ]
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "transfer": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "match",
+                    "nonmatch",
+                    "unsure"
+                  ]
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "discover",
+              "apply",
+              "transfer"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "seed",
+          "answers"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
+        }
+      ]
+    },
+    {
+      "id": "np.PatternTransferOutcome",
+      "name": "Pattern Rule Lab outcome",
+      "description": "Separate observed counts by stage, with no global ability score.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "pattern-rule-lab.1"
+          },
+          "rule": {
+            "enum": [
+              "shape",
+              "quantity",
+              "both",
+              "one"
+            ]
+          },
+          "discover": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unsure": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "enum": [
+                  1,
+                  4
+                ]
+              }
+            },
+            "required": [
+              "correct",
+              "unsure",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          "apply": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unsure": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "enum": [
+                  1,
+                  4
+                ]
+              }
+            },
+            "required": [
+              "correct",
+              "unsure",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          "transfer": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unsure": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "enum": [
+                  1,
+                  4
+                ]
+              }
+            },
+            "required": [
+              "correct",
+              "unsure",
+              "total"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "protocol",
+          "rule",
+          "discover",
+          "apply",
+          "transfer"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
+        }
+      ]
+    },
+    {
       "id": "np.FirefliesTrialSet",
       "name": "Fireflies classified trials",
       "description": "Trial target and response classification from independently validated presentation and timing evidence.",
@@ -5513,6 +5699,86 @@
           "path": "src/application/response-session.js",
           "symbol": "response.finish",
           "note": "Source anchor; specification may be normalized rather than a literal runtime signature."
+        }
+      ]
+    },
+    {
+      "id": "game.pattern-transfer.score",
+      "name": "Score a complete Pattern Rule Lab run",
+      "category": "Play/Measurement",
+      "description": "Replay a deterministic rule and a complete set of committed choices, retaining stage denominators and uncertainty.",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.PatternTransferRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "outcome",
+          "type": "np.PatternTransferOutcome"
+        }
+      ],
+      "criteria": [
+        "Discovery uses four supplied candidate rules and four labelled examples. The applicable rule is then stated before application begins.",
+        "Four new symbol cards use the stated rule; four route examples cue a corresponding relation. This is cued transfer, not spontaneous transfer.",
+        "The same seed replays the same protocol revision. Score only the complete run; invalid or missing choices, including implicit uncertainty, are refused.",
+        "Result is three separate counts, with explicit Not sure counts and denominators. No comparison across difficulty, protocol, device or person; no persistence or automatic evidence."
+      ],
+      "scenarios": [
+        {
+          "name": "Complete seed-zero example",
+          "input": {
+            "request": {
+              "seed": 0,
+              "answers": {
+                "discover": "both",
+                "apply": [
+                  "match",
+                  "match",
+                  "match",
+                  "match"
+                ],
+                "transfer": [
+                  "unsure",
+                  "unsure",
+                  "unsure",
+                  "unsure"
+                ]
+              }
+            }
+          },
+          "expected": {
+            "outcome": {
+              "protocol": "pattern-rule-lab.1",
+              "rule": "both",
+              "discover": {
+                "correct": 1,
+                "unsure": 0,
+                "total": 1
+              },
+              "apply": {
+                "correct": 1,
+                "unsure": 0,
+                "total": 4
+              },
+              "transfer": {
+                "correct": 0,
+                "unsure": 4,
+                "total": 4
+              }
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
         }
       ]
     },
@@ -10490,6 +10756,45 @@
       "scenarios": []
     },
     {
+      "id": "game-pattern-transfer",
+      "name": "Try a rule on cards and routes",
+      "goal": "Complete an optional three-stage round and see separate results without saving to a profile.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.PatternTransferRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "summary",
+          "capability": "game.pattern-transfer.score",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Descriptive discovery, instructed application and cued transfer counts remain separate.",
+        "No records, diagnoses or global ability score."
+      ],
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
+        }
+      ],
+      "status": "draft",
+      "scenarios": []
+    },
+    {
       "id": "task-pattern",
       "name": "Explore pattern recognition",
       "goal": "Complete a voluntary protocol-specific observation.",
@@ -12284,6 +12589,7 @@
         "task-recall",
         "task-response",
         "task-pattern",
+        "game-pattern-transfer",
         "task-acquisition",
         "task-delayed",
         "context",
