@@ -5,6 +5,9 @@ export const DISCOVERY_GROUPS=Object.freeze([
   {id:'inquiry',label:'Everyday questions',description:'How do you usually feel and act in a particular setting?'},
   {id:'exploration',label:'What matters to me',description:'Explore what you enjoy and what you might want to change.'}
  ]},
+ {id:'games',name:'Games',description:'Play a short challenge and explore how different conditions feel.',items:[
+  {id:'memory-garden',label:'Memory Garden',description:'Remember where the shapes were. Choose your own pace.'}
+ ]},
  {id:'tasks',name:'Thinking activities',description:'Try a short activity. Results describe the task, not your overall ability.',items:[
   {id:'interactive',label:'Remember sequences',description:'Recall numbers in the same or reverse order.'},
   {id:'response-speed',label:'Response speed',description:'Respond to a signal and see your timing and accuracy.'},

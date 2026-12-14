@@ -4462,6 +4462,197 @@
           "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
         }
       ]
+    },
+    {
+      "id": "np.MemoryGardenRequest",
+      "name": "Memory Garden generation request",
+      "description": "Explicit grid, target count, viewing time and seed; no person-model input.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "gridSize": {
+            "enum": [
+              3,
+              4,
+              5
+            ]
+          },
+          "objectCount": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "exposureMs": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 8000
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "gridSize",
+          "objectCount",
+          "exposureMs",
+          "seed"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-foundation.md",
+          "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenChallenge",
+      "name": "Generated spatial recall challenge",
+      "description": "Immutable generation conditions; target indices are stimuli, not stored results.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "gridSize": {
+            "enum": [
+              3,
+              4,
+              5
+            ]
+          },
+          "objectCount": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "exposureMs": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 8000
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "generatorRevision": {
+            "const": "mg.shuffle.1"
+          },
+          "targetCells": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "gridSize",
+          "objectCount",
+          "exposureMs",
+          "seed",
+          "generatorRevision",
+          "targetCells"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-foundation.md",
+          "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenAdaptation",
+      "name": "Next-round load request",
+      "description": "Last completed round and current target count; no inference of ability.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "objectCount": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "hits": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "falseSelections": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 25
+          },
+          "misses": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          }
+        },
+        "required": [
+          "objectCount",
+          "hits",
+          "falseSelections",
+          "misses"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-foundation.md",
+          "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenNextLoad",
+      "name": "Suggested next memory load",
+      "description": "Optional bounded suggestion; exposure and grid do not change automatically.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "objectCount": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "reason": {
+            "enum": [
+              "more",
+              "fewer",
+              "same"
+            ]
+          }
+        },
+        "required": [
+          "objectCount",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-foundation.md",
+          "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -9954,6 +10145,168 @@
           "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
         }
       ]
+    },
+    {
+      "id": "game.memory-garden.generate",
+      "name": "Generate a spatial recall challenge",
+      "description": "Create a repeatable original challenge from explicit bounded conditions.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "challenge",
+          "type": "np.MemoryGardenChallenge"
+        }
+      ],
+      "criteria": [
+        "Grid 3–5 cells per side; 2–8 unique targets; exposure 2000–8000 ms; seed unsigned 32-bit integer.",
+        "Seeded Fisher-Yates revision mg.shuffle.1; identical request gives identical sorted target cells. No external data or writes.",
+        "Reject invalid requests; generated puzzles are not empirically equated."
+      ],
+      "scenarios": [
+        {
+          "name": "Fixed seed zero",
+          "input": {
+            "request": {
+              "gridSize": 3,
+              "objectCount": 2,
+              "exposureMs": 3000,
+              "seed": 0
+            }
+          },
+          "expected": {
+            "challenge": {
+              "gridSize": 3,
+              "objectCount": 2,
+              "exposureMs": 3000,
+              "seed": 0,
+              "generatorRevision": "mg.shuffle.1",
+              "targetCells": [
+                1,
+                6
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-foundation.md",
+          "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ]
+    },
+    {
+      "id": "game.memory-garden.next-load",
+      "name": "Suggest the next memory load",
+      "description": "Offer a bounded one-step adjustment from one completed round; not a calibrated adaptive assessment.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenAdaptation"
+        }
+      ],
+      "output": [
+        {
+          "name": "suggestion",
+          "type": "np.MemoryGardenNextLoad"
+        }
+      ],
+      "criteria": [
+        "Exact recall increases target count by one up to eight; recall of at most half the targets decreases by one down to two; otherwise unchanged.",
+        "Reject inconsistent counts; hits plus misses equals current target count. False selections never count as hits.",
+        "No changes to grid, exposure or accommodations; user accepts or overrides. Never use as a frozen reference condition."
+      ],
+      "scenarios": [
+        {
+          "name": "Exact suggests one more",
+          "input": {
+            "request": {
+              "objectCount": 4,
+              "hits": 4,
+              "falseSelections": 0,
+              "misses": 0
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 5,
+              "reason": "more"
+            }
+          }
+        },
+        {
+          "name": "At most half suggests one fewer",
+          "input": {
+            "request": {
+              "objectCount": 4,
+              "hits": 2,
+              "falseSelections": 1,
+              "misses": 2
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 3,
+              "reason": "fewer"
+            }
+          }
+        },
+        {
+          "name": "False selection prevents increase",
+          "input": {
+            "request": {
+              "objectCount": 4,
+              "hits": 4,
+              "falseSelections": 1,
+              "misses": 0
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 4,
+              "reason": "same"
+            }
+          }
+        },
+        {
+          "name": "Upper bound",
+          "input": {
+            "request": {
+              "objectCount": 8,
+              "hits": 8,
+              "falseSelections": 0,
+              "misses": 0
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 8,
+              "reason": "same"
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-foundation.md",
+          "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -11843,6 +12196,45 @@
         }
       ],
       "scenarios": []
+    },
+    {
+      "id": "game-memory-garden-challenge",
+      "name": "Play a Memory Garden challenge",
+      "kind": "goal",
+      "goal": "Choose conditions and generate a spatial challenge to play without retaining data.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "generate",
+          "capability": "game.memory-garden.generate",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "A fresh challenge under explicit conditions. Scoring and optional next-round suggestion are separate capabilities."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-foundation.md",
+          "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ],
+      "scenarios": []
     }
   ],
   "profiles": [
@@ -11918,7 +12310,8 @@
         "game-adaptive-choice",
         "game-review-evidence",
         "game-memory-garden",
-        "game-fireflies"
+        "game-fireflies",
+        "game-memory-garden-challenge"
       ],
       "profiles": [
         "standard",

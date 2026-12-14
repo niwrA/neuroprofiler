@@ -930,8 +930,8 @@
       "id": "GAME-010",
       "kind": "story",
       "title": "Shared measurement-aware game foundation",
-      "description": "Define family specifications, parameter and accessibility contracts, compatible challenge proposals, session provenance, consent and evidence routing; independently test before building game families.",
-      "status": "todo",
+      "description": "Define family specifications, parameter and accessibility contracts, compatible challenge proposals, session provenance, consent and evidence routing; independently test before building game families. First runtime slice: Memory Garden prototype and pure game operations added; full foundation and evidence lifecycle remain outstanding.",
+      "status": "in-progress",
       "priority": "high",
       "owner": "",
       "parentId": "GAME-000",
@@ -949,6 +949,10 @@
         {
           "kind": "journey",
           "id": "game-review-evidence"
+        },
+        {
+          "kind": "journey",
+          "id": "game-memory-garden-challenge"
         }
       ],
       "history": [
@@ -956,6 +960,38 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-14T15:02:36.144Z",
+          "action": "edited",
+          "changes": [
+            "status",
+            "description",
+            "designReferences"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-understand-measurement"
+              },
+              {
+                "kind": "journey",
+                "id": "game-adaptive-choice"
+              },
+              {
+                "kind": "journey",
+                "id": "game-review-evidence"
+              },
+              {
+                "kind": "journey",
+                "id": "game-memory-garden-challenge"
+              }
+            ]
+          }
         }
       ]
     },
@@ -963,8 +999,8 @@
       "id": "GAME-011",
       "kind": "task",
       "title": "Specify game demands and adaptation policy",
-      "description": "Separate accessibility, enjoyment, measurement and current state. Capture manual choices, barriers, non-comparable variants and refusal; parameter units are family-specific. Independent synthetic cases include high reasoning with low sensory demand, missing context, inaccessible reference and refusal.",
-      "status": "todo",
+      "description": "Separate accessibility, enjoyment, measurement and current state. Capture manual choices, barriers, non-comparable variants and refusal; parameter units are family-specific. Independent synthetic cases include high reasoning with low sensory demand, missing context, inaccessible reference and refusal. First runtime slice: family descriptions and bounded memory load suggestion; cross-family planner and accessibility validation outstanding.",
+      "status": "in-progress",
       "priority": "high",
       "owner": "",
       "parentId": "GAME-010",
@@ -985,6 +1021,29 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-14T15:02:36.144Z",
+          "action": "edited",
+          "changes": [
+            "status",
+            "description"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-understand-measurement"
+              },
+              {
+                "kind": "journey",
+                "id": "game-adaptive-choice"
+              }
+            ]
+          }
         }
       ]
     },
@@ -992,8 +1051,8 @@
       "id": "GAME-012",
       "kind": "task",
       "title": "Version and generate comparable challenges",
-      "description": "Original generator, stable seed/item identity, exact conditions and provenance; reference contract frozen; demonstrate equivalence empirically rather than assuming it. Document assets and licence provenance; avoid proprietary test items and game trade dress.",
-      "status": "todo",
+      "description": "Original generator, stable seed/item identity, exact conditions and provenance; reference contract frozen; demonstrate equivalence empirically rather than assuming it. Document assets and licence provenance; avoid proprietary test items and game trade dress. First runtime slice: seeded Memory Garden generator; equivalence and reference provenance outstanding.",
+      "status": "in-progress",
       "priority": "high",
       "owner": "",
       "parentId": "GAME-010",
@@ -1012,6 +1071,25 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-14T15:02:36.144Z",
+          "action": "edited",
+          "changes": [
+            "status",
+            "description"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-adaptive-choice"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1081,8 +1159,8 @@
       "id": "GAME-020",
       "kind": "story",
       "title": "Memory Garden first playable instrument",
-      "description": "P0. Spatial recall with generated rounds, memory load, encoding duration, retention and optional interference conditions; original presentation and alternative input. Record exact task outcomes; no general memory score.",
-      "status": "todo",
+      "description": "P0. Spatial recall with generated rounds, memory load, encoding duration, retention and optional interference conditions; original presentation and alternative input. Record exact task outcomes; no general memory score. First runtime slice: Memory Garden prototype and pure game operations added; full foundation and evidence lifecycle remain outstanding.",
+      "status": "in-progress",
       "priority": "high",
       "owner": "",
       "parentId": "GAME-000",
@@ -1094,6 +1172,10 @@
         {
           "kind": "journey",
           "id": "game-memory-garden"
+        },
+        {
+          "kind": "journey",
+          "id": "game-memory-garden-challenge"
         }
       ],
       "history": [
@@ -1101,6 +1183,30 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-14T15:02:36.144Z",
+          "action": "edited",
+          "changes": [
+            "status",
+            "description",
+            "designReferences"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-memory-garden"
+              },
+              {
+                "kind": "journey",
+                "id": "game-memory-garden-challenge"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1108,8 +1214,8 @@
       "id": "GAME-021",
       "kind": "task",
       "title": "Implement Memory Garden mechanics and scoring",
-      "description": "Unique generated target cells, deterministic scoring, exact denominators, separate false selections/misses; validate invalid and interrupted rounds. Build reference and adaptive modes with exact configuration retained.",
-      "status": "todo",
+      "description": "Unique generated target cells, deterministic scoring, exact denominators, separate false selections/misses; validate invalid and interrupted rounds. Build reference and adaptive modes with exact configuration retained. First runtime slice: playable local prototype and scoring; no retained evidence or reference session yet.",
+      "status": "in-progress",
       "priority": "high",
       "owner": "",
       "parentId": "GAME-020",
@@ -1122,6 +1228,10 @@
         {
           "kind": "journey",
           "id": "game-memory-garden"
+        },
+        {
+          "kind": "journey",
+          "id": "game-memory-garden-challenge"
         }
       ],
       "history": [
@@ -1129,6 +1239,30 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-14T15:02:36.144Z",
+          "action": "edited",
+          "changes": [
+            "status",
+            "description",
+            "designReferences"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-memory-garden"
+              },
+              {
+                "kind": "journey",
+                "id": "game-memory-garden-challenge"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1195,8 +1329,8 @@
       "id": "GAME-031",
       "kind": "task",
       "title": "Implement Fireflies mechanics and timing",
-      "description": "Versioned stimulus and response classification; separate hits, misses, false alarms, correct withholds, early and late. Capture actual frame/input timing, interruption and device/input provenance; no timer-based diagnostic claim.",
-      "status": "todo",
+      "description": "Versioned stimulus and response classification; separate hits, misses, false alarms, correct withholds, early and late. Capture actual frame/input timing, interruption and device/input provenance; no timer-based diagnostic claim. First runtime slice: pure scoring only; playable Fireflies and timing classification outstanding.",
+      "status": "in-progress",
       "priority": "high",
       "owner": "",
       "parentId": "GAME-030",
@@ -1216,6 +1350,25 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-14T15:02:36.144Z",
+          "action": "edited",
+          "changes": [
+            "status",
+            "description"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-fireflies"
+              }
+            ]
+          }
         }
       ]
     },

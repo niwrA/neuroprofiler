@@ -15,3 +15,7 @@ See Git history and [UI review history](docs/ui-quality-backlog.md) for incremen
 ## Proposed adaptive assessment game design
 
 Added draft functional contracts, independent expected cases, five draft participant journeys and 19 delivery-work candidates under GAME-000. No new playable games, data collection, ability estimates, application runtime changes or deployment in this planning increment. Existing V48 review status is separate.
+
+## Memory Garden first runtime slice (candidate)
+
+Added a local playable visual spatial recall challenge, independent generation/scoring and optional next load suggestion. Added Fireflies descriptive scorer and first two family descriptors; no playable Fireflies yet. All game queries are read-only; no profile evidence is retained. Added model terms/cases and tests; CI, scientific validation and manual accessibility checks pending. Work board history and existing items retained.

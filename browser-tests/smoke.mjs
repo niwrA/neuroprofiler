@@ -54,6 +54,28 @@ try{
   await visible(page.getByRole('region',{name:'Discover activities'}));
   await primary('Today').click();await visible(page.getByRole('heading',{name:'Today',exact:true}));
  });
+ await check('Memory Garden round is playable, adaptive and non-persistent',async()=>{
+  const before=await current();
+  await page.getByRole('button',{name:/Play a game/}).click();
+  await page.getByRole('button',{name:/Memory Garden/}).click();
+  const garden=page.getByRole('region',{name:'Memory Garden'});
+  await visible(garden.getByRole('heading',{name:'Memory Garden'}));
+  await garden.getByLabel('Grid size').selectOption('3');
+  await garden.getByLabel('Shapes to remember').selectOption('2');
+  await garden.getByLabel('Viewing time').selectOption('2000');
+  await garden.getByRole('button',{name:'Start round'}).click();
+  await garden.locator('.memory-grid .marked').first().waitFor({state:'visible'});
+  const targets=await garden.locator('.memory-grid .memory-cell').evaluateAll(nodes=>nodes.map((n,i)=>n.classList.contains('marked')?i:-1).filter(i=>i>=0));
+  assert.equal(targets.length,2);
+  await primary('Today').click();await visible(garden);
+  await garden.getByRole('button',{name:'Check my answer'}).waitFor({state:'visible'});
+  for(const i of targets)await garden.getByRole('button',{name:'Row '+(Math.floor(i/3)+1)+', column '+(i%3+1),exact:true}).click();
+  await garden.getByRole('button',{name:'Check my answer'}).click();
+  await visible(garden.getByRole('heading',{name:'2 of 2 remembered'}));
+  await garden.getByRole('button',{name:'Next round'}).click();assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'3');
+  await garden.getByRole('button',{name:'Back to Today'}).click();await visible(page.locator('.personal-dashboard'));
+  assert.deepEqual(await current(),before);
+ });
  await check('dashboard quick capture and reload',async()=>{
   await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
   await page.locator('.quick-capture fieldset select').first().selectOption('level_3');
