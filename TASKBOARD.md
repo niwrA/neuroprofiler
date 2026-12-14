@@ -1,0 +1,15 @@
+# Neuroprofiler work board
+
+The structured [Capability Studio delivery-work board](.capability-studio/work-board.json) is the repository's portable work snapshot. It uses Studio's existing delivery-work v2 format and the stable workspace lineage `niwra.neuroprofiler`. Open the matching project in Capability Studio, then **Work → Backlog** and preview the board restore. Restore replaces a working board, not merges it: first export any existing local board and reconcile changes. No cloud synchronization, adoption, work approval, user assignment or readiness is implied. Private repo access may require local export/import.
+
+The initial snapshot tracks 32 work items: 19 UI items, development/verification, scientific modelling and practical product/research goals. Descriptions link to existing journey IDs and distinguish implementation evidence from remaining verification. Priority is a proposed triage based on current feedback, not an assignment or release decision. Keep manually authored board history, IDs and user edits when updating.
+
+## Current work
+
+- V48 compact mobile navigation, direct UI language, everyday settings, save-message lifecycle and regression coverage. Candidate changes, not merged or deployed yet.
+- V46 PR #35: GitHub verification and Azure check passed; branch remains open. V47 PR #36: verify job passed; browser job failed in the new check-in selector. V48 corrects the candidate selector and requires full re-verification before consolidation.
+- Read [UI review history](docs/ui-quality-backlog.md) and [UI language and density rules](docs/ui-language-and-density.md) for detailed context. UI-010 reflects V42's implementation and CI, not a claim of overall acceptance. All other board completion/verification obligations remain explicit.
+
+## Maintaining the board
+
+Review work and evidence at every coherent increment. Prefer stable IDs and exact evidence references; record decisions/readiness independently from progress; do not mark a card done simply because a PR exists or tests were queued. Do not duplicate delivery status in the normative functional specification. See [Capability Studio delivery work](https://github.com/niwrA/capability-studio/blob/main/docs/DELIVERY_WORK.md).

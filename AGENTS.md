@@ -22,3 +22,9 @@ Read [docs/architecture/capability-first.md](docs/architecture/capability-first.
 ## Periodic UI quality review
 
 Maintain [docs/ui-quality-backlog.md](docs/ui-quality-backlog.md) with concrete findings, priorities, acceptance criteria, verification evidence and resolution state. Triage affected views for every feature increment; perform a cross-view review at least every three substantial increments and before release consolidation. Do not claim visual, device or accessibility checks that were not performed. Fix blocking regressions promptly and group nonblocking cleanup without displacing core model work. Keep delivery/UI review notes outside the normative functional specification.
+
+## Participant UI and development tracking
+
+Follow [plain language and compact layout](docs/ui-language-and-density.md) for all user-facing changes. Keep the first meaningful action easy to reach, especially on phones. Review actual rendering and accessibility, not just components. Do not alter stimuli or measurement semantics during copy or spacing changes.
+
+Follow Capability Studio's [delivery work convention](https://github.com/niwrA/capability-studio/blob/main/docs/DELIVERY_WORK.md). Maintain [.capability-studio/work-board.json](.capability-studio/work-board.json) as a portable work snapshot with stable card IDs, history and exact evidence references. Review changes against any local Studio board before restore. Update [GOALS.md](GOALS.md), [TASKBOARD.md](TASKBOARD.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and README when relevant. Keep UI review history linked; functional workspace remains normative and independent. Do not infer completion, deployment, approval, readiness, or assignment from a commit or CI queue.
