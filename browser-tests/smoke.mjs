@@ -72,7 +72,17 @@ try{
   for(const i of targets)await garden.getByRole('button',{name:'Row '+(Math.floor(i/3)+1)+', column '+(i%3+1),exact:true}).click();
   await garden.getByRole('button',{name:'Check my answer'}).click();
   await visible(garden.getByRole('heading',{name:'2 of 2 remembered'}));
-  await garden.getByRole('button',{name:'Next round'}).click();assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'3');
+  await garden.getByRole('button',{name:'Next round',exact:true}).click();
+  assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'2');
+  await garden.getByRole('button',{name:'Start round'}).click();
+  await garden.locator('.memory-grid .marked').first().waitFor({state:'visible'});
+  const nextTargets=await garden.locator('.memory-grid .memory-cell').evaluateAll(nodes=>nodes.map((n,i)=>n.classList.contains('marked')?i:-1).filter(i=>i>=0));
+  assert.equal(nextTargets.length,2);
+  await garden.getByRole('button',{name:'Check my answer'}).waitFor({state:'visible'});
+  for(const i of nextTargets)await garden.getByRole('button',{name:'Row '+(Math.floor(i/3)+1)+', column '+(i%3+1),exact:true}).click();
+  await garden.getByRole('button',{name:'Check my answer'}).click();
+  await garden.getByRole('button',{name:'Try 3 shapes',exact:true}).click();
+  assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'3');
   await garden.getByRole('button',{name:'Back to Today'}).click();await visible(page.locator('.personal-dashboard'));
   assert.deepEqual(await current(),before);
  });

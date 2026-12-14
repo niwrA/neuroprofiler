@@ -12,11 +12,19 @@ test('implemented draft game operations replay independently authored expected c
  assert.equal(count,17);
 });
 test('bounded deterministic generation is unique and reproducible across many seeds',()=>{
- for(const gridSize of [3,4,5])for(let seed=0;seed<128;seed++){const r={gridSize,objectCount:8,exposureMs:2000,seed};const c=generateMemory(r);assert.deepEqual(c,generateMemory(r));assert.equal(new Set(c.targetCells).size,8);assert.ok(c.targetCells.every(i=>i>=0&&i<gridSize**2));assert.equal(c.generatorRevision,'mg.shuffle.1')}
+ for(const gridSize of [3,4,5])for(let seed=0;seed<128;seed++){const r={gridSize,objectCount:8,exposureMs:2000,seed};const c=generateMemory(r);assert.deepEqual(c,generateMemory(r));assert.equal(new Set(c.targetCells).size,8);assert.ok(c.targetCells.every(i=>i>=0&&i<gridSize**2));assert.equal(c.generatorRevision,'mg.shuffle.2')}
  assert.throws(()=>generateMemory({gridSize:2,objectCount:4,exposureMs:3000,seed:0}));
  assert.throws(()=>generateMemory({gridSize:3,objectCount:4,exposureMs:3000,seed:-1}));
  assert.equal(scoreMemory({cellCount:9,targetCells:[1],selectedCells:[9]}).status,'rejected');
  assert.throws(()=>nextMemoryLoad({objectCount:4,hits:3,misses:2,falseSelections:0}));
+});
+test('target positions do not systematically favour one side of the board',()=>{
+ for(const gridSize of [3,4,5]){
+  const counts=Array(gridSize**2).fill(0),runs=65536,objectCount=2;
+  for(let seed=0;seed<runs;seed++)for(const cell of generateMemory({gridSize,objectCount,exposureMs:2000,seed}).targetCells)counts[cell]++;
+  const mean=runs*objectCount/counts.length;
+  for(const [cell,count] of counts.entries())assert.ok(Math.abs(count-mean)<mean*0.08,`Grid ${gridSize}, cell ${cell}: ${count} vs ${mean}`);
+ }
 });
 test('all game operations are local read-only and do not write an observation or profile',()=>{
  const bytes=new Map();let seq=0;const w=createLocalWorkspace({repository:createLocalProfileRepository({getItem:k=>bytes.get(k)??null,setItem:(k,v)=>bytes.set(k,v),removeItem:k=>bytes.delete(k)}),initialName:'A',newProfileId:()=> 'synthetic-'+(++seq),clock:()=> '2026-01-01T10:00:00.000Z'});

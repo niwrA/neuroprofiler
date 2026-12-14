@@ -4541,7 +4541,7 @@
             "maximum": 4294967295
           },
           "generatorRevision": {
-            "const": "mg.shuffle.1"
+            "const": "mg.shuffle.2"
           },
           "targetCells": {
             "type": "array",
@@ -10165,7 +10165,7 @@
       ],
       "criteria": [
         "Grid 3–5 cells per side; 2–8 unique targets; exposure 2000–8000 ms; seed unsigned 32-bit integer.",
-        "Seeded Fisher-Yates revision mg.shuffle.1; identical request gives identical sorted target cells. No external data or writes.",
+        "Seeded Fisher-Yates revision mg.shuffle.2; identical request gives identical sorted target cells. No external data or writes.",
         "Reject invalid requests; generated puzzles are not empirically equated."
       ],
       "scenarios": [
@@ -10185,10 +10185,10 @@
               "objectCount": 2,
               "exposureMs": 3000,
               "seed": 0,
-              "generatorRevision": "mg.shuffle.1",
+              "generatorRevision": "mg.shuffle.2",
               "targetCells": [
-                1,
-                6
+                0,
+                2
               ]
             }
           }
