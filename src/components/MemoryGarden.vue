@@ -1,10 +1,19 @@
 <script setup>
 import {computed,nextTick,onMounted,onBeforeUnmount,ref} from 'vue'
+import {memoryLoadLimit} from '../application/assessment-games.js'
 import MemoryGardenRoundShare from './MemoryGardenRoundShare.vue'
 import {useActivityGuard} from '../experience/use-activity-guard.js'
 const props=defineProps({execute:{type:Function,required:true}})
 const emit=defineEmits(['done'])
 const grid=ref(4),load=ref(4),exposure=ref(4000),phase=ref('setup'),round=ref(null),selected=ref([]),result=ref(null),suggestion=ref(null),error=ref(''),heading=ref(null),firstCell=ref(null),specification=ref(null)
+const loadNotice=ref('')
+const loadLimit=computed(()=>memoryLoadLimit(grid.value))
+function setGrid(event){
+ grid.value=Number(event.target.value)
+ const previous=load.value
+ load.value=Math.min(load.value,loadLimit.value)
+ loadNotice.value=previous===load.value?'':`This grid fits up to ${load.value} shapes. The count was adjusted.`
+}
 const active=computed(()=>phase.value==='show'||phase.value==='recall')
 useActivityGuard(()=>active.value?{kind:'task',label:'Memory Garden'}:null)
 let timer=null,frame=null
@@ -15,7 +24,7 @@ const chosen=i=>selected.value.includes(i)
 const focusHeading=()=>nextTick(()=>heading.value?.focus({preventScroll:true}))
 function clearTiming(){if(timer!==null)clearTimeout(timer);if(frame!==null)cancelAnimationFrame(frame);timer=frame=null}
 function start(){
- clearTiming();error.value='';result.value=null;suggestion.value=null;selected.value=[]
+ clearTiming();error.value='';loadNotice.value='';result.value=null;suggestion.value=null;selected.value=[]
  try{
   const seed=crypto.getRandomValues(new Uint32Array(1))[0]
   round.value=props.execute('game.memory-garden.generate',{request:{gridSize:grid.value,objectCount:load.value,exposureMs:exposure.value,seed}})
@@ -32,7 +41,7 @@ function finish(){
   const r=props.execute('game.memory-garden.score',{round:{cellCount:round.value.gridSize**2,targetCells:round.value.targetCells,selectedCells:selected.value}})
   if(r.status!=='scored')throw Error('Round could not be scored')
   result.value=r
-  suggestion.value=props.execute('game.memory-garden.next-load',{request:{objectCount:r.targets,hits:r.hits,falseSelections:r.falseSelections,misses:r.misses}})
+  suggestion.value=props.execute('game.memory-garden.next-load',{request:{objectCount:r.targets,hits:r.hits,falseSelections:r.falseSelections,misses:r.misses,gridSize:round.value.gridSize}})
   phase.value='result';error.value='';focusHeading()
  }catch(e){error.value=e.message}
 }
@@ -48,10 +57,11 @@ onBeforeUnmount(()=>{clearTiming();document.removeEventListener('visibilitychang
   <p v-if="error" role="alert">{{error}}</p>
   <template v-if="phase==='setup'">
    <div class="memory-settings">
-    <label>Grid size <select v-model.number="grid"><option :value="3">3 × 3</option><option :value="4">4 × 4</option><option :value="5">5 × 5</option></select></label>
-    <label>Shapes to remember <select v-model.number="load"><option v-for="n in 7" :key="n" :value="n+1">{{n+1}}</option></select></label>
+    <label>Grid size <select :value="grid" @change="setGrid"><option :value="3">3 × 3</option><option :value="4">4 × 4</option><option :value="5">5 × 5</option></select></label>
+    <label>Shapes to remember <select v-model.number="load" @change="loadNotice=''"><option v-for="n in loadLimit-1" :key="n" :value="n+1">{{n+1}}</option></select></label>
     <label>Viewing time <select v-model.number="exposure"><option v-for="n in 7" :key="n" :value="(n+1)*1000">{{n+1}} seconds</option></select></label>
    </div>
+   <p v-if="loadNotice" role="status" class="widget-meta">{{loadNotice}}</p>
    <div class="memory-actions"><button class="primary" @click="start">Start round</button><button class="secondary" @click="emit('done')">Back to Today</button></div>
    <p class="widget-meta">This first version is for practice and exploration. Nothing is saved to your profile. There is no time limit for choosing squares.</p>
    <details v-if="specification" class="participant-disclosure"><summary>What does this activity explore?</summary><p>Spatial recall under a chosen viewing time and memory load. Visual discrimination, attention, familiarity and input can affect the result. This is not a validated memory score. Auditory and other equivalent-access protocols still need to be developed and tested.</p></details>

@@ -108,6 +108,17 @@ try{
   await garden.getByRole('button',{name:'Check my answer'}).click();
   await garden.getByRole('button',{name:'Try 3 shapes',exact:true}).click();
   assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'3');
+  await garden.getByLabel('Grid size').selectOption('5');
+  await garden.getByLabel('Shapes to remember').selectOption('12');
+  await garden.getByLabel('Grid size').selectOption('4');
+  assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'10');
+  await visible(garden.getByText('This grid fits up to 10 shapes.',{exact:false}));
+  await garden.getByLabel('Grid size').selectOption('5');
+  await garden.getByLabel('Shapes to remember').selectOption('12');
+  await garden.getByRole('button',{name:'Start round'}).click();
+  await garden.locator('.memory-grid .marked').first().waitFor({state:'visible'});
+  assert.equal(await garden.locator('.memory-grid .marked').count(),12);
+  await garden.getByRole('button',{name:'Cancel round',exact:true}).click();
   await garden.getByRole('button',{name:'Back to Today'}).click();await visible(page.locator('.personal-dashboard'));
   assert.deepEqual(await current(),before);
  });

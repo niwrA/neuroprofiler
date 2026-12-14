@@ -43,8 +43,10 @@ export function reviewEvidence(r){
  if(!r.completed||!r.protocolValid||r.interrupted||!r.acceptedConfiguration)return out('withheld','invalid-or-incomplete');
  return out('eligible-exploratory','eligible');
 }
+const memoryLimits=Object.freeze({3:8,4:10,5:12});
+export const memoryLoadLimit=size=>[3,4,5].includes(size)?memoryLimits[size]:null;
 export function generateMemory(r){
- if(!exact(r,['gridSize','objectCount','exposureMs','seed'])||![3,4,5].includes(r.gridSize)||!integer(r.objectCount,2,8)||r.objectCount>r.gridSize**2||!integer(r.exposureMs,2000,8000)||!integer(r.seed,0,4294967295))throw RangeError('Invalid challenge conditions');
+ if(!exact(r,['gridSize','objectCount','exposureMs','seed'])||!memoryLoadLimit(r.gridSize)||!integer(r.objectCount,2,memoryLoadLimit(r.gridSize))||!integer(r.exposureMs,2000,8000)||!integer(r.seed,0,4294967295))throw RangeError('Invalid challenge conditions');
  let state=r.seed;
  // Mix all 32 bits before drawing a bounded index. The former LCG leaked
  // low-bit correlations into the shuffle, notably on even-sized grids.
@@ -65,8 +67,12 @@ export function generateMemory(r){
  return {...r,generatorRevision:'mg.shuffle.2',targetCells:indices.slice(0,r.objectCount).sort((a,b)=>a-b)};
 }
 export function nextMemoryLoad(r){
- if(!exact(r,['objectCount','hits','falseSelections','misses'])||!integer(r.objectCount,2,8)||!integer(r.hits,0,r.objectCount)||!integer(r.misses,0,r.objectCount)||!integer(r.falseSelections,0,25-r.objectCount)||r.hits+r.misses!==r.objectCount)throw RangeError('Invalid round counts');
- const n=r.objectCount,objectCount=r.hits===n&&!r.falseSelections?Math.min(8,n+1):r.hits*2<=n?Math.max(2,n-1):n;
+ const keys=['objectCount','hits','falseSelections','misses'];
+ const gridSpecified=isObject(r)&&Object.hasOwn(r,'gridSize');
+ const limit=gridSpecified?memoryLoadLimit(r.gridSize):8;
+ const cells=gridSpecified&&limit?r.gridSize**2:25;
+ if(!exact(r,gridSpecified?[...keys,'gridSize']:keys)||!limit||!integer(r.objectCount,2,limit)||!integer(r.hits,0,r.objectCount)||!integer(r.misses,0,r.objectCount)||!integer(r.falseSelections,0,cells-r.objectCount)||r.hits+r.misses!==r.objectCount)throw RangeError('Invalid round counts');
+ const n=r.objectCount,objectCount=r.hits===n&&!r.falseSelections?Math.min(limit,n+1):r.hits*2<=n?Math.max(2,n-1):n;
  return {objectCount,reason:objectCount>n?'more':objectCount<n?'fewer':'same'};
 }
 const handlers={
@@ -77,7 +83,7 @@ const handlers={
  'game.memory-garden.generate':['request',generateMemory],
  'game.memory-garden.next-load':['request',nextMemoryLoad]
 };
-const operation=(id,port)=>({id,version:'1.0.0',kind:'query',label:id,description:'Experimental game operation; no storage or ability estimate',input:{type:'object',properties:{[port]:{type:'object'}},required:[port],additionalProperties:false},output:{type:'object',description:'Task-specific result'},interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:false},errors:['invalid_input']});
+const operation=(id,port)=>({id,version:['game.memory-garden.generate','game.memory-garden.next-load'].includes(id)?'1.1.0':'1.0.0',kind:'query',label:id,description:'Experimental game operation; no storage or ability estimate',input:{type:'object',properties:{[port]:{type:'object'}},required:[port],additionalProperties:false},output:{type:'object',description:'Task-specific result'},interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:false},errors:['invalid_input']});
 export const GAME_OPERATIONS=Object.freeze(Object.entries(handlers).map(([id,[port]])=>operation(id,port)));
 export function executeGame({capabilityId,input}){
  const contract=GAME_OPERATIONS.find(c=>c.id===capabilityId);
