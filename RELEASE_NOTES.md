@@ -23,3 +23,7 @@ Added a local playable visual spatial recall challenge, independent generation/s
 ## Memory Garden round sharing
 
 - Completed rounds offer Copy round summary with aggregate counts and game settings, plus a manual-copy fallback. No profile details, raw answers, saving or sharing by default. Scoring and game timing are unchanged.
+
+## Higher Memory Garden loads
+
+- Try up to 10 shapes on 4 × 4 or 12 on 5 × 5. The 3 × 3 limit is still eight. Selecting a smaller grid explains any reduction. There is no change to scoring, retention, or feedback timing.

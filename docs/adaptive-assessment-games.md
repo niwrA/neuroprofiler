@@ -35,3 +35,5 @@ Warm-up, reference, adaptive and exploration rounds may coexist in one voluntari
 
 ## Delivery
 GAME-000 is a core stream in the v3 work board. P0 first: shared foundation, Memory Garden, Fireflies; Hidden Rule follows. P1/P2 families remain draft. Existing authored puzzles and legacy play journeys remain unchanged; no implementation, deployment, actual board import, external scientific approval or new data collection in this planning change.
+
+See [progression and measurement design](game-progression.md) for higher-load Memory Garden, shape binding, structured pixel art, rule transfer and Magnet Workshop. The design distinguishes richer play from fixed, unaided challenges.

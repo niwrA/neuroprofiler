@@ -4480,7 +4480,7 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "exposureMs": {
             "type": "integer",
@@ -4499,7 +4499,47 @@
           "exposureMs",
           "seed"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 3
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 4
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 10
+                }
+              }
+            }
+          }
+        ]
       },
       "synonyms": [],
       "status": "draft",
@@ -4528,7 +4568,7 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "exposureMs": {
             "type": "integer",
@@ -4560,7 +4600,47 @@
           "generatorRevision",
           "targetCells"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 3
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 4
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 10
+                }
+              }
+            }
+          }
+        ]
       },
       "synonyms": [],
       "status": "draft",
@@ -4582,12 +4662,12 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "hits": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8
+            "maximum": 12
           },
           "falseSelections": {
             "type": "integer",
@@ -4597,7 +4677,14 @@
           "misses": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8
+            "maximum": 12
+          },
+          "gridSize": {
+            "enum": [
+              3,
+              4,
+              5
+            ]
           }
         },
         "required": [
@@ -4606,7 +4693,69 @@
           "falseSelections",
           "misses"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 3
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 4
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 10
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "not": {
+                "required": [
+                  "gridSize"
+                ]
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                },
+                "hits": {
+                  "maximum": 8
+                },
+                "misses": {
+                  "maximum": 8
+                }
+              }
+            }
+          }
+        ]
       },
       "synonyms": [],
       "status": "draft",
@@ -4628,7 +4777,7 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "reason": {
             "enum": [
@@ -10164,7 +10313,7 @@
         }
       ],
       "criteria": [
-        "Grid 3–5 cells per side; 2–8 unique targets; exposure 2000–8000 ms; seed unsigned 32-bit integer.",
+        "Grid 3–5 cells per side; 2–8, 2–10 or 2–12 unique targets respectively; exposure 2000–8000 ms; seed unsigned 32-bit integer.",
         "Seeded Fisher-Yates revision mg.shuffle.2; identical request gives identical sorted target cells. No external data or writes.",
         "Reject invalid requests; generated puzzles are not empirically equated."
       ],
@@ -10189,6 +10338,40 @@
               "targetCells": [
                 0,
                 2
+              ]
+            }
+          }
+        },
+        {
+          "name": "Twelve shapes on the five by five grid",
+          "input": {
+            "request": {
+              "gridSize": 5,
+              "objectCount": 12,
+              "exposureMs": 2000,
+              "seed": 0
+            }
+          },
+          "expected": {
+            "challenge": {
+              "gridSize": 5,
+              "objectCount": 12,
+              "exposureMs": 2000,
+              "seed": 0,
+              "generatorRevision": "mg.shuffle.2",
+              "targetCells": [
+                2,
+                6,
+                8,
+                10,
+                11,
+                12,
+                17,
+                18,
+                20,
+                22,
+                23,
+                24
               ]
             }
           }
@@ -10223,7 +10406,7 @@
         }
       ],
       "criteria": [
-        "Exact recall increases target count by one up to eight; recall of at most half the targets decreases by one down to two; otherwise unchanged.",
+        "Exact recall increases target count by one up to the supplied grid limit (3 × 3: 8, 4 × 4: 10, 5 × 5: 12) or up to eight when grid size is omitted. Recall of at most half the targets decreases by one down to two; otherwise unchanged.",
         "Reject inconsistent counts; hits plus misses equals current target count. False selections never count as hits.",
         "No changes to grid, exposure or accommodations; user accepts or overrides. Never use as a frozen reference condition."
       ],
@@ -10292,6 +10475,42 @@
           "expected": {
             "suggestion": {
               "objectCount": 8,
+              "reason": "same"
+            }
+          }
+        },
+        {
+          "name": "Five by five can progress beyond eight",
+          "input": {
+            "request": {
+              "objectCount": 8,
+              "hits": 8,
+              "falseSelections": 0,
+              "misses": 0,
+              "gridSize": 5
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 9,
+              "reason": "more"
+            }
+          }
+        },
+        {
+          "name": "Four by four remains capped at ten",
+          "input": {
+            "request": {
+              "objectCount": 10,
+              "hits": 10,
+              "falseSelections": 0,
+              "misses": 0,
+              "gridSize": 4
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 10,
               "reason": "same"
             }
           }
