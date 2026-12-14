@@ -4655,56 +4655,6 @@
       ]
     },
     {
-      "id": "np.MagnetLevelId",
-      "name": "Magnet Workshop level ID",
-      "description": "One original puzzle in the current rules revision.",
-      "schema": {
-        "enum": [
-          "the-loading-bay",
-          "one-cell-field",
-          "the-long-reach",
-          "like-poles",
-          "turning-point",
-          "the-switchyard"
-        ]
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/magnet-workshop.md",
-          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
-        }
-      ]
-    },
-    {
-      "id": "np.MagnetInputHistory",
-      "name": "Magnet Workshop move history",
-      "description": "Ordered cardinal inputs; blocked moves never change the board.",
-      "schema": {
-        "type": "array",
-        "items": {
-          "enum": [
-            "north",
-            "east",
-            "south",
-            "west"
-          ]
-        },
-        "maxItems": 400
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/magnet-workshop.md",
-          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
-        }
-      ]
-    },
-    {
       "id": "np.MagnetCatalog",
       "name": "Magnet Workshop catalog",
       "description": "Ruleset, maximum history size and ordered compact descriptors.",
@@ -4990,6 +4940,53 @@
           "ruleset",
           "board",
           "last"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "np.MagnetReplayRequest",
+      "name": "Magnet Workshop replay request",
+      "description": "A versioned authored level plus ordered cardinal input history.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "levelId": {
+            "type": "string",
+            "enum": [
+              "the-loading-bay",
+              "one-cell-field",
+              "the-long-reach",
+              "like-poles",
+              "turning-point",
+              "the-switchyard"
+            ]
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "north",
+                "east",
+                "south",
+                "west"
+              ]
+            },
+            "maxItems": 400
+          }
+        },
+        "required": [
+          "levelId",
+          "inputs"
         ],
         "additionalProperties": false
       },
@@ -10734,12 +10731,8 @@
       "category": "Play/Motivation",
       "input": [
         {
-          "name": "levelId",
-          "type": "np.MagnetLevelId"
-        },
-        {
-          "name": "inputs",
-          "type": "np.MagnetInputHistory"
+          "name": "request",
+          "type": "np.MagnetReplayRequest"
         }
       ],
       "output": [
@@ -10758,10 +10751,12 @@
         {
           "name": "First board completes in one push",
           "input": {
-            "levelId": "the-loading-bay",
-            "inputs": [
-              "east"
-            ]
+            "request": {
+              "levelId": "the-loading-bay",
+              "inputs": [
+                "east"
+              ]
+            }
           },
           "expected": {
             "replay": {
@@ -12766,12 +12761,8 @@
       ],
       "external": [
         {
-          "name": "levelId",
-          "type": "np.MagnetLevelId"
-        },
-        {
-          "name": "inputs",
-          "type": "np.MagnetInputHistory"
+          "name": "request",
+          "type": "np.MagnetReplayRequest"
         }
       ],
       "steps": [
@@ -12784,13 +12775,9 @@
           "id": "try-moves",
           "capability": "game.magnet-workshop.replay",
           "bindings": {
-            "levelId": {
+            "request": {
               "from": "external",
-              "key": "levelId"
-            },
-            "inputs": {
-              "from": "external",
-              "key": "inputs"
+              "key": "request"
             }
           }
         }

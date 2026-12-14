@@ -28,10 +28,10 @@ function pieceName(p){
 function label(cell){
  return [locate(cell.i),cell.player?'Rover':null,cell.wall?'Wall':null,cell.goal?'Socket':null,pieceName(cell.piece)].filter(Boolean).join(', ')
 }
-function play(newHistory){return props.execute('game.magnet-workshop.replay',{levelId:level.value,inputs:newHistory})}
+function play(newHistory){return props.execute('game.magnet-workshop.replay',{request:{levelId:level.value,inputs:newHistory}})}
 async function begin(id,focus=true){
  try{
-  const fresh=props.execute('game.magnet-workshop.replay',{levelId:id,inputs:[]})
+  const fresh=props.execute('game.magnet-workshop.replay',{request:{levelId:id,inputs:[]}})
   state.value=fresh;level.value=id;history.value=[];message.value='';error.value=''
   if(focus){await nextTick();levelHeading.value?.focus()}
  }catch(e){error.value=e.message}

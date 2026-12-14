@@ -74,6 +74,6 @@ test('local workspace advertises the game but neither capability writes a profil
  const before=w.snapshot(),rev=w.revision(),initialBytes=[...bytes];
  for(const c of MAGNET_OPERATIONS)assert.ok(w.describe().some(x=>x.id===c.id));
  assert.equal(w.execute(MAGNET_OPERATIONS[0].id,{}).levels.length,6);
- assert.equal(w.execute(MAGNET_OPERATIONS[1].id,{levelId:'like-poles',inputs:['east','east']}).board.won,true);
+ assert.equal(w.execute(MAGNET_OPERATIONS[1].id,{request:{levelId:'like-poles',inputs:['east','east']}}).board.won,true);
  assert.equal(w.revision(),rev);assert.deepEqual(w.snapshot(),before);assert.deepEqual([...bytes],initialBytes);
 });
