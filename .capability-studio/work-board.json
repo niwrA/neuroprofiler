@@ -492,9 +492,9 @@
       "id": "UI-019",
       "kind": "task",
       "title": "Make activities genuinely enjoyable",
-      "description": "Improve optional untimed recreational challenges and variety without collecting play evidence by default.",
+      "description": "Keep recreational and assessment games genuinely enjoyable, accessible and useful. See GAME-000 for the core measurement-aware game stream. Recreational play still retains no assessment evidence by default.",
       "status": "todo",
-      "priority": "normal",
+      "priority": "high",
       "owner": "",
       "dependencies": [],
       "links": [],
@@ -503,6 +503,38 @@
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "edited",
+          "changes": [
+            "description",
+            "priority",
+            "designReferences"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "normal",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "daily-play"
+              },
+              {
+                "kind": "journey",
+                "id": "adaptive-play"
+              },
+              {
+                "kind": "journey",
+                "id": "selected-puzzle"
+              },
+              {
+                "kind": "journey",
+                "id": "game-adaptive-choice"
+              }
+            ]
+          }
         }
       ],
       "designReferences": [
@@ -517,6 +549,10 @@
         {
           "kind": "journey",
           "id": "selected-puzzle"
+        },
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
         }
       ]
     },
@@ -857,6 +893,565 @@
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-000",
+      "kind": "epic",
+      "title": "Adaptive games for enjoyable repeated cognitive assessment",
+      "description": "Core research and product stream. Deliver genuinely enjoyable, accessible games with explicit measurement targets, interpretable observations, longitudinal evidence and independent validation. No clinical claim or forced participation.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "dependencies": [],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
+        },
+        {
+          "kind": "journey",
+          "id": "game-review-evidence"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-010",
+      "kind": "story",
+      "title": "Shared measurement-aware game foundation",
+      "description": "Define family specifications, parameter and accessibility contracts, compatible challenge proposals, session provenance, consent and evidence routing; independently test before building game families.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-understand-measurement"
+        },
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
+        },
+        {
+          "kind": "journey",
+          "id": "game-review-evidence"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-011",
+      "kind": "task",
+      "title": "Specify game demands and adaptation policy",
+      "description": "Separate accessibility, enjoyment, measurement and current state. Capture manual choices, barriers, non-comparable variants and refusal; parameter units are family-specific. Independent synthetic cases include high reasoning with low sensory demand, missing context, inaccessible reference and refusal.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-010",
+      "dependencies": [],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-understand-measurement"
+        },
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-012",
+      "kind": "task",
+      "title": "Version and generate comparable challenges",
+      "description": "Original generator, stable seed/item identity, exact conditions and provenance; reference contract frozen; demonstrate equivalence empirically rather than assuming it. Document assets and licence provenance; avoid proprietary test items and game trade dress.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-010",
+      "dependencies": [
+        "GAME-011"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-013",
+      "kind": "task",
+      "title": "Implement consent and evidence lifecycle",
+      "description": "Separate recreational, reference, adaptive and experimental sessions; explicit optional model-use consent, accepted configuration, save and discard. Keep game feedback apart from scientific evidence; no unplayed/failure imputation or hidden tracking. Integrate with existing longitudinal provenance only through reviewed contract.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-010",
+      "dependencies": [
+        "GAME-011"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-review-evidence"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-014",
+      "kind": "task",
+      "title": "Shared mobile and accessible game shell",
+      "description": "Compact interface, instructions and demonstration, keyboard/touch alternatives, user controls, calm mode, no blocking timed modal, stop/skip anytime, clear result feedback. Verify actual devices and accessibility; no default health-score sharing.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-010",
+      "dependencies": [
+        "GAME-011"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
+        },
+        {
+          "kind": "journey",
+          "id": "game-memory-garden"
+        },
+        {
+          "kind": "journey",
+          "id": "game-fireflies"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-020",
+      "kind": "story",
+      "title": "Memory Garden first playable instrument",
+      "description": "P0. Spatial recall with generated rounds, memory load, encoding duration, retention and optional interference conditions; original presentation and alternative input. Record exact task outcomes; no general memory score.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-010"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-memory-garden"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-021",
+      "kind": "task",
+      "title": "Implement Memory Garden mechanics and scoring",
+      "description": "Unique generated target cells, deterministic scoring, exact denominators, separate false selections/misses; validate invalid and interrupted rounds. Build reference and adaptive modes with exact configuration retained.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-020",
+      "dependencies": [
+        "GAME-012",
+        "GAME-013"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-memory-garden"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-022",
+      "kind": "task",
+      "title": "Investigate Memory Garden accessibility and validity",
+      "description": "Compare presentation duration, grid/object load, interference and input variants under counterbalanced repeated conditions. Test repeatability, learning, floor/ceiling, user burden, transfer and differential functioning; report uncertainty.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-020",
+      "dependencies": [
+        "GAME-021",
+        "GAME-014"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-memory-garden"
+        },
+        {
+          "kind": "journey",
+          "id": "game-review-evidence"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-030",
+      "kind": "story",
+      "title": "Fireflies first playable instrument",
+      "description": "P0. Target selection/withholding with configurable distractors, response windows and rule changes. Device-aware timing; separate accuracy and latency, no general processing speed score.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-010"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-fireflies"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-031",
+      "kind": "task",
+      "title": "Implement Fireflies mechanics and timing",
+      "description": "Versioned stimulus and response classification; separate hits, misses, false alarms, correct withholds, early and late. Capture actual frame/input timing, interruption and device/input provenance; no timer-based diagnostic claim.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-030",
+      "dependencies": [
+        "GAME-012",
+        "GAME-013"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-fireflies"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-032",
+      "kind": "task",
+      "title": "Investigate Fireflies accessibility and validity",
+      "description": "Test colour-independent targets, larger targets, keyboard/touch, reduced motion and separate untimed modes. Establish timing limitations, practice effects, reliability and differential functioning; do not pool variants without evidence.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-030",
+      "dependencies": [
+        "GAME-031",
+        "GAME-014"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-fireflies"
+        },
+        {
+          "kind": "journey",
+          "id": "game-review-evidence"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-040",
+      "kind": "story",
+      "title": "Hidden Rule",
+      "description": "P0 next family after the first two slices. Generated unfamiliar rules, inference versus instructed application, transfer and explicit switching. Specify and validate before implementation.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-020",
+        "GAME-030"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-understand-measurement"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-050",
+      "kind": "story",
+      "title": "Shape Builder",
+      "description": "P1. Spatial rotation and construction with alternative input and controlled perceptual demands; distinguish motor precision and spatial reasoning.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-010"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-understand-measurement"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-051",
+      "kind": "story",
+      "title": "Expedition",
+      "description": "P1. Route planning, spatial memory and prospective memory with changing constraints; separate strategy from input and familiarity.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-010"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-understand-measurement"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-052",
+      "kind": "story",
+      "title": "Rhythm Lab",
+      "description": "P1. Original generated rhythm perception and reproduction; distinguish hearing, motor coordination, audio latency and memory. Alternative modalities remain separate.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-010"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-understand-measurement"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-060",
+      "kind": "story",
+      "title": "Word Explorer and resource management",
+      "description": "P2. Develop distinct verbal/semantic and complex planning families. Review dictionary licences and language/cultural confounds; original mechanics.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-010"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-understand-measurement"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-070",
+      "kind": "task",
+      "title": "Calibrate adaptive challenge selection",
+      "description": "Simulate multidimensional profiles and parameter recovery, evaluate uncertainty, selection bias, missingness, practice, state, differential functioning and held-out transfer; compare simple policy to candidate information-gain policies. No estimate until validated.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "SCI-002",
+        "GAME-022",
+        "GAME-032"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
+        },
+        {
+          "kind": "journey",
+          "id": "game-review-evidence"
+        },
+        {
+          "kind": "journey",
+          "id": "predict"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-071",
+      "kind": "task",
+      "title": "Evaluate repeated-play enjoyment and measurement burden",
+      "description": "Opt-in feasibility study design, independent ethics/privacy/regulatory and IP review as applicable. Measure acceptability, return patterns, fatigue, accessibility and reasons for stopping without coercive streaks. No clinical diagnosis or medical claim.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "SCI-006",
+        "GAME-020",
+        "GAME-030"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        },
+        {
+          "kind": "journey",
+          "id": "game-adaptive-choice"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
         }

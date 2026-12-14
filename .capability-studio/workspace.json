@@ -3657,6 +3657,811 @@
           "note": "Normative draft; independent conformance and Studio validation pending."
         }
       ]
+    },
+    {
+      "id": "np.GameFamilyRequest",
+      "name": "Game family request",
+      "description": "Stable game family identifier.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "enum": [
+              "memory-garden",
+              "fireflies",
+              "hidden-rule",
+              "shape-builder",
+              "expedition",
+              "rhythm-lab",
+              "word-explorer",
+              "resource-management"
+            ]
+          }
+        },
+        "required": [
+          "family"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.GameMeasurementSpec",
+      "name": "Game measurement specification",
+      "description": "Candidate constructs, other demands, parameter names, alternatives and observable outcomes; no validity claim.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "enum": [
+              "memory-garden",
+              "fireflies",
+              "hidden-rule",
+              "shape-builder",
+              "expedition",
+              "rhythm-lab",
+              "word-explorer",
+              "resource-management"
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "otherDemands": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "validationStatus": {
+            "const": "experimental"
+          }
+        },
+        "required": [
+          "family",
+          "revision",
+          "targets",
+          "otherDemands",
+          "parameters",
+          "alternatives",
+          "observations",
+          "validationStatus"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.GameConfigurationSet",
+      "name": "Candidate game configurations",
+      "description": "Finite exact versioned configurations; parameter values use family-defined units, not a universal difficulty or ability scale.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "family": {
+                  "enum": [
+                    "memory-garden",
+                    "fireflies",
+                    "hidden-rule",
+                    "shape-builder",
+                    "expedition",
+                    "rhythm-lab",
+                    "word-explorer",
+                    "resource-management"
+                  ]
+                },
+                "protocolRevision": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "itemGeneratorRevision": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "administrationRevision": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "mode": {
+                  "enum": [
+                    "recreation",
+                    "reference",
+                    "adaptive",
+                    "experiment"
+                  ]
+                },
+                "demands": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "parameter": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "unit": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "parameter",
+                      "value",
+                      "unit"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "accommodations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "referenceId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "family",
+                "protocolRevision",
+                "itemGeneratorRevision",
+                "administrationRevision",
+                "mode",
+                "demands",
+                "accommodations",
+                "referenceId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "candidates"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.GameAdaptationRequest",
+      "name": "Game adaptation request",
+      "description": "Participant constraints and an explicitly supplied ordered candidate preference. Excluded demands indicate parameters required to be zero or absent; missing accommodation declarations never count as compatible.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "recreation",
+              "reference",
+              "adaptive",
+              "experiment"
+            ]
+          },
+          "acceptedFamily": {
+            "anyOf": [
+              {
+                "enum": [
+                  "memory-garden",
+                  "fireflies",
+                  "hidden-rule",
+                  "shape-builder",
+                  "expedition",
+                  "rhythm-lab",
+                  "word-explorer",
+                  "resource-management"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requiredAccommodations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "excludedDemands": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "referenceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orderedCandidateIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "acceptedFamily",
+          "requiredAccommodations",
+          "excludedDemands",
+          "referenceId",
+          "orderedCandidateIds"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.GameAdaptationProposal",
+      "name": "Game adaptation proposal",
+      "description": "Compatible proposal only; never launches an activity or estimates a trait.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "proposed",
+              "unavailable",
+              "rejected"
+            ]
+          },
+          "candidateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "enum": [
+              "eligible",
+              "no-compatible-candidate",
+              "invalid-request"
+            ]
+          },
+          "requiresAcceptance": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "candidateId",
+          "reason",
+          "requiresAcceptance"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.GameEvidenceReviewRequest",
+      "name": "Game evidence review request",
+      "description": "Provenance and consent status supplied by validated session evidence; not inferred from scores.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "protocolValid": {
+            "type": "boolean"
+          },
+          "interrupted": {
+            "type": "boolean"
+          },
+          "acceptedConfiguration": {
+            "type": "boolean"
+          },
+          "measurementConsent": {
+            "type": "boolean"
+          },
+          "configurationMode": {
+            "enum": [
+              "recreation",
+              "reference",
+              "adaptive",
+              "experiment"
+            ]
+          },
+          "configurationChanged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "completed",
+          "protocolValid",
+          "interrupted",
+          "acceptedConfiguration",
+          "measurementConsent",
+          "configurationMode",
+          "configurationChanged"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.GameEvidenceEligibility",
+      "name": "Game evidence eligibility",
+      "description": "Exploratory evidence routing, never permission to infer calibrated traits.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "recreation-only",
+              "eligible-exploratory",
+              "withheld"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "no-consent",
+              "recreation",
+              "invalid-or-incomplete",
+              "changed-configuration",
+              "eligible"
+            ]
+          },
+          "modelEstimateAllowed": {
+            "const": false
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "modelEstimateAllowed"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenRound",
+      "name": "Spatial recall round",
+      "description": "Unique target and selected cell sets within a bounded grid, with no implicit completion or time assumption.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "targetCells": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "selectedCells": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "cellCount": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "targetCells",
+          "selectedCells",
+          "cellCount"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenOutcome",
+      "name": "Spatial recall outcome",
+      "description": "Task-specific hits, false selections and misses; not a memory-capacity estimate.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "scored",
+              "rejected"
+            ]
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hits": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falseSelections": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "misses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exact": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "targets",
+          "hits",
+          "falseSelections",
+          "misses",
+          "exact"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesTrialSet",
+      "name": "Fireflies classified trials",
+      "description": "Trial target and response classification from independently validated presentation and timing evidence.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "trials": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "boolean"
+                },
+                "response": {
+                  "enum": [
+                    "correct-window",
+                    "early",
+                    "late",
+                    "none"
+                  ]
+                },
+                "latencyMs": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "target",
+                "response",
+                "latencyMs"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "trials"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesOutcome",
+      "name": "Fireflies descriptive outcome",
+      "description": "Counts of correct-window responses and nonresponses, with early/late responses separate; correct response latency only.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "scored",
+              "rejected"
+            ]
+          },
+          "targetTrials": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nonTargetTrials": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hits": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "misses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falseAlarms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctWithholds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "earlyResponses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lateResponses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctLatencyMs": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "status",
+          "targetTrials",
+          "nonTargetTrials",
+          "hits",
+          "misses",
+          "falseAlarms",
+          "correctWithholds",
+          "earlyResponses",
+          "lateResponses",
+          "correctLatencyMs"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -8158,6 +8963,997 @@
           "note": "Normative draft; independent conformance and Studio validation pending."
         }
       ]
+    },
+    {
+      "id": "game.describe-measurement",
+      "name": "Describe what a game investigates",
+      "description": "Expose versioned targets, other demands, alternatives and observable outcomes before selection.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.GameFamilyRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "specification",
+          "type": "np.GameMeasurementSpec"
+        }
+      ],
+      "criteria": [
+        "All eight families have a versioned design specification before implementation.",
+        "Targets are hypotheses; identify sensory, language, motor, device, strategy and state demands as relevant.",
+        "Declare changes that affect interpretation and whether comparability is established; never imply validated capacity."
+      ],
+      "scenarios": [
+        {
+          "name": "Memory Garden declares its other demands",
+          "input": {
+            "request": {
+              "family": "memory-garden"
+            }
+          },
+          "expected": {
+            "specification": {
+              "family": "memory-garden",
+              "revision": "memory-garden.design.1",
+              "targets": [
+                "visuospatial recall accuracy",
+                "encoding opportunity",
+                "retention",
+                "interference sensitivity"
+              ],
+              "otherDemands": [
+                "visual discrimination",
+                "instruction comprehension",
+                "motor input",
+                "familiarity",
+                "attention and current state"
+              ],
+              "parameters": [
+                "grid size",
+                "object count",
+                "presentation duration",
+                "retention delay",
+                "interference condition"
+              ],
+              "alternatives": [
+                "non-colour-only shapes",
+                "larger targets",
+                "keyboard input",
+                "reduced motion",
+                "auditory alternative as separate protocol"
+              ],
+              "observations": [
+                "hits",
+                "false selections",
+                "misses",
+                "exact recall",
+                "actual timing",
+                "known exposure"
+              ],
+              "validationStatus": "experimental"
+            }
+          }
+        },
+        {
+          "name": "Fireflies declares latency and motor demands",
+          "input": {
+            "request": {
+              "family": "fireflies"
+            }
+          },
+          "expected": {
+            "specification": {
+              "family": "fireflies",
+              "revision": "fireflies.design.1",
+              "targets": [
+                "response timing",
+                "selective attention",
+                "response withholding",
+                "rule switching"
+              ],
+              "otherDemands": [
+                "visual discrimination",
+                "motor speed",
+                "device latency",
+                "instruction comprehension",
+                "fatigue and familiarity"
+              ],
+              "parameters": [
+                "target frequency",
+                "distractors",
+                "response window",
+                "rule complexity",
+                "switch frequency",
+                "stimulus interval"
+              ],
+              "alternatives": [
+                "non-colour-only targets",
+                "larger targets",
+                "keyboard input",
+                "reduced motion",
+                "untimed alternative as separate protocol"
+              ],
+              "observations": [
+                "hits",
+                "misses",
+                "false alarms",
+                "correct withholds",
+                "early responses",
+                "late responses",
+                "correct latency distribution"
+              ],
+              "validationStatus": "experimental"
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ],
+      "openQuestions": [
+        "Exact parameter bounds, stimulus-generation equivalence and accessibility comparability require calibration per family."
+      ]
+    },
+    {
+      "id": "game.propose-configuration",
+      "name": "Propose an accessible game configuration",
+      "description": "Filter explicitly supplied candidates for participant needs and frozen reference conditions before applying the supplied preference order.",
+      "category": "Play/Adaptive",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.GameAdaptationRequest"
+        },
+        {
+          "name": "configurations",
+          "type": "np.GameConfigurationSet"
+        }
+      ],
+      "output": [
+        {
+          "name": "proposal",
+          "type": "np.GameAdaptationProposal"
+        }
+      ],
+      "criteria": [
+        "Separate accessibility, enjoyment, measurement and current-state objectives. Required accessibility and explicit user refusal override ranking.",
+        "Do not infer accommodations from diagnostic labels, scores or missing information.",
+        "Select only known unique candidates in supplied order; reject duplicate IDs, inconsistent mode/reference requests, unknown ordered IDs and malformed configurations.",
+        "An excluded demand must be absent under an explicit family declaration of no demand or explicitly zero. Unknown demand is not compatible.",
+        "Reference configurations must match requested reference identity and frozen parameter/version contract; otherwise unavailable. Never silently alter reference challenge or switch family.",
+        "Return a proposal requiring acceptance, not a launch or stored observation. No information-gain claim until calibrated."
+      ],
+      "scenarios": [
+        {
+          "name": "Skip distracting or inaccessible choices",
+          "input": {
+            "request": {
+              "mode": "adaptive",
+              "acceptedFamily": "memory-garden",
+              "requiredAccommodations": [
+                "non-colour-only"
+              ],
+              "excludedDemands": [
+                "visual-distraction"
+              ],
+              "referenceId": null,
+              "orderedCandidateIds": [
+                "distracting",
+                "small",
+                "compatible",
+                "fixed"
+              ]
+            },
+            "configurations": {
+              "candidates": [
+                {
+                  "id": "distracting",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 4,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "small",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [],
+                  "referenceId": null
+                },
+                {
+                  "id": "compatible",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "fixed",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "reference",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": "mg.ref.1"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "proposal": {
+              "status": "proposed",
+              "candidateId": "compatible",
+              "reason": "eligible",
+              "requiresAcceptance": true
+            }
+          }
+        },
+        {
+          "name": "No matching accommodation",
+          "input": {
+            "request": {
+              "mode": "adaptive",
+              "acceptedFamily": "memory-garden",
+              "requiredAccommodations": [
+                "auditory-only"
+              ],
+              "excludedDemands": [
+                "visual-distraction"
+              ],
+              "referenceId": null,
+              "orderedCandidateIds": [
+                "distracting",
+                "small",
+                "compatible",
+                "fixed"
+              ]
+            },
+            "configurations": {
+              "candidates": [
+                {
+                  "id": "distracting",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 4,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "small",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [],
+                  "referenceId": null
+                },
+                {
+                  "id": "compatible",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "fixed",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "reference",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": "mg.ref.1"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "proposal": {
+              "status": "unavailable",
+              "candidateId": null,
+              "reason": "no-compatible-candidate",
+              "requiresAcceptance": false
+            }
+          }
+        },
+        {
+          "name": "Reference is not replaced by adaptive challenge",
+          "input": {
+            "request": {
+              "mode": "reference",
+              "acceptedFamily": "memory-garden",
+              "requiredAccommodations": [
+                "non-colour-only"
+              ],
+              "excludedDemands": [
+                "visual-distraction"
+              ],
+              "referenceId": "mg.ref.1",
+              "orderedCandidateIds": [
+                "distracting",
+                "small",
+                "compatible",
+                "fixed"
+              ]
+            },
+            "configurations": {
+              "candidates": [
+                {
+                  "id": "distracting",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 4,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "small",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [],
+                  "referenceId": null
+                },
+                {
+                  "id": "compatible",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "fixed",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "reference",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": "mg.ref.1"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "proposal": {
+              "status": "proposed",
+              "candidateId": "fixed",
+              "reason": "eligible",
+              "requiresAcceptance": true
+            }
+          }
+        },
+        {
+          "name": "Unknown candidate rejected",
+          "input": {
+            "request": {
+              "mode": "adaptive",
+              "acceptedFamily": "memory-garden",
+              "requiredAccommodations": [
+                "non-colour-only"
+              ],
+              "excludedDemands": [
+                "visual-distraction"
+              ],
+              "referenceId": null,
+              "orderedCandidateIds": [
+                "unknown"
+              ]
+            },
+            "configurations": {
+              "candidates": [
+                {
+                  "id": "distracting",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 4,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "small",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [],
+                  "referenceId": null
+                },
+                {
+                  "id": "compatible",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "adaptive",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": null
+                },
+                {
+                  "id": "fixed",
+                  "family": "memory-garden",
+                  "protocolRevision": "mg.1",
+                  "itemGeneratorRevision": "mg.generator.1",
+                  "administrationRevision": "mg.visual.1",
+                  "mode": "reference",
+                  "demands": [
+                    {
+                      "parameter": "visual-distraction",
+                      "value": 0,
+                      "unit": "distractors"
+                    }
+                  ],
+                  "accommodations": [
+                    "non-colour-only"
+                  ],
+                  "referenceId": "mg.ref.1"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "proposal": {
+              "status": "rejected",
+              "candidateId": null,
+              "reason": "invalid-request",
+              "requiresAcceptance": false
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ],
+      "openQuestions": [
+        "Ranking by expected information gain is future work after calibration. Family-specific registry must verify frozen reference identity rather than trusting a supplied string.",
+        "How to represent explicit zero demand versus unknown demand in future configuration schemas."
+      ]
+    },
+    {
+      "id": "game.review-evidence",
+      "name": "Review eligibility of game observations",
+      "description": "Decide whether an outcome can enter the exploratory evidence stream; does not write or estimate.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.GameEvidenceReviewRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "eligibility",
+          "type": "np.GameEvidenceEligibility"
+        }
+      ],
+      "criteria": [
+        "Recreational mode is never assessment evidence; measurement consent must be explicit, separate from optional engagement research and saving.",
+        "Without consent, do not persist measurement evidence. With consent, retain only validated completed outcomes under exact accepted configuration; changed configuration, interruptions and incomplete rounds do not become scores.",
+        "Preserve separate raw exposure markers only under their own opted-in contract; no zero imputation.",
+        "Eligible remains exploratory; no diagnostic classification or calibrated ability update."
+      ],
+      "scenarios": [
+        {
+          "name": "Ordinary recreation remains separate",
+          "input": {
+            "request": {
+              "completed": true,
+              "protocolValid": true,
+              "interrupted": false,
+              "acceptedConfiguration": true,
+              "measurementConsent": true,
+              "configurationMode": "recreation",
+              "configurationChanged": false
+            }
+          },
+          "expected": {
+            "eligibility": {
+              "status": "recreation-only",
+              "reason": "recreation",
+              "modelEstimateAllowed": false
+            }
+          }
+        },
+        {
+          "name": "No measurement consent",
+          "input": {
+            "request": {
+              "completed": true,
+              "protocolValid": true,
+              "interrupted": false,
+              "acceptedConfiguration": true,
+              "measurementConsent": false,
+              "configurationMode": "adaptive",
+              "configurationChanged": false
+            }
+          },
+          "expected": {
+            "eligibility": {
+              "status": "withheld",
+              "reason": "no-consent",
+              "modelEstimateAllowed": false
+            }
+          }
+        },
+        {
+          "name": "Interrupted attempt withheld",
+          "input": {
+            "request": {
+              "completed": true,
+              "protocolValid": true,
+              "interrupted": true,
+              "acceptedConfiguration": true,
+              "measurementConsent": true,
+              "configurationMode": "adaptive",
+              "configurationChanged": false
+            }
+          },
+          "expected": {
+            "eligibility": {
+              "status": "withheld",
+              "reason": "invalid-or-incomplete",
+              "modelEstimateAllowed": false
+            }
+          }
+        },
+        {
+          "name": "Changed conditions withheld",
+          "input": {
+            "request": {
+              "completed": true,
+              "protocolValid": true,
+              "interrupted": false,
+              "acceptedConfiguration": true,
+              "measurementConsent": true,
+              "configurationMode": "adaptive",
+              "configurationChanged": true
+            }
+          },
+          "expected": {
+            "eligibility": {
+              "status": "withheld",
+              "reason": "changed-configuration",
+              "modelEstimateAllowed": false
+            }
+          }
+        },
+        {
+          "name": "Valid adaptive outcome is exploratory only",
+          "input": {
+            "request": {
+              "completed": true,
+              "protocolValid": true,
+              "interrupted": false,
+              "acceptedConfiguration": true,
+              "measurementConsent": true,
+              "configurationMode": "adaptive",
+              "configurationChanged": false
+            }
+          },
+          "expected": {
+            "eligibility": {
+              "status": "eligible-exploratory",
+              "reason": "eligible",
+              "modelEstimateAllowed": false
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "game.memory-garden.score",
+      "name": "Score a spatial recall round",
+      "description": "Compute separate observed counts, without claiming capacity or inferring omitted input.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "round",
+          "type": "np.MemoryGardenRound"
+        }
+      ],
+      "output": [
+        {
+          "name": "outcome",
+          "type": "np.MemoryGardenOutcome"
+        }
+      ],
+      "criteria": [
+        "Target and selected cell indices are unique integers in [0,cellCount); target set nonempty; refuse malformed data.",
+        "Hits are set intersection; false selections are selected non-target cells; misses are unselected targets.",
+        "Exact only when both false selections and misses are zero. No speed/accuracy composite.",
+        "Score a completed round only through separately validated session lifecycle."
+      ],
+      "scenarios": [
+        {
+          "name": "One false selection and one miss",
+          "input": {
+            "round": {
+              "cellCount": 16,
+              "targetCells": [
+                1,
+                3,
+                7
+              ],
+              "selectedCells": [
+                1,
+                7,
+                9
+              ]
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "scored",
+              "targets": 3,
+              "hits": 2,
+              "falseSelections": 1,
+              "misses": 1,
+              "exact": false
+            }
+          }
+        },
+        {
+          "name": "Exact reconstruction",
+          "input": {
+            "round": {
+              "cellCount": 9,
+              "targetCells": [
+                0,
+                8
+              ],
+              "selectedCells": [
+                8,
+                0
+              ]
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "scored",
+              "targets": 2,
+              "hits": 2,
+              "falseSelections": 0,
+              "misses": 0,
+              "exact": true
+            }
+          }
+        },
+        {
+          "name": "Duplicate cell rejected",
+          "input": {
+            "round": {
+              "cellCount": 9,
+              "targetCells": [
+                0,
+                8
+              ],
+              "selectedCells": [
+                8,
+                8
+              ]
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "rejected",
+              "targets": null,
+              "hits": null,
+              "falseSelections": null,
+              "misses": null,
+              "exact": null
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
+    },
+    {
+      "id": "game.fireflies.score",
+      "name": "Score target and non-target responses",
+      "description": "Report target and non-target outcomes separately, with actual response timing for correct hits.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "trialSet",
+          "type": "np.FirefliesTrialSet"
+        }
+      ],
+      "output": [
+        {
+          "name": "outcome",
+          "type": "np.FirefliesOutcome"
+        }
+      ],
+      "criteria": [
+        "Reject empty or malformed trial sets and inconsistent latency classifications; valid correct-window response requires finite nonnegative observed latency; other classes have null latency in this projection.",
+        "Target correct-window is hit; target none is miss. Non-target correct-window is false alarm; non-target none is correct withholding. Early and late are mutually exclusive separate counts across both classes, not silently counted as correct or omitted.",
+        "Report denominators for both classes and latency values only for hits; no composite score or cross-device comparability.",
+        "Trial classification must be based on actual versioned presentation, response windows and interruption evidence; score does not validate timing itself."
+      ],
+      "scenarios": [
+        {
+          "name": "Separate response classes",
+          "input": {
+            "trialSet": {
+              "trials": [
+                {
+                  "target": true,
+                  "response": "correct-window",
+                  "latencyMs": 320
+                },
+                {
+                  "target": true,
+                  "response": "none",
+                  "latencyMs": null
+                },
+                {
+                  "target": false,
+                  "response": "correct-window",
+                  "latencyMs": 410
+                },
+                {
+                  "target": false,
+                  "response": "none",
+                  "latencyMs": null
+                },
+                {
+                  "target": true,
+                  "response": "early",
+                  "latencyMs": null
+                },
+                {
+                  "target": false,
+                  "response": "late",
+                  "latencyMs": null
+                }
+              ]
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "scored",
+              "targetTrials": 3,
+              "nonTargetTrials": 3,
+              "hits": 1,
+              "misses": 1,
+              "falseAlarms": 1,
+              "correctWithholds": 1,
+              "earlyResponses": 1,
+              "lateResponses": 1,
+              "correctLatencyMs": [
+                320
+              ]
+            }
+          }
+        },
+        {
+          "name": "Missing latency refused",
+          "input": {
+            "trialSet": {
+              "trials": [
+                {
+                  "target": true,
+                  "response": "correct-window",
+                  "latencyMs": null
+                }
+              ]
+            }
+          },
+          "expected": {
+            "outcome": {
+              "status": "rejected",
+              "targetTrials": null,
+              "nonTargetTrials": null,
+              "hits": null,
+              "misses": null,
+              "falseAlarms": null,
+              "correctWithholds": null,
+              "earlyResponses": null,
+              "lateResponses": null,
+              "correctLatencyMs": []
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -9844,6 +11640,209 @@
         "participant"
       ],
       "scenarios": []
+    },
+    {
+      "id": "game-understand-measurement",
+      "name": "Understand what a game measures",
+      "kind": "goal",
+      "goal": "Choose knowingly, including measurement limits.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.GameFamilyRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "game.describe-measurement",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Measurement targets, other demands and accessibility alternatives are visible."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-adaptive-choice",
+      "name": "Choose a suitable game challenge",
+      "kind": "goal",
+      "goal": "Receive a compatible optional challenge proposal without forced difficulty.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.GameAdaptationRequest"
+        },
+        {
+          "name": "configurations",
+          "type": "np.GameConfigurationSet"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "game.propose-configuration",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            },
+            "configurations": {
+              "from": "external",
+              "key": "configurations"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Compatible proposal or clear unavailable/refused outcome; user may decline or override."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-review-evidence",
+      "name": "Choose whether game results inform my profile",
+      "kind": "goal",
+      "goal": "Understand evidence eligibility before any separate confirmed save.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.GameEvidenceReviewRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "game.review-evidence",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Recreational, withheld or eligible exploratory status; no trait estimate."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-memory-garden",
+      "name": "Review my Memory Garden round",
+      "kind": "goal",
+      "goal": "Understand the result of a completed spatial recall round.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "round",
+          "type": "np.MemoryGardenRound"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "game.memory-garden.score",
+          "bindings": {
+            "round": {
+              "from": "external",
+              "key": "round"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Hits, false selections and misses with exact denominator; no capacity claim."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-fireflies",
+      "name": "Review my Fireflies round",
+      "kind": "goal",
+      "goal": "Understand correct and incorrect responses to game targets.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "trialSet",
+          "type": "np.FirefliesTrialSet"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "game.fireflies.score",
+          "bindings": {
+            "trialSet": {
+              "from": "external",
+              "key": "trialSet"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Separate response classes and correct-hit latencies; no clinical score."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/adaptive-assessment-games.md",
+          "note": "Proposed functional design from participant-owner discussion; not an implemented or validated instrument."
+        }
+      ],
+      "scenarios": []
     }
   ],
   "profiles": [
@@ -9914,13 +11913,18 @@
         "reflect-opportunity",
         "verify-coverage",
         "verify-schedule-size",
-        "review-programme"
+        "review-programme",
+        "game-understand-measurement",
+        "game-adaptive-choice",
+        "game-review-evidence",
+        "game-memory-garden",
+        "game-fireflies"
       ],
       "profiles": [
         "standard",
         "assistive"
       ],
-      "experience": "Optional welcome/setup for new local profiles, returning Today with four lightweight interactions (general tip, check-in, untimed puzzle and curated practical question), Discover, Observe, My profile and Over time. Detailed evidence, methods and export remain supporting views. No forced assessment, clinical inference, or play-derived evidence without separate consent.",
+      "experience": "Optional welcome/setup for new local profiles, returning Today with four lightweight interactions (general tip, check-in, untimed puzzle and curated practical question), Discover, Observe, My profile and Over time. Detailed evidence, methods and export remain supporting views. No forced assessment, clinical inference, or play-derived evidence without separate consent. Proposed measurement-aware games offer accessible, optional challenge configurations and separately consented exploratory evidence, with original recreational play available.",
       "status": "draft",
       "presentation": {
         "initialView": "home",
@@ -10611,7 +12615,8 @@
     "Play/Adaptive",
     "Play/Motivation",
     "Play/Social",
-    "Understand/Lenses"
+    "Understand/Lenses",
+    "Play/Measurement"
   ],
   "roles": [
     {

@@ -2,7 +2,7 @@
 
 The structured [Capability Studio delivery-work board](.capability-studio/work-board.json) is the repository's portable work snapshot. It uses Studio's delivery-work v3 format (contextual journey references, not accepted-scope links) and the stable workspace lineage `niwra.neuroprofiler`. Open the matching project in Capability Studio, then **Work → Backlog** and preview the board restore. Restore replaces a working board, not merges it: first export any existing local board and reconcile changes. No cloud synchronization, adoption, work approval, user assignment or readiness is implied. Private repo access may require local export/import.
 
-The initial snapshot tracks 32 work items: 19 UI items, development/verification, scientific modelling and practical product/research goals. Descriptions link to existing journey IDs and distinguish implementation evidence from remaining verification. Priority is a proposed triage based on current feedback, not an assignment or release decision. Keep manually authored board history, IDs and user edits when updating.
+The board retains the original 32 items and adds 19 adaptive assessment game planning items (total 51). Existing UI, verification, scientific and product work is preserved. Descriptions link to existing journey IDs and distinguish implementation evidence from remaining verification. Priority is a proposed triage based on current feedback, not an assignment or release decision. Keep manually authored board history, IDs and user edits when updating.
 
 ## Current work
 
@@ -13,3 +13,7 @@ The initial snapshot tracks 32 work items: 19 UI items, development/verification
 ## Maintaining the board
 
 Review work and evidence at every coherent increment. Prefer stable IDs and exact evidence references; record decisions/readiness independently from progress; do not mark a card done simply because a PR exists or tests were queued. Do not duplicate delivery status in the normative functional specification. See [Capability Studio delivery work](https://github.com/niwrA/capability-studio/blob/main/docs/DELIVERY_WORK.md).
+
+## Core game stream (GAME-000)
+
+P0: shared measurement-aware foundation, Memory Garden and Fireflies; then Hidden Rule. P1: Shape Builder, Expedition, Rhythm Lab. P2: language and resource management. Dependencies include separate scientific validation and calibration tasks. All new cards are unassigned candidates, not accepted delivery scope or completed work. See [functional design](docs/adaptive-assessment-games.md). UI-019 is elevated to high priority and linked to this stream.
