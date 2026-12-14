@@ -1,6 +1,6 @@
 # Magnet Workshop — deterministic board puzzles
 
-Open **Discover → Games → Magnet Workshop**. This is a separate, untimed puzzle, not a Memory Garden variation or a diagnostic test. Push steel crates onto every socket. Players can skip to any of nine authored boards, step back with Undo, restart, or leave without committing anything. The move/push counters are descriptive gameplay feedback for the round only. There are no hints, grades, timer, replay upload, profile records, or evidence outcomes. Level completion is retained only while this screen is open.
+Open **Discover → Games → Magnet Workshop**. This is a separate, untimed puzzle, not a Memory Garden variation or a diagnostic test. Push steel crates onto every socket. Players can skip to any of nine authored boards, step back with Undo, restart, or leave without committing anything. The move/push counters are descriptive gameplay feedback for the round only. There are no hints, grades, timer, replay upload, profile records, or evidence outcomes. A completed board displays the moves and pushes remaining in the final attempt after any undone moves, separately from all explicit restarts and successful undos since that board was opened. Help does not affect the counters, and switching levels starts fresh. This does not count mistakes or infer skill. Level completion and these counters are retained only while the puzzle screen is open.
 
 ## Rules and progression
 

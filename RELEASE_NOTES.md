@@ -1,5 +1,7 @@
 # Release notes
 
+- Completed Magnet Workshop boards distinguish the final attempt’s moves and pushes from the board session’s restarts and undos. No game data is saved.
+
 - Magnet Workshop uses a full-viewport board, readable poles/field rays, animated movement with reduced-motion support, optional in-game help, and three additional progressive puzzles. Existing puzzle rules and no-profile-write behavior are unchanged.
 
 ## Unreleased — compact participant experience

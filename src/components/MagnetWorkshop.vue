@@ -11,6 +11,8 @@ const stage=ref(null),help=ref(null),fieldVisible=ref(true),pulse=ref(0)
 const bearing={east:0,south:90,west:180,north:270}
 const catalog=ref(null),state=ref(null),history=ref([]),solved=ref([]),message=ref(''),error=ref('')
 const level=ref('')
+const sessionCounts=ref({restarts:0,undos:0})
+const actionCount=(count,singular,plural)=>count===0?'no '+plural:count+' '+(count===1?singular:plural)
 const board=computed(()=>state.value?.board)
 const levels=computed(()=>catalog.value?.levels??[])
 const current=computed(()=>levels.value.find(item=>item.id===level.value))
@@ -63,10 +65,12 @@ function label(cell){
  return [locate(cell.i),cell.player?'Rover':null,cell.wall?'Wall':null,cell.goal?'Socket':null,pieceName(cell.piece)].filter(Boolean).join(', ')
 }
 function play(newHistory){return props.execute('game.magnet-workshop.replay',{request:{levelId:level.value,inputs:newHistory}})}
-async function begin(id,focus=true){
+async function begin(id,{focus=true,restart=false}={}){
  try{
   const fresh=props.execute('game.magnet-workshop.replay',{request:{levelId:id,inputs:[]}})
   clearBoardAnimation()
+  if(id!==level.value)sessionCounts.value={restarts:0,undos:0}
+  else if(restart)sessionCounts.value={...sessionCounts.value,restarts:sessionCounts.value.restarts+1}
   state.value=fresh;level.value=id;history.value=[];message.value='';error.value='';pulse.value=0
   if(focus){await nextTick();levelHeading.value?.focus({preventScroll:true})}
  }catch(e){error.value=e.message}
@@ -109,13 +113,14 @@ function undo(){
   const shorter=history.value.slice(0,-1)
   clearBoardAnimation()
   state.value=play(shorter);history.value=shorter;message.value='Last move undone.';error.value='';pulse.value=0
+  sessionCounts.value={...sessionCounts.value,undos:sessionCounts.value.undos+1}
   nextTick(()=>rover.value?.focus({preventScroll:true}))
  }catch(e){error.value=e.message}
 }
 onMounted(()=>{
  try{
   catalog.value=props.execute('game.magnet-workshop.levels')
-  begin(catalog.value.levels[0].id,false)
+  begin(catalog.value.levels[0].id,{focus:false})
  }catch(e){error.value=e.message}
  stage.value?.showModal()
  heading.value?.focus({preventScroll:true})
@@ -165,16 +170,19 @@ onMounted(()=>{
     </div>
     <div class="magnet-panel">
      <div class="magnet-legend"><span>● Rover</span><span>S Steel</span><span>P Plastic</span><span>◇ Socket</span></div>
-     <p class="magnet-feedback" role="status">{{message||'Tap beside the rover. A push fires the magnets.'}}</p>
+     <div class="magnet-feedback" role="status">
+      <span>{{message||'Tap beside the rover. A push fires the magnets.'}}</span>
+      <span v-if="board.won" class="magnet-round-actions">This board: {{actionCount(sessionCounts.restarts,'restart','restarts')}} · {{actionCount(sessionCounts.undos,'undo','undos')}}</span>
+     </div>
      <div class="magnet-controls" aria-label="Move rover">
       <button v-for="control in controls" :key="control.id" class="secondary magnet-direction" :aria-label="'Move '+control.label.toLowerCase()" type="button" :disabled="board.won" @click="move(control.id)">{{control.symbol}}</button>
       <button class="secondary" type="button" :disabled="!history.length" @click="undo">Undo</button>
      </div>
      <div class="magnet-tools">
-      <span>{{board.moves}} {{board.moves===1?'move':'moves'}} · {{board.pushes}} {{board.pushes===1?'push':'pushes'}}</span>
+      <span>{{board.won?'Final attempt: ':''}}{{board.moves}} {{board.moves===1?'move':'moves'}} · {{board.pushes}} {{board.pushes===1?'push':'pushes'}}</span>
       <button type="button" class="text-button" :aria-pressed="fieldVisible" @click="fieldVisible=!fieldVisible">Fields</button>
       <button v-if="board.won&&nextLevel" class="primary" type="button" @click="begin(nextLevel.id)">Next level</button>
-      <button v-else class="text-button" type="button" :disabled="!history.length" @click="begin(level)">Restart</button>
+      <button v-else class="text-button" type="button" @click="begin(level,{restart:true})">Restart</button>
      </div>
     </div>
    </template>
@@ -231,6 +239,7 @@ button.magnet-cell:focus-visible{outline:2px solid #0673bc;outline-offset:-2px;z
 .magnet-panel{justify-self:center;width:100%;text-align:center;max-width:35rem;font-size:.83rem}
 .magnet-legend{gap:.65rem;line-height:1.15}
 .magnet-feedback{margin:.16rem 0;min-height:1.1em;line-height:1.15}
+.magnet-round-actions{display:block;font-weight:650}
 .magnet-direction{min-width:44px;font-size:1.1rem}
 .magnet-tools{gap:.45rem}.magnet-tools button[aria-pressed=true]{background:var(--card,#fbfaf5);border:1px solid var(--line,#d8d5ca);border-radius:.5rem}
 .magnet-help{max-width:min(36rem,calc(100% - 1.5rem));max-height:calc(100% - 1.5rem);overflow:auto;border:1px solid #85999a;border-radius:.7rem;padding:1rem;background:var(--paper,#f4f4ef);color:var(--ink,#18282c)}

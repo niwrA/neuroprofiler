@@ -936,13 +936,41 @@ try{
   const before=await data();
   await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
   await visible(game.getByText('Level complete. 1 push.',{exact:true}));
+  await visible(game.getByText('This board: no restarts · no undos',{exact:true}));
+  await visible(game.getByText('Final attempt: 1 move · 1 push',{exact:true}));
   await game.getByRole('button',{name:'Undo',exact:true}).click();
   await visible(board.getByRole('button',{name:/Row 3, column 2, Rover/}));
   await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowLeft');
   await visible(game.getByText('That way is blocked.',{exact:true}));
   await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
+  await visible(game.getByText('This board: no restarts · 1 undo',{exact:true}));
   await game.getByRole('button',{name:'Next level',exact:true}).click();
   await visible(game.getByRole('heading',{name:'Around the corner',exact:true}));
+  const direction=label=>game.getByRole('button',{name:'Move '+label,exact:true});
+  await direction('up').click();
+  await game.getByRole('button',{name:'Undo',exact:true}).click();
+  // Explicit restart counts even when undo has already returned the board to its start.
+  await game.getByRole('button',{name:'Restart',exact:true}).click();
+  await direction('up').click();
+  await game.getByRole('button',{name:'Restart',exact:true}).click();
+  await visible(game.getByText('0 moves · 0 pushes',{exact:true}));
+  for(const label of ['up','right','down','left','down','right','right'])await direction(label).click();
+  await visible(game.getByText('Final attempt: 7 moves · 3 pushes',{exact:true}));
+  const sessionTotal=game.getByText('This board: 2 restarts · 1 undo',{exact:true});
+  await visible(sessionTotal);
+  await game.getByRole('button',{name:'How to play',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await visible(sessionTotal);
+  assert.equal(await game.evaluate(el=>el.parentElement.matches(':modal')),true);
+  // A solved result still fits on the smallest tested portrait display.
+  for(const [width,height] of [[320,568],[844,390]]){
+   await page.setViewportSize({width,height});
+   for(const action of [sessionTotal,game.getByRole('button',{name:'Next level',exact:true})]){
+    const rect=await action.boundingBox();
+    assert.ok(rect&&rect.x>=-1&&rect.y>=-1&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,JSON.stringify({width,height,rect}));
+   }
+  }
+  await page.setViewportSize({width:1440,height:1000});
   await game.getByRole('combobox',{name:'Level'}).selectOption('one-cell-field');
   await visible(game.getByRole('heading',{name:'First pulse',exact:true}));
   await visible(game.locator('.field-layer'));
@@ -967,6 +995,7 @@ try{
   await board.getByRole('button',{name:/Row 2, column 3, Plastic block/}).click();
   await visible(game.getByText('Level complete. 1 push.',{exact:true}));
   assert.ok(await page.evaluate(()=>window.__magnetAnimations>0),'A pushed or attracted piece should move visually');
+  await visible(game.getByText('This board: no restarts · no undos',{exact:true}));
   await game.getByRole('combobox',{name:'Level'}).selectOption('the-switchyard');
   await visible(game.getByRole('heading',{name:'The switchyard',exact:true}));
   for(const [width,height] of [[320,568],[390,844],[844,390],[1024,768],[1440,1000]]){
