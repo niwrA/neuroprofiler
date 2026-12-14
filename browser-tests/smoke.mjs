@@ -76,6 +76,25 @@ try{
   await garden.getByRole('button',{name:'Back to Today'}).click();await visible(page.locator('.personal-dashboard'));
   assert.deepEqual(await current(),before);
  });
+ await check('Memory Garden optional saved observation, reload and deletion',async()=>{
+  await primary('Discover').click();await page.getByRole('button',{name:'Memory Garden',exact:true}).click();
+  const garden=page.getByRole('region',{name:'Memory Garden'});
+  await garden.getByLabel('Grid size').selectOption('3');await garden.getByLabel('Shapes to remember').selectOption('2');await garden.getByLabel('Viewing time').selectOption('2000');
+  await garden.getByRole('checkbox',{name:'Let me save this round as an observation'}).check();
+  await garden.getByRole('button',{name:'Start round'}).click();await garden.getByRole('button',{name:'Check my answer'}).waitFor({state:'visible'});
+  await garden.getByRole('button',{name:'Check my answer'}).click();
+  await visible(garden.getByRole('heading',{name:'0 of 2 remembered'}));
+  const save=garden.getByRole('button',{name:'Save observation'});assert.equal(await save.isEnabled(),false);
+  await garden.getByRole('checkbox',{name:/Save my result/}).check();await save.click();
+  await visible(garden.getByText('Observation saved on this device.'));
+  assert.equal((await current()).memoryGardenRecords.length,1);
+  await garden.getByRole('button',{name:'Done',exact:true}).click();await page.reload();
+  await primary('Discover').click();await page.getByRole('button',{name:'Memory Garden',exact:true}).click();
+  await garden.getByText('Saved rounds (1)',{exact:true}).click();await visible(garden.getByRole('button',{name:'Delete round'}));
+  page.once('dialog',d=>d.accept());await garden.getByRole('button',{name:'Delete round'}).click();
+  assert.equal((await current()).memoryGardenRecords.length,0);
+  await garden.getByRole('button',{name:'Back to Today'}).click();
+ });
  await check('dashboard quick capture and reload',async()=>{
   await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
   await page.locator('.quick-capture fieldset select').first().selectOption('level_3');

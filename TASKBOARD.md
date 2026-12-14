@@ -19,3 +19,5 @@ Review work and evidence at every coherent increment. Prefer stable IDs and exac
 P0: shared measurement-aware foundation, Memory Garden and Fireflies; then Hidden Rule. P1: Shape Builder, Expedition, Rhythm Lab. P2: language and resource management. Dependencies include separate scientific validation and calibration tasks. All new cards are unassigned candidates, not accepted delivery scope or completed work. See [functional design](docs/adaptive-assessment-games.md). UI-019 is elevated to high priority and linked to this stream.
 
 Memory Garden first candidate: runtime generation, scoring, configurable play and optional next-load suggestion. GAME-010/011/012/020/021 and GAME-031 in progress; evidence lifecycle and scientific validation remain open. No completed or approved game work inferred from implementation.
+
+Memory Garden retention candidate: GAME-013/020/021 in progress. Scoped save/cancel, raw export, history and deletion implemented; context is optional and explicit. Reference equivalence, actual timing validation, Fireflies, calibrated selection and model integration remain open.

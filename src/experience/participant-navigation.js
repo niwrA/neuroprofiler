@@ -40,6 +40,6 @@ export function todayInvitation(summary={},programmes=[]){
 
 /** Entry presentation state, not an evidence or completeness score. */
 export function homeStage(summary={},contextReady=false,preferences={},programmes=[]){
- if(preferences.welcomeDismissed===true||summary.generalReported===true||programmes.length||['contextCount','inquiryCount','explorationCount','recallCount','responseCount','patternCount','learningCount','momentCount','experienceCount','focusedCount','planCount','physiologyCount','endocrineCount'].some(k=>summary[k]>0))return 'daily';
+ if(preferences.welcomeDismissed===true||summary.generalReported===true||programmes.length||['memoryGardenCount','contextCount','inquiryCount','explorationCount','recallCount','responseCount','patternCount','learningCount','momentCount','experienceCount','focusedCount','planCount','physiologyCount','endocrineCount'].some(k=>summary[k]>0))return 'daily';
  return contextReady?'resume':'welcome';
 }
