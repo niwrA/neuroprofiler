@@ -44,10 +44,10 @@ let timer;onMounted(()=>{timer=setInterval(()=>tick.value++,30000)});onBeforeUnm
 </script>
 <template>
  <section class="workspace-view longitudinal" aria-label="Longitudinal measurement programmes">
-  <header class="page-intro"><p class="eyebrow">Over time</p><h1>Your personal measurement rhythm</h1><p>Explore how your performance varies by returning to the same short activities over several weeks. Choose a rhythm that suits you.</p></header>
+  <header class="page-intro"><p class="eyebrow">Over time</p><h1>Repeated activities</h1><p>Try the same activities at times you choose to see how results vary.</p></header>
   <ParticipantSectionNav :items="MEASUREMENT_SECTIONS" v-model="section" label="Measurement programme views" />
   <section v-show="section==='plan'" class="dashboard-widget">
-   <h2>Plan a programme</h2><p>Choose fixed weekly times for four to twelve weeks. Preview the number of activities before deciding whether to save.</p>
+   <h2>Plan your activities</h2><p>Choose fixed weekly times for four to twelve weeks. Preview the number of activities before deciding whether to save.</p>
    <div class="schedule-fields">
     <label>Start date <input v-model="date" type="date"></label>
     <label>Weeks <input v-model.number="weeks" type="number" min="4" max="12"></label>

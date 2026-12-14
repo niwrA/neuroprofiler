@@ -22,7 +22,7 @@ function exportDefinition(){downloadJson(props.execute('export.definition',{defi
 <template>
   <section class="functional-model-page">
     <button class="back-link" @click="emit('back')">← Understand</button>
-    <div class="page-intro"><p class="eyebrow">Individual functional model · exploratory</p><h1 ref="pageHeading" tabindex="-1">Understand your <em>changing experience.</em></h1><p>This model brings together different kinds of information without assigning you a type or deciding what you should change.</p></div>
+    <div class="page-intro"><p class="eyebrow">My profile</p><h1 ref="pageHeading" tabindex="-1">Possible explanations</h1><p>Review what might explain your observations, what is still unknown and what you could explore next.</p></div>
     <details class="research-alternative"><summary>Model structure and evidence layers</summary><div class="functional-grid">
       <article v-for="layer in MODEL_LAYERS" :key="layer.id" class="research-alternative">
         <h3>{{ layer.label }}</h3><p>{{ layer.role }}</p><small>Source: {{ layer.source }}</small>

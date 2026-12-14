@@ -13,7 +13,7 @@ const openCreateProfile=()=>emit('create')
 </script>
 <template>
 <section class="compare-profiles-view">
-        <div class="page-intro compare-intro"><p class="eyebrow">Profiles on this device</p><h1>Different maps.<br><em>One clear view.</em></h1><p>Compare patterns without ranking people. Select up to five locally stored profiles; names can be real, nicknames or anonymous suggestions.</p></div>
+        <div class="page-intro compare-intro"><p class="eyebrow">Profiles on this device</p><h1>Compare profiles</h1><p>Choose up to five profiles on this device to compare questionnaire answers. This is not a ranking.</p></div>
         <div class="compare-controls">
           <div><span class="section-kicker">Shown in comparison</span><p>{{ comparisonProfiles.length }} of {{ Math.min(profileList.length, 5) }} selected</p></div>
           <div class="profile-chips">

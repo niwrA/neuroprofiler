@@ -7,7 +7,7 @@ function importWearable(event){const file=event.target.files?.[0];if(file)Object
 </script>
 <template>
 <section class="rhythms-view">
-        <div class="page-intro"><p class="eyebrow">Optional wearable layer</p><h1>Notice your<br><em>living rhythms.</em></h1><p>Explore the future local wearable import flow. This version only previews file metadata; no wearable observations are created.</p></div>
+        <div class="page-intro"><p class="eyebrow">Observe</p><h1>Wearable data</h1><p>Preview a wearable export file. This version does not import measurements.</p></div>
         <div v-if="!wearable.loaded" class="import-panel">
           <div class="import-art"><span class="watch-ring"></span><span class="pulse-line">⌁</span></div>
           <div class="import-copy"><span class="section-kicker">Private local import</span><h2>Your data stays with you.</h2><p>This prototype previews the privacy and data flow. It does not upload the selected file or send it to a server.</p>

@@ -8,7 +8,7 @@ const resetLocal=()=>emit('reset')
 </script>
 <template>
 <section class="method-view">
-        <div class="page-intro"><p class="eyebrow">Transparent by design</p><h1>Serious method.<br><em>Common language.</em></h1><p>The playful character sheet is only the surface. Underneath, every stat has a stable construct, evidence source, context and limitation.</p></div>
+        <div class="page-intro"><p class="eyebrow">About the project</p><h1>Methods and privacy</h1><p>See how observations are recorded, what the results mean, and what you can export or delete.</p></div>
         <div class="method-stack">
           <article><span>01</span><div><h2>Exploratory ordered responses</h2><p>No fixed personality types. The original codes are ordered response labels, not established interval measurements. New instruments retain verbal categories and keep missing answers separate.</p></div><code>trait.value: 0…100</code></article>
           <article><span>02</span><div><h2>Separate kinds of evidence</h2><p>Self-report, context reports, optional tasks and wearable observations remain visible as distinct sources. Agreement adds confidence; disagreement adds information.</p></div><code>evidence: self_report</code></article>
