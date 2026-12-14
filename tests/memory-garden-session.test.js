@@ -35,3 +35,13 @@ test('failed write retains completed session for retry; profile switch invalidat
  const {w,fail}=setup();let s=begin(w);complete(w,s);fail(true);assert.throws(()=>w.execute('memory-garden.save',{sessionId:s.id,consent:true}));assert.equal(raw(w).length,0);fail(false);w.execute('memory-garden.save',{sessionId:s.id,consent:true});assert.equal(raw(w).length,1);
  s=begin(w);complete(w,s);const id=w.snapshot().activeProfile.id;w.execute('profiles.create',{name:'B'});w.execute('profiles.switch',{id});assert.throws(()=>w.execute('memory-garden.save',{sessionId:s.id,consent:true}));assert.equal(raw(w).length,1);
 });
+
+test('reactive-array-compatible submissions copy validated indices without retaining caller references',()=>{
+ const {w}=setup(),s=begin(w);
+ w.execute('memory-garden.presented',{sessionId:s.id,elapsedMs:2000});
+ const cells=[...s.targetCells],proxy=new Proxy(cells,{});
+ const result=w.execute('memory-garden.submit',{sessionId:s.id,selectedCells:proxy});
+ assert.equal(result.outcome.hits,2);cells.length=0;
+ w.execute('memory-garden.save',{sessionId:s.id,consent:true});
+ assert.deepEqual(raw(w)[0].selectedCells,s.targetCells);
+});
