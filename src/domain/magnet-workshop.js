@@ -6,10 +6,13 @@ const opposite={north:'south',south:'north',west:'east',east:'west'};
 const axes={north:'vertical',south:'vertical',west:'horizontal',east:'horizontal'};
 const levels=[
  {id:'the-loading-bay',name:'The loading bay',brief:'Push the steel crate onto the diamond socket. You can only push, never pull.',grid:['######','#....#','#@o*.#','#....#','######']},
+ {id:'around-the-corner',name:'Around the corner',brief:'A crate cannot turn a corner on its own. Walk around it and push from a new side.',grid:['#######','#.....#','#@o#..#','#...*.#','#######']},
  {id:'one-cell-field',name:'First pulse',brief:'The fixed magnet can pull the crate across an empty cell. Trigger a pulse by pushing the plastic block.',grid:['#######','#@p...#','#o*M..#','#.....#','#######']},
  {id:'the-long-reach',name:'The long reach',brief:'The bolted magnet reaches three cells. Set up a screen to protect the crate at the right moment.',grid:['########','#......#','#@..p..#','#..o*.L#','#......#','########']},
+ {id:'pulse-twice',name:'Pulse twice',brief:'The crate is two cells from its socket. A pulse pulls it just one cell at a time.',grid:['########','#@p....#','#o.*L..#','#......#','########']},
  {id:'like-poles',name:'Like poles',brief:'The two plus poles face each other. Watch what happens to the sliding magnet on your first push, then see what the next pulse does.',grid:['########','#@p....#','#o*.mW.#','#......#','########']},
  {id:'turning-point',name:'Turning point',brief:'The pivot turns to face the nearest magnet it can see. Moving the slider changes which path the pivot can pull along.',grid:['########','#...*@p#','#o....E#','#..r.m.#','#..#...#','########']},
+ {id:'screen-door',name:'Screen door',brief:'Plastic stops a field. Move the screen when it helps, not just wherever there is space.',grid:['#######','##r..##','#..@p.#','#.*...#','#o..L.#','#######']},
  {id:'the-switchyard',name:'The switchyard',brief:'Two steel crates, one pivot and competing poles. Set up both sockets before your final pulse.',grid:['########','#...@..#','#.r...L#','##o..m.#','#..*...#','#*.o.pW#','########']}
 ];
 const glyph={
@@ -41,14 +44,26 @@ export function initialMagnetBoard(id){
  return {levelId:id,width,height,walls,goals,player,pieces,moves:0,pushes:0,won:false};
 }
 const pieceAt=(pieces,cell)=>pieces.find(p=>p.cell===cell);
-function firstOnRay(source,dir,board,pieces){
+// Renderer and simulation share traversal, so visible reach and blocking agree.
+function traceRay(source,dir,board,pieces){
+ const cells=[];
  for(let n=1;n<=source.range;n++){
   const cell=advance(source.cell,dir,board.width,board.height,n);
-  if(cell<0||board.walls.includes(cell))break;
+  if(cell<0||board.walls.includes(cell))return {cells,wall:cell<0?null:cell,hit:null};
+  cells.push(cell);
   const piece=pieceAt(pieces,cell);
-  if(piece)return {piece,n};
+  if(piece)return {cells,wall:null,hit:{piece,n}};
  }
- return null;
+ return {cells,wall:null,hit:null};
+}
+const firstOnRay=(source,dir,board,pieces)=>traceRay(source,dir,board,pieces).hit;
+const poleRays=source=>[[source.facing,'plus'],[opposite[source.facing],'minus']];
+/** Visible geometry of the current positions, not a forecast of the next push. */
+export function magnetFieldGeometry(board){
+ return board.pieces.filter(p=>p.kind==='magnet').flatMap(source=>poleRays(source).map(([direction,pole])=>{
+  const {cells,wall,hit}=traceRay(source,direction,board,board.pieces);
+  return {source:source.id,origin:source.cell,direction,pole,cells,stop:hit?.piece.cell??wall,blocker:hit?.piece.kind??(wall!==null?'wall':null)};
+ }));
 }
 function pivotMagnets(board,pieces){
  return pieces.map(piece=>{
@@ -66,7 +81,7 @@ export function pulseMagnetBoard(board){
  const pivots=pieces.flatMap((p,i)=>board.pieces[i].facing!==p.facing?[{id:p.id,facing:p.facing}]:[]);
  const forces=new Map();
  for(const source of pieces.filter(p=>p.kind==='magnet')){
-  for(const [ray,pole] of [[source.facing,'plus'],[opposite[source.facing],'minus']]){
+  for(const [ray,pole] of poleRays(source)){
    const hit=firstOnRay(source,ray,board,pieces);
    if(!hit||hit.piece.fixed||hit.piece.kind==='plastic')continue;
    const receiver=hit.piece;

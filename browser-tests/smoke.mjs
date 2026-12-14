@@ -921,10 +921,18 @@ try{
  });
  await check('Magnet Workshop works with keyboard and tap, and never saves game results',async()=>{
   await page.setViewportSize({width:1440,height:1000});
+  // The earlier accessibility exercise intentionally left app-level reduced motion on.
+  await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();
+  const preferences=page.getByRole('dialog',{name:'Interaction and accessibility settings'});
+  await preferences.getByLabel('Motion').selectOption('system');
+  await preferences.getByRole('button',{name:'Save preferences'}).click();
+  await preferences.waitFor({state:'detached'});
+  await visible(page.locator('.app-shell[data-motion=system]'));
   await primary('Discover').click();
   await page.getByRole('button',{name:'Magnet Workshop',exact:true}).click();
   const game=page.getByRole('region',{name:'Magnet Workshop'}),board=game.getByRole('group',{name:'Puzzle board'});
   await visible(game.getByRole('heading',{name:'The loading bay',exact:true}));
+  assert.equal(await game.evaluate(el=>el.parentElement.matches(':modal')),true);
   const before=await data();
   await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
   await visible(game.getByText('Level complete. 1 push.',{exact:true}));
@@ -934,15 +942,47 @@ try{
   await visible(game.getByText('That way is blocked.',{exact:true}));
   await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
   await game.getByRole('button',{name:'Next level',exact:true}).click();
+  await visible(game.getByRole('heading',{name:'Around the corner',exact:true}));
+  await game.getByRole('combobox',{name:'Level'}).selectOption('one-cell-field');
   await visible(game.getByRole('heading',{name:'First pulse',exact:true}));
+  await visible(game.locator('.field-layer'));
+  assert.ok(await game.locator('.field-layer line').count()>0);
+  await game.getByRole('button',{name:'Fields',exact:true}).click();
+  assert.equal(await game.locator('.field-layer').count(),0);
+  await game.getByRole('button',{name:'Fields',exact:true}).click();
+  await game.getByRole('button',{name:'How to play',exact:true}).click();
+  await visible(game.getByRole('dialog',{name:'How to play'}));
+  await game.getByRole('button',{name:'Return to board',exact:true}).click();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+   const animate=Element.prototype.animate;
+   window.__magnetAnimations=0;
+   Element.prototype.animate=function(...args){
+    if(this.matches('[data-token]'))window.__magnetAnimations++;
+    return animate.apply(this,args);
+   };
+   window.__restoreMagnetAnimate=()=>{Element.prototype.animate=animate};
+  });
   await page.setViewportSize({width:390,height:844});
   await board.getByRole('button',{name:/Row 2, column 3, Plastic block/}).click();
   await visible(game.getByText('Level complete. 1 push.',{exact:true}));
+  assert.ok(await page.evaluate(()=>window.__magnetAnimations>0),'A pushed or attracted piece should move visually');
   await game.getByRole('combobox',{name:'Level'}).selectOption('the-switchyard');
   await visible(game.getByRole('heading',{name:'The switchyard',exact:true}));
-  const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
-  assert.ok(dimensions.scroll<=dimensions.width+5,JSON.stringify(dimensions));
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1024,768],[1440,1000]]){
+   await page.setViewportSize({width,height});
+   for(const loc of [board,game.getByRole('button',{name:'Move down',exact:true}),game.getByRole('button',{name:'Restart',exact:true})]){
+    const rect=await loc.boundingBox(); assert.ok(rect&&rect.x>=-1&&rect.y>=-1&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,JSON.stringify({width,height,rect}));
+   }
+   const dims=await game.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,height:el.clientHeight,scrollY:el.scrollHeight}));
+   assert.ok(dims.scroll<=dims.width+1&&dims.scrollY<=dims.height+1,JSON.stringify(dims));
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const animations=await page.evaluate(()=>window.__magnetAnimations);
   await game.getByRole('button',{name:'Move down',exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.__magnetAnimations),animations);
+  await page.evaluate(()=>window.__restoreMagnetAnimate());
   await visible(game.getByText('1 move · 0 pushes',{exact:true}));
   await game.getByRole('button',{name:'Back to Discover',exact:true}).click();
   await visible(page.getByRole('region',{name:'Discover activities'}));

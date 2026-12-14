@@ -1,5 +1,7 @@
 # Release notes
 
+- Magnet Workshop uses a full-viewport board, readable poles/field rays, animated movement with reduced-motion support, optional in-game help, and three additional progressive puzzles. Existing puzzle rules and no-profile-write behavior are unchanged.
+
 ## Unreleased — compact participant experience
 
 - Candidate V48: compact section navigation on narrow screens, smaller plain headings, shared page spacing, simpler settings view, optional illustrative comparisons, shorter success feedback and plain-language presentation edits across core views.
