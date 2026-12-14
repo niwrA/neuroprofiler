@@ -1609,6 +1609,143 @@
           "changes": []
         }
       ]
+    },
+    {
+      "id": "GAME-023",
+      "kind": "task",
+      "title": "Raise the Memory Garden location ceiling",
+      "description": "Keep timing, scoring and the seeded target order intact. Offer 8, 10 and 12 shapes on 3×3, 4×4 and 5×5; explain smaller-board adjustments and keep suggestions explicit.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-021"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T16:24:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-024",
+      "kind": "task",
+      "title": "Recall shape and location separately",
+      "description": "Choose a shape and then a cell. On submission separate remembered locations, matching shape-location pairs, swaps, wrong shapes and omissions. No hints during recall and no pooling with location-only rounds.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-023",
+        "GAME-012"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T16:24:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-025",
+      "kind": "task",
+      "title": "Reconstruct structured pixel art",
+      "description": "Use a named structured-pattern variant of shape-placement recall; contrast recognizable structure with matched unstructured stimuli. Keep reconstruction and free creation separate, and check touch/contrast.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-024"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T16:24:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-041",
+      "kind": "task",
+      "title": "Run a short rule discovery, application and transfer sequence",
+      "description": "Commit responses before seeing feedback. Compare discovering a rule, applying an explained rule and recognizing the same logic with different symbols or locations; no diagnostic score.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-040",
+        "GAME-012"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "predict"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T16:24:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "id": "GAME-053",
+      "kind": "task",
+      "title": "Build a deterministic Magnet Workshop",
+      "description": "Solve push puzzles with shape-coded poles, repulsion, local/long reach, fixed pieces, movable metal, insulating pieces and pivots. Progress via combinations, not just larger grids. Separate open puzzle play, known-rule planning and novel-board predictions.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [
+        "GAME-014"
+      ],
+      "links": [],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "daily-play"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-14T16:24:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ]
     }
   ]
 }
