@@ -43,7 +43,7 @@ function finish(){
  }catch(e){error.value=e.message}
 }
 function cancelSession(){if(round.value&&!saved.value&&(active.value||pending.value))props.execute('memory-garden.cancel',{sessionId:round.value.id,confirmed:true})}
-function reset(useSuggestion=false){clearTiming();try{cancelSession()}catch(e){error.value=e.message;return false}if(useSuggestion&&suggestion.value)load.value=suggestion.value.objectCount;phase.value='setup';round.value=null;selected.value=[];result.value=null;suggestion.value=null;saved.value=false;consent.value=false;error.value='';contextChoices();focusHeading();return true}
+function reset(useSuggestion=false){clearTiming();try{cancelSession()}catch(e){error.value=e.message;return false}if(useSuggestion&&suggestion.value)load.value=suggestion.value.objectCount;phase.value='setup';round.value=null;selected.value=[];result.value=null;suggestion.value=null;saved.value=false;consent.value=false;error.value='';momentId.value='';physiologyId.value='';contextChoices();focusHeading();return true}
 function done(){if(reset())emit('done')}
 function save(){try{props.execute('memory-garden.save',{sessionId:round.value.id,consent:consent.value});saved.value=true;error.value='';refreshHistory()}catch(e){error.value=e.message}}
 function remove(id){if(!window.confirm('Delete this saved round from this device?'))return;try{props.execute('memory-garden.delete',{id,confirmed:true});refreshHistory();error.value=''}catch(e){error.value=e.message}}
