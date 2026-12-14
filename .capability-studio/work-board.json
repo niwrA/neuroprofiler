@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "delivery-work",
   "id": "niwra.neuroprofiler.work",
   "lineage": {
@@ -17,7 +17,15 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "longitudinal"
@@ -25,13 +33,6 @@
         {
           "kind": "journey",
           "id": "review-programme"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -44,17 +45,18 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "scheduled-snapshot"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "scheduled-snapshot"
         }
       ]
     },
@@ -67,17 +69,18 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "longitudinal"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "longitudinal"
         }
       ]
     },
@@ -90,7 +93,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "task-recall"
@@ -107,13 +118,6 @@
           "kind": "journey",
           "id": "task-acquisition"
         }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
-        }
       ]
     },
     {
@@ -125,7 +129,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "portable"
@@ -133,13 +145,6 @@
         {
           "kind": "journey",
           "id": "scheduled-snapshot"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -152,7 +157,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "understand"
@@ -165,13 +178,6 @@
           "kind": "journey",
           "id": "daily-play"
         }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
-        }
       ]
     },
     {
@@ -183,17 +189,18 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "understand"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "understand"
         }
       ]
     },
@@ -206,7 +213,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "understand"
@@ -214,13 +229,6 @@
         {
           "kind": "journey",
           "id": "verify-coverage"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -251,17 +259,18 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "scheduled-snapshot"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "scheduled-snapshot"
         }
       ]
     },
@@ -274,17 +283,18 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "longitudinal"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "longitudinal"
         }
       ]
     },
@@ -297,7 +307,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "profile-management"
@@ -310,13 +328,6 @@
           "kind": "journey",
           "id": "task-response"
         }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
-        }
       ]
     },
     {
@@ -328,7 +339,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "daily-play"
@@ -336,13 +355,6 @@
         {
           "kind": "journey",
           "id": "context"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -355,7 +367,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "understand"
@@ -363,13 +383,6 @@
         {
           "kind": "journey",
           "id": "context"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -382,7 +395,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "context"
@@ -390,13 +411,6 @@
         {
           "kind": "journey",
           "id": "understand"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -427,17 +441,18 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "profile-management"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "profile-management"
         }
       ]
     },
@@ -450,7 +465,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "understand"
@@ -463,13 +486,6 @@
           "kind": "journey",
           "id": "lens"
         }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
-        }
       ]
     },
     {
@@ -481,7 +497,15 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "daily-play"
@@ -493,13 +517,6 @@
         {
           "kind": "journey",
           "id": "selected-puzzle"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -530,17 +547,18 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "verify-coverage"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "verify-coverage"
         }
       ]
     },
@@ -571,7 +589,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "task-recall"
@@ -592,13 +618,6 @@
           "kind": "journey",
           "id": "task-delayed"
         }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
-        }
       ]
     },
     {
@@ -610,7 +629,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "predict"
@@ -618,13 +645,6 @@
         {
           "kind": "journey",
           "id": "longitudinal"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -637,7 +657,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "longitudinal"
@@ -645,13 +673,6 @@
         {
           "kind": "journey",
           "id": "predict"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -664,17 +685,18 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
-        {
-          "kind": "journey",
-          "id": "predict"
-        }
-      ],
+      "links": [],
       "history": [
         {
           "at": "2026-12-14T11:16:00.000Z",
           "action": "created",
           "changes": []
+        }
+      ],
+      "designReferences": [
+        {
+          "kind": "journey",
+          "id": "predict"
         }
       ]
     },
@@ -687,7 +709,15 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "context"
@@ -695,13 +725,6 @@
         {
           "kind": "journey",
           "id": "longitudinal"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -714,7 +737,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "scheduled-snapshot"
@@ -722,13 +753,6 @@
         {
           "kind": "journey",
           "id": "verify-schedule-size"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -741,7 +765,15 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "ask"
@@ -754,13 +786,6 @@
           "kind": "journey",
           "id": "motivation"
         }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
-        }
       ]
     },
     {
@@ -772,7 +797,15 @@
       "priority": "normal",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "opportunities"
@@ -780,13 +813,6 @@
         {
           "kind": "journey",
           "id": "reflect-opportunity"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },
@@ -799,7 +825,15 @@
       "priority": "high",
       "owner": "",
       "dependencies": [],
-      "links": [
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-14T11:16:00.000Z",
+          "action": "created",
+          "changes": []
+        }
+      ],
+      "designReferences": [
         {
           "kind": "journey",
           "id": "portable"
@@ -807,13 +841,6 @@
         {
           "kind": "journey",
           "id": "consume-portable"
-        }
-      ],
-      "history": [
-        {
-          "at": "2026-12-14T11:16:00.000Z",
-          "action": "created",
-          "changes": []
         }
       ]
     },

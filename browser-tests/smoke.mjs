@@ -238,7 +238,10 @@ try{
   const summary=page.locator('.setup-summary h2');const before=await summary.innerText();await page.getByLabel('Work',{exact:true}).selectOption('none');await page.waitForFunction(old=>document.querySelector('.setup-summary h2').textContent!==old,before);
   assert.deepEqual((await current()).contextIntake,{});
   await page.getByRole('button',{name:/Save & continue to initial questions/}).click();await visible(page.getByRole('region',{name:'Functional inquiry'}));await page.getByRole('button',{name:'← Today',exact:true}).click();await visible(page.getByRole('button',{name:'Continue setup'}));await primary('My profile').click();await page.getByRole('navigation',{name:'Profile views'}).getByRole('button',{name:'Everyday settings',exact:true}).click();await visible(page.locator('.worlds-view'));assert.equal((await current()).contextIntake.workType,'none');
-  await visible(page.getByText('These shapes include illustrative values.',{exact:false}));
+  const example=page.getByText('Example values are included because answers are missing. This is not a personal result.',{exact:true});
+  assert.equal(await example.isVisible(),false);
+  await page.getByText('Preview an example comparison',{exact:true}).click();
+  await visible(example);
   await primary('Today').click();await page.getByRole('button',{name:'Continue setup'}).click();await visible(page.getByRole('region',{name:'Functional inquiry'}));
   await page.locator('.profile-trigger').click();await page.locator('.profile-menu button').filter({hasText:first.name}).click();
   await visible(page.getByRole('heading',{name:'Today',exact:true}));assert.equal((await current()).id,first.id);assert.equal((await current()).observations.length,22);assert.equal((await current()).dynamicMoments.length,1);
