@@ -19,3 +19,7 @@ Added draft functional contracts, independent expected cases, five draft partici
 ## Memory Garden first runtime slice (candidate)
 
 Added a local playable visual spatial recall challenge, independent generation/scoring and optional next load suggestion. Added Fireflies descriptive scorer and first two family descriptors; no playable Fireflies yet. All game queries are read-only; no profile evidence is retained. Added model terms/cases and tests; CI, scientific validation and manual accessibility checks pending. Work board history and existing items retained.
+
+## Memory Garden round sharing
+
+- Completed rounds offer Copy round summary with aggregate counts and game settings, plus a manual-copy fallback. No profile details, raw answers, saving or sharing by default. Scoring and game timing are unchanged.

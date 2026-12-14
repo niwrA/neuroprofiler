@@ -72,7 +72,32 @@ try{
   for(const i of targets)await garden.getByRole('button',{name:'Row '+(Math.floor(i/3)+1)+', column '+(i%3+1),exact:true}).click();
   await garden.getByRole('button',{name:'Check my answer'}).click();
   await visible(garden.getByRole('heading',{name:'2 of 2 remembered'}));
+  await page.setViewportSize({width:390,height:844});
+  const copy=garden.getByRole('button',{name:'Copy round summary',exact:true});
+  await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+  await copy.press('Enter');
+  await visible(garden.getByText('Round summary copied.',{exact:true}));
+  const copied=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.equal(copied,[
+   'Memory Garden | round summary v1',
+   'Task: unaided visual location recall; no feedback before submission',
+   'Grid: 3 × 3; shapes: 2',
+   'Viewing time setting: 2 s; recall: untimed',
+   'Pattern generator: mg.shuffle.2',
+   'Remembered: 2/2; extra: 0; missed: 0',
+   'Single exploratory round, not a validated memory score.'
+  ].join('\n'));
+  await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:()=>Promise.reject(new Error('Clipboard denied'))}));
+  try{
+   await copy.click();
+   const fallback=garden.getByRole('textbox',{name:'Round summary',exact:true});
+   await visible(fallback);
+   assert.equal(await fallback.inputValue(),copied);
+   await page.waitForFunction(()=>document.activeElement?.readOnly&&document.activeElement.selectionEnd>0);
+  }finally{await page.evaluate(()=>{delete navigator.clipboard.writeText});await context.clearPermissions()}
+  await page.setViewportSize({width:1440,height:1000});
   await garden.getByRole('button',{name:'Next round',exact:true}).click();
+  assert.equal(await copy.count(),0);
   assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'2');
   await garden.getByRole('button',{name:'Start round'}).click();
   await garden.locator('.memory-grid .marked').first().waitFor({state:'visible'});
