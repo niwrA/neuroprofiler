@@ -4653,6 +4653,355 @@
           "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
         }
       ]
+    },
+    {
+      "id": "np.MagnetLevelId",
+      "name": "Magnet Workshop level ID",
+      "description": "One original puzzle in the current rules revision.",
+      "schema": {
+        "enum": [
+          "the-loading-bay",
+          "one-cell-field",
+          "the-long-reach",
+          "like-poles",
+          "turning-point",
+          "the-switchyard"
+        ]
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "np.MagnetInputHistory",
+      "name": "Magnet Workshop move history",
+      "description": "Ordered cardinal inputs; blocked moves never change the board.",
+      "schema": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "north",
+            "east",
+            "south",
+            "west"
+          ]
+        },
+        "maxItems": 400
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "np.MagnetCatalog",
+      "name": "Magnet Workshop catalog",
+      "description": "Ruleset, maximum history size and ordered compact descriptors.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ruleset": {
+            "const": "magnet-workshop.v1"
+          },
+          "maxInputs": {
+            "const": 400
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "enum": [
+                    "the-loading-bay",
+                    "one-cell-field",
+                    "the-long-reach",
+                    "like-poles",
+                    "turning-point",
+                    "the-switchyard"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "brief": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "brief"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 6
+          }
+        },
+        "required": [
+          "ruleset",
+          "maxInputs",
+          "levels"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "np.MagnetReplay",
+      "name": "Magnet Workshop replay",
+      "description": "Deterministic transient puzzle state with a last-outcome report.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ruleset": {
+            "const": "magnet-workshop.v1"
+          },
+          "board": {
+            "type": "object",
+            "properties": {
+              "levelId": {
+                "enum": [
+                  "the-loading-bay",
+                  "one-cell-field",
+                  "the-long-reach",
+                  "like-poles",
+                  "turning-point",
+                  "the-switchyard"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "walls": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "maxItems": 64
+              },
+              "goals": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "maxItems": 64
+              },
+              "player": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pieces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "cell": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "kind": {
+                      "enum": [
+                        "steel",
+                        "plastic",
+                        "magnet"
+                      ]
+                    },
+                    "facing": {
+                      "enum": [
+                        "north",
+                        "east",
+                        "south",
+                        "west"
+                      ]
+                    },
+                    "range": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ]
+                    },
+                    "fixed": {
+                      "type": "boolean"
+                    },
+                    "pivot": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "cell",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 64
+              },
+              "moves": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pushes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "won": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "levelId",
+              "width",
+              "height",
+              "walls",
+              "goals",
+              "player",
+              "pieces",
+              "moves",
+              "pushes",
+              "won"
+            ],
+            "additionalProperties": false
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "accepted": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "enum": [
+                      "walk",
+                      "push",
+                      "wall",
+                      "fixed",
+                      "occupied",
+                      "level-complete"
+                    ]
+                  },
+                  "events": {
+                    "type": "object",
+                    "properties": {
+                      "pivots": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "facing": {
+                              "enum": [
+                                "north",
+                                "east",
+                                "south",
+                                "west"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "facing"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      },
+                      "movements": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "from": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "to": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      }
+                    },
+                    "required": [
+                      "pivots",
+                      "movements"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "accepted",
+                  "reason",
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "ruleset",
+          "board",
+          "last"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -10307,6 +10656,177 @@
           "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
         }
       ]
+    },
+    {
+      "id": "game.magnet-workshop.levels",
+      "name": "List the Magnet Workshop puzzles",
+      "description": "Offer independent ordered puzzle choices and identify their shared rules revision.",
+      "category": "Play/Motivation",
+      "input": [],
+      "output": [
+        {
+          "name": "catalog",
+          "type": "np.MagnetCatalog"
+        }
+      ],
+      "criteria": [
+        "Stable level IDs and order; no profile access, measurement or storage."
+      ],
+      "scenarios": [
+        {
+          "name": "Six puzzle choices for the first rules revision",
+          "input": {},
+          "expected": {
+            "catalog": {
+              "ruleset": "magnet-workshop.v1",
+              "maxInputs": 400,
+              "levels": [
+                {
+                  "id": "the-loading-bay",
+                  "name": "The loading bay",
+                  "brief": "Push the steel crate onto the diamond socket. You can only push, never pull."
+                },
+                {
+                  "id": "one-cell-field",
+                  "name": "First pulse",
+                  "brief": "The fixed magnet can pull the crate across an empty cell. Trigger a pulse by pushing the plastic block."
+                },
+                {
+                  "id": "the-long-reach",
+                  "name": "The long reach",
+                  "brief": "The bolted magnet reaches three cells. Set up a screen to protect the crate at the right moment."
+                },
+                {
+                  "id": "like-poles",
+                  "name": "Like poles",
+                  "brief": "The two plus poles face each other. Watch what happens to the sliding magnet on your first push, then see what the next pulse does."
+                },
+                {
+                  "id": "turning-point",
+                  "name": "Turning point",
+                  "brief": "The pivot turns to face the nearest magnet it can see. Moving the slider changes which path the pivot can pull along."
+                },
+                {
+                  "id": "the-switchyard",
+                  "name": "The switchyard",
+                  "brief": "Two steel crates, one pivot and competing poles. Set up both sockets before your final pulse."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "game.magnet-workshop.replay",
+      "name": "Replay a Magnet Workshop puzzle",
+      "description": "Project a named puzzle's board and last move outcome from an explicit bounded input history.",
+      "category": "Play/Motivation",
+      "input": [
+        {
+          "name": "levelId",
+          "type": "np.MagnetLevelId"
+        },
+        {
+          "name": "inputs",
+          "type": "np.MagnetInputHistory"
+        }
+      ],
+      "output": [
+        {
+          "name": "replay",
+          "type": "np.MagnetReplay"
+        }
+      ],
+      "criteria": [
+        "Replay one named level with at most 400 cardinal inputs; refuse unknown levels and invalid inputs.",
+        "Blocked input leaves the board and counters unchanged. Manual push moves one unbolted piece one cell and fires one deterministic pulse; a walk does not.",
+        "Pivot orientation is chosen first against an unchanged source arrangement. Resolve aligned poles, blockers, displacement and collision once against immutable snapshots.",
+        "Completion requires all steel sockets filled after the pulse. Return transient in-game outcomes only, without saving a profile or estimating ability."
+      ],
+      "scenarios": [
+        {
+          "name": "First board completes in one push",
+          "input": {
+            "levelId": "the-loading-bay",
+            "inputs": [
+              "east"
+            ]
+          },
+          "expected": {
+            "replay": {
+              "ruleset": "magnet-workshop.v1",
+              "board": {
+                "levelId": "the-loading-bay",
+                "width": 6,
+                "height": 5,
+                "walls": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  11,
+                  12,
+                  17,
+                  18,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28,
+                  29
+                ],
+                "goals": [
+                  15
+                ],
+                "player": 14,
+                "pieces": [
+                  {
+                    "id": "piece-1",
+                    "cell": 15,
+                    "kind": "steel"
+                  }
+                ],
+                "moves": 1,
+                "pushes": 1,
+                "won": true
+              },
+              "last": {
+                "accepted": true,
+                "reason": "push",
+                "events": {
+                  "pivots": [],
+                  "movements": []
+                }
+              }
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -12232,6 +12752,58 @@
           "repository": "niwrA/neuroprofiler",
           "path": "docs/memory-garden-foundation.md",
           "note": "Draft functional contract and first runtime slice; clinical and measurement validation outstanding."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "play-magnet-workshop",
+      "name": "Solve a Magnet Workshop puzzle",
+      "kind": "goal",
+      "goal": "Choose a board, try a route, and solve or leave the puzzle without creating an observation.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "levelId",
+          "type": "np.MagnetLevelId"
+        },
+        {
+          "name": "inputs",
+          "type": "np.MagnetInputHistory"
+        }
+      ],
+      "steps": [
+        {
+          "id": "choose-level",
+          "capability": "game.magnet-workshop.levels",
+          "bindings": {}
+        },
+        {
+          "id": "try-moves",
+          "capability": "game.magnet-workshop.replay",
+          "bindings": {
+            "levelId": {
+              "from": "external",
+              "key": "levelId"
+            },
+            "inputs": {
+              "from": "external",
+              "key": "inputs"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Visible in-game result with repeatable board rules, no retained profile data."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
         }
       ],
       "scenarios": []

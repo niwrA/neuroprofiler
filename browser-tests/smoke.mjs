@@ -818,5 +818,34 @@ try{
   assert.equal(motion.animation,'none');assert.equal(motion.transition,'0s');
   assert.equal(await shell.evaluate(e=>getComputedStyle(e).getPropertyValue('--radius-card').trim()),'18px');
  });
+ await check('Magnet Workshop works with keyboard and tap, and never saves game results',async()=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await primary('Discover').click();
+  await page.getByRole('button',{name:'Magnet Workshop',exact:true}).click();
+  const game=page.getByRole('region',{name:'Magnet Workshop'}),board=game.getByRole('group',{name:'Puzzle board'});
+  await visible(game.getByRole('heading',{name:'The loading bay',exact:true}));
+  const before=await data();
+  await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
+  await visible(game.getByText('Level complete. 1 push.',{exact:true}));
+  await game.getByRole('button',{name:'Undo',exact:true}).click();
+  await visible(board.getByRole('button',{name:/Row 3, column 2, Rover/}));
+  await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowLeft');
+  await visible(game.getByText('That way is blocked.',{exact:true}));
+  await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
+  await game.getByRole('button',{name:'Next level',exact:true}).click();
+  await visible(game.getByRole('heading',{name:'First pulse',exact:true}));
+  await page.setViewportSize({width:390,height:844});
+  await board.getByRole('button',{name:/Row 2, column 3, Plastic block/}).click();
+  await visible(game.getByText('Level complete. 1 push.',{exact:true}));
+  await game.getByRole('combobox',{name:'Level'}).selectOption('the-switchyard');
+  await visible(game.getByRole('heading',{name:'The switchyard',exact:true}));
+  const dimensions=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  assert.ok(dimensions.scroll<=dimensions.width+5,JSON.stringify(dimensions));
+  await game.getByRole('button',{name:'Move down',exact:true}).click();
+  await visible(game.getByText('1 move · 0 pushes',{exact:true}));
+  await game.getByRole('button',{name:'Back to Discover',exact:true}).click();
+  await visible(page.getByRole('region',{name:'Discover activities'}));
+  assert.deepEqual(await data(),before);
+ });
  assert.deepEqual(errors,[],'Uncaught browser errors');console.log('All browser scenarios passed');
 }finally{await browser?.close();server.kill()}

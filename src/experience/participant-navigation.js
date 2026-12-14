@@ -6,6 +6,7 @@ export const DISCOVERY_GROUPS=Object.freeze([
   {id:'exploration',label:'What matters to me',description:'Explore what you enjoy and what you might want to change.'}
  ]},
  {id:'games',name:'Games',description:'Play a short challenge and explore how different conditions feel.',items:[
+  {id:'magnet-workshop',label:'Magnet Workshop',description:'Push steel crates and use magnetic fields to solve six puzzles.'},
   {id:'memory-garden',label:'Memory Garden',description:'Remember where the shapes were. Choose your own pace.'}
  ]},
  {id:'tasks',name:'Thinking activities',description:'Try a short activity. Results describe the task, not your overall ability.',items:[
