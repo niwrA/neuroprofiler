@@ -8,6 +8,7 @@ export const DISCOVERY_GROUPS=Object.freeze([
  {id:'games',name:'Games',description:'Play a short challenge and explore how different conditions feel.',items:[
   {id:'magnet-workshop',label:'Magnet Workshop',description:'Push steel crates and use magnetic fields to solve nine puzzles.'},
   {id:'memory-garden',label:'Memory Garden',description:'Remember where the shapes were. Choose your own pace.'},
+  {id:'fireflies',label:'Fireflies',description:'Catch the circles and leave the diamonds alone.'},
   {id:'shape-location-recall',label:'Shapes & locations',description:'Remember which shape went where, or reconstruct a pixel pattern.'}
  ]},
  {id:'tasks',name:'Thinking activities',description:'Try a short activity. Results describe the task, not your overall ability.',items:[

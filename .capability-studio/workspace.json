@@ -5942,6 +5942,226 @@
           "note": "Experimental visual protocol and variant split; no validated score or persistence."
         }
       ]
+    },
+    {
+      "id": "np.FirefliesSettings",
+      "name": "Fireflies independent demand settings",
+      "description": "Fireflies independent demand settings",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "targetCount": {
+            "enum": [
+              4,
+              6,
+              8
+            ]
+          },
+          "windowMs": {
+            "enum": [
+              800,
+              1200,
+              1800,
+              2500
+            ]
+          },
+          "size": {
+            "enum": [
+              "standard",
+              "large"
+            ]
+          }
+        },
+        "required": [
+          "seed",
+          "targetCount",
+          "windowMs",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesChallenge",
+      "name": "Fireflies reproducible twelve-trial challenge",
+      "description": "Fireflies reproducible twelve-trial challenge",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "urn:capability-studio:term:np.FirefliesSettings"
+          },
+          "protocolRevision": {
+            "const": "fireflies.visual.1"
+          },
+          "generatorRevision": {
+            "const": "fireflies.shuffle.1"
+          },
+          "trials": {
+            "type": "array",
+            "minItems": 12,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "boolean"
+                },
+                "waitMs": {
+                  "type": "integer",
+                  "minimum": 600,
+                  "maximum": 1100
+                }
+              },
+              "required": [
+                "target",
+                "waitMs"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "protocolRevision",
+          "generatorRevision",
+          "trials"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesResponseInput",
+      "name": "First response relative to browser callback",
+      "description": "First response relative to browser callback",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "boolean"
+          },
+          "windowMs": {
+            "enum": [
+              800,
+              1200,
+              1800,
+              2500
+            ]
+          },
+          "firstResponse": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "phase": {
+                    "enum": [
+                      "waiting",
+                      "signal"
+                    ]
+                  },
+                  "elapsedMs": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "phase",
+                  "elapsedMs"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "windowMs",
+          "firstResponse"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesClassifiedTrial",
+      "name": "Descriptive response classification",
+      "description": "Descriptive response classification",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "boolean"
+          },
+          "response": {
+            "enum": [
+              "early",
+              "late",
+              "none",
+              "correct-window"
+            ]
+          },
+          "latencyMs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "response",
+          "latencyMs"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
     }
   ],
   "capabilities": [
@@ -12204,6 +12424,226 @@
           "note": "Experimental visual protocol and variant split; no validated score or persistence."
         }
       ]
+    },
+    {
+      "id": "game.fireflies.generate",
+      "name": "Generate a Fireflies challenge",
+      "description": "Generate a Fireflies challenge",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "settings",
+          "type": "np.FirefliesSettings"
+        }
+      ],
+      "output": [
+        {
+          "name": "challenge",
+          "type": "np.FirefliesChallenge"
+        }
+      ],
+      "criteria": [
+        "Twelve trials with exactly the selected 4, 6 or 8 targets. Independent signal duration, stimulus size and target frequency. Circle is always target; diamond always non-target; no colour-only distinction.",
+        "Seeded generator revision and planned wait 600–1100 ms; identical settings reproduce challenge. No writes, no calibrated difficulty claim.",
+        "Reject unrecognized settings; generation does not establish empirical equivalence."
+      ],
+      "scenarios": [
+        {
+          "name": "Seed zero reproducible four-target challenge",
+          "input": {
+            "settings": {
+              "seed": 0,
+              "targetCount": 4,
+              "windowMs": 1200,
+              "size": "standard"
+            }
+          },
+          "expected": {
+            "challenge": {
+              "settings": {
+                "seed": 0,
+                "targetCount": 4,
+                "windowMs": 1200,
+                "size": "standard"
+              },
+              "protocolRevision": "fireflies.visual.1",
+              "generatorRevision": "fireflies.shuffle.1",
+              "trials": [
+                {
+                  "target": false,
+                  "waitMs": 841
+                },
+                {
+                  "target": false,
+                  "waitMs": 747
+                },
+                {
+                  "target": false,
+                  "waitMs": 991
+                },
+                {
+                  "target": true,
+                  "waitMs": 1042
+                },
+                {
+                  "target": true,
+                  "waitMs": 767
+                },
+                {
+                  "target": false,
+                  "waitMs": 889
+                },
+                {
+                  "target": true,
+                  "waitMs": 985
+                },
+                {
+                  "target": false,
+                  "waitMs": 717
+                },
+                {
+                  "target": false,
+                  "waitMs": 765
+                },
+                {
+                  "target": false,
+                  "waitMs": 928
+                },
+                {
+                  "target": false,
+                  "waitMs": 1031
+                },
+                {
+                  "target": true,
+                  "waitMs": 782
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "game.fireflies.classify",
+      "name": "Classify first Fireflies response",
+      "description": "Classify first Fireflies response",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.FirefliesResponseInput"
+        }
+      ],
+      "output": [
+        {
+          "name": "trial",
+          "type": "np.FirefliesClassifiedTrial"
+        }
+      ],
+      "criteria": [
+        "Only first accepted activation is classified; waiting-phase activation is early regardless of target.",
+        "Signal-phase callback-relative elapsed time <= planned response window is correct-window (not necessarily correct target decision); beyond is late. No activation is none.",
+        "Reject invalid timing or unsupported conditions. Correct-window latency is a browser callback proxy, not verified screen onset; interruptions discard entire round in this slice."
+      ],
+      "scenarios": [
+        {
+          "name": "Target at exact boundary",
+          "input": {
+            "request": {
+              "target": true,
+              "windowMs": 800,
+              "firstResponse": {
+                "phase": "signal",
+                "elapsedMs": 800
+              }
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": true,
+              "response": "correct-window",
+              "latencyMs": 800
+            }
+          }
+        },
+        {
+          "name": "Early response",
+          "input": {
+            "request": {
+              "target": false,
+              "windowMs": 1200,
+              "firstResponse": {
+                "phase": "waiting",
+                "elapsedMs": 100
+              }
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": false,
+              "response": "early",
+              "latencyMs": null
+            }
+          }
+        },
+        {
+          "name": "Late activation",
+          "input": {
+            "request": {
+              "target": true,
+              "windowMs": 1200,
+              "firstResponse": {
+                "phase": "signal",
+                "elapsedMs": 1201
+              }
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": true,
+              "response": "late",
+              "latencyMs": null
+            }
+          }
+        },
+        {
+          "name": "No response",
+          "input": {
+            "request": {
+              "target": false,
+              "windowMs": 1800,
+              "firstResponse": null
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": false,
+              "response": "none",
+              "latencyMs": null
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
     }
   ],
   "journeys": [
@@ -14298,6 +14738,45 @@
         }
       ],
       "scenarios": []
+    },
+    {
+      "id": "game-fireflies-challenge",
+      "name": "Play a Fireflies challenge",
+      "kind": "goal",
+      "goal": "Choose independent visual and timing demands, then play without saving observations.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "settings",
+          "type": "np.FirefliesSettings"
+        }
+      ],
+      "steps": [
+        {
+          "id": "generate",
+          "capability": "game.fireflies.generate",
+          "bindings": {
+            "settings": {
+              "from": "external",
+              "key": "settings"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Generated bounded challenge; response classification and descriptive scoring separate. No saved evidence."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ],
+      "scenarios": []
     }
   ],
   "profiles": [
@@ -14377,7 +14856,8 @@
         "game-fireflies",
         "game-memory-garden-challenge",
         "game-shape-location",
-        "game-review-shape-location"
+        "game-review-shape-location",
+        "game-fireflies-challenge"
       ],
       "profiles": [
         "standard",

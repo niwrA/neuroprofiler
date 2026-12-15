@@ -35,3 +35,7 @@ Added a local playable visual spatial recall challenge, independent generation/s
 ## Pattern Rule Lab
 
 - Discover → Recognize patterns has a separate untimed round: find a rule, apply it to new cards, and recognize the same relation on routes. Stage results are shown at the end and are not saved. Historical pattern results and protocol are unchanged.
+
+## Fireflies first playable candidate
+
+Generated circle/diamond catch-and-withhold challenge; independent target frequency, response window and shape size. Separate response classes and transient feedback; no retention or capacity estimates. Built on current main including other game additions. PR #40 retention needs reconciliation; no claim of merged or deployed Fireflies until verified.

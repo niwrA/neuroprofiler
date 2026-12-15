@@ -122,6 +122,31 @@ try{
   await garden.getByRole('button',{name:'Back to Today'}).click();await visible(page.locator('.personal-dashboard'));
   assert.deepEqual(await current(),before);
  });
+ await check('Fireflies supports independent settings, keyboard/touch controls, cancellation and no retained results',async()=>{
+  const before=await current();
+  await primary('Discover').click();await page.getByRole('button',{name:/^Fireflies/}).click();
+  const flies=page.getByRole('region',{name:'Fireflies'});
+  await flies.getByLabel('Time to respond').selectOption('800');
+  await flies.getByLabel('Circles per round').selectOption('4');
+  await flies.getByLabel('Shape size').selectOption('large');
+  await flies.getByRole('button',{name:'Start round'}).click();
+  await visible(flies.getByRole('button',{name:'Catch',exact:true}));
+  await primary('Today').click();await visible(flies);
+  await flies.getByRole('button',{name:'Cancel round'}).click();
+  await visible(flies.getByRole('button',{name:'Start round'}));
+  await page.setViewportSize({width:390,height:844});
+  await flies.getByRole('button',{name:'Start round'}).click();
+  for(let n=1;n<=12;n++){
+   const stage=flies.locator('.fly-stage[data-trial="'+n+'"][data-phase="signal"]');
+   await stage.waitFor({state:'visible',timeout:5000});
+   if(await stage.getAttribute('data-shape')==='circle')await flies.getByRole('button',{name:'Catch',exact:true}).press('Space');
+  }
+  await visible(flies.getByRole('heading',{name:'4 of 4 circles caught'}));
+  await visible(flies.getByText('8 of 8 diamonds left alone.',{exact:true}));
+  await flies.getByRole('button',{name:'Done',exact:true}).click();
+  await visible(page.locator('.personal-dashboard'));assert.deepEqual(await current(),before);
+  await page.setViewportSize({width:1440,height:1000});
+ });
  await check('shape and pixel recall keeps feedback after keyboard submission and leaves no data',async()=>{
   const before=await current();
   await page.setViewportSize({width:390,height:844});
