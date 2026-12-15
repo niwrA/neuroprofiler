@@ -91,7 +91,7 @@ try{
   await garden.getByRole('button',{name:'Done',exact:true}).click();await page.reload();
   await primary('Discover').click();await page.getByRole('button',{name:'Memory Garden',exact:true}).click();
   await garden.getByText('Saved rounds (1)',{exact:true}).click();await visible(garden.getByRole('button',{name:'Delete round'}));
-  page.once('dialog',d=>d.accept());await garden.getByRole('button',{name:'Delete round'}).click();
+  await garden.getByRole('button',{name:'Delete round'}).click();
   assert.equal((await current()).memoryGardenRecords.length,0);
   await garden.getByRole('button',{name:'Back to Today'}).click();
  });
