@@ -6,8 +6,11 @@ import FunctionalModel from './components/FunctionalModel.vue' // INDIVIDUAL_FUN
 import ObservationDesign from './components/ObservationDesign.vue'
 import PersonalDashboard from './components/PersonalDashboard.vue'
 import ParticipantSectionNav from './components/ParticipantSectionNav.vue'
+import MagnetWorkshop from './components/MagnetWorkshop.vue'
 import DiscoveryHome from './components/DiscoveryHome.vue'
 import MemoryGarden from './components/MemoryGarden.vue'
+import Fireflies from './components/Fireflies.vue'
+import ShapeLocationRecall from './components/ShapeLocationRecall.vue'
 import {NAV_ITEMS as navItems,PROFILE_PAGES as profilePages,discoveryItem} from './experience/participant-navigation.js'
 import MomentObservation from './components/MomentObservation.vue'
 import FacetObservation from './components/FacetObservation.vue'
@@ -131,6 +134,7 @@ function dashboardAction(action){
     case 'research.longitudinal':go('longitudinal');break
     case 'discover':go('discover');break
     case 'game.memory-garden':go('memory-garden');break
+    case 'game.fireflies':go('fireflies');break
     case 'welcome.start':startWelcome();break
     case 'research.evidence':openResearch('evidence');break
     case 'profile.map':go('map');break
@@ -524,8 +528,11 @@ onMounted(()=>{
         <p v-else>Loading local profile…</p>
       </section>
 
+      <MagnetWorkshop v-else-if="screen==='magnet-workshop'" :key="activeProfileId" :execute="executeCapability" @done="go('discover')" />
       <DiscoveryHome v-else-if="screen==='discover'" @navigate="go" />
       <MemoryGarden v-else-if="screen==='memory-garden'" :key="activeProfileId" :execute="executeCapability" @done="go('home')" />
+      <Fireflies v-else-if="screen==='fireflies'" :key="activeProfileId" :execute="executeCapability" @done="go('home')" />
+      <ShapeLocationRecall v-else-if="screen==='shape-location-recall'" :key="activeProfileId" :execute="executeCapability" @done="go('discover')" />
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="leaveAssessment" @conditions="updateAssessmentConditions" />
       <ContextSetupView v-else-if="screen==='context-setup'" :key="activeProfileId" :execute="executeCapability" @save="saveContextSetup" :onboarding="onboardingActive" />
 

@@ -4,8 +4,11 @@ import ActivityNotice from './ActivityNotice.vue'
 import ActivityHeader from './ActivityHeader.vue'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import PatternPair from './PatternPair.vue'
+import PatternTransferLab from './PatternTransferLab.vue'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
 const emit=defineEmits(['cognition'])
+const labOpen=ref(false),labTrigger=ref(null)
+function closeLab(){labOpen.value=false;nextTick(()=>labTrigger.value?.focus())}
 const catalog=props.execute('pattern.catalog'),history=computed(()=>{props.revision;return props.execute('pattern.history').records})
 const method=ref('not_reported'),effort=ref('not_reported'),session=ref(null),selected=ref(''),error=ref(''),notice=ref(''),heading=ref(null),ready=ref(false)
 useActivityGuard(()=>session.value?{kind:'task',label:'activity'}:null)
@@ -49,8 +52,10 @@ onMounted(()=>{window.addEventListener('blur',interrupt);document.addEventListen
 onBeforeUnmount(()=>{alive=false;generation++;window.removeEventListener('blur',interrupt);document.removeEventListener('visibilitychange',visibility);if(session.value)try{props.execute('pattern.cancel',{sessionId:session.value.id,confirmed:true})}catch{}})
 </script>
 <template>
- <section class="workspace-view pattern-task" aria-label="Pattern recognition task">
+ <PatternTransferLab v-if="labOpen" :execute="execute" @done="closeLab" />
+ <section v-else class="workspace-view pattern-task" aria-label="Pattern recognition task">
   <ActivityHeader title="Recognize a rule, apply it" :active="!!session">Find a rule in the examples, then use the rule with new examples. Finding and applying a rule are scored separately; this is not a general reasoning test.</ActivityHeader>
+  <p v-if="!session"><button ref="labTrigger" class="secondary" @click="labOpen=true">Open Pattern Rule Lab</button></p>
   <section v-if="!session" class="dashboard-widget">
    <h2>How it works</h2><p>Two blocks. Each starts with four labelled example pairs, followed by a choice among four possible rules. Then the actual rule is shown and you classify six new pairs. There is no time limit or bonus for speed. Choose Not sure when appropriate.</p><PatternPair :pair="{left:{shape:'circle',quantity:2},right:{shape:'square',quantity:2}}" /><p>Each side has a shape and a quantity; for example, these sides have the same quantity but different shapes. Text labels are part of the task.</p>
    <label for="pattern-method">Planned response method</label><select id="pattern-method" v-model="method"><option v-for="m in catalog.inputMethods" :key="m" :value="m">{{ m.replaceAll('_',' ') }}</option></select>

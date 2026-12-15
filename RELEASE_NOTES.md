@@ -1,5 +1,9 @@
 # Release notes
 
+- Completed Magnet Workshop boards distinguish the final attempt’s moves and pushes from the board session’s restarts and undos. No game data is saved.
+
+- Magnet Workshop uses a full-viewport board, readable poles/field rays, animated movement with reduced-motion support, optional in-game help, and three additional progressive puzzles. Existing puzzle rules and no-profile-write behavior are unchanged.
+
 ## Unreleased — compact participant experience
 
 - Candidate V48: compact section navigation on narrow screens, smaller plain headings, shared page spacing, simpler settings view, optional illustrative comparisons, shorter success feedback and plain-language presentation edits across core views.
@@ -19,6 +23,22 @@ Added draft functional contracts, independent expected cases, five draft partici
 ## Memory Garden first runtime slice (candidate)
 
 Added a local playable visual spatial recall challenge, independent generation/scoring and optional next load suggestion. Added Fireflies descriptive scorer and first two family descriptors; no playable Fireflies yet. All game queries are read-only; no profile evidence is retained. Added model terms/cases and tests; CI, scientific validation and manual accessibility checks pending. Work board history and existing items retained.
+
+## Memory Garden round sharing
+
+- Completed rounds offer Copy round summary with aggregate counts and game settings, plus a manual-copy fallback. No profile details, raw answers, saving or sharing by default. Scoring and game timing are unchanged.
+
+## Higher Memory Garden loads
+
+- Try up to 10 shapes on 4 × 4 or 12 on 5 × 5. The 3 × 3 limit is still eight. Selecting a smaller grid explains any reduction. There is no change to scoring, retention, or feedback timing.
+
+## Pattern Rule Lab
+
+- Discover → Recognize patterns has a separate untimed round: find a rule, apply it to new cards, and recognize the same relation on routes. Stage results are shown at the end and are not saved. Historical pattern results and protocol are unchanged.
+
+## Fireflies first playable candidate
+
+Generated circle/diamond catch-and-withhold challenge; independent target frequency, response window and shape size. Separate response classes and transient feedback; no retention or capacity estimates. Built on current main including other game additions. No scientific or clinical validation is implied.
 
 ## Memory Garden measurement retention (candidate)
 

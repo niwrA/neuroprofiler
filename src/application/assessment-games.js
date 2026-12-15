@@ -1,4 +1,6 @@
+import {generateFireflies,classifyFirefly} from '../domain/fireflies.js';
 /** First experimental game slice. Pure local operations, no storage or browser timing. */
+import {describeShapeRecall,generateShapeRecall,scoreShapeRecall} from '../domain/shape-location-recall.js';
 import {validateContractInput} from './record-commands.js';
 const isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,keys)=>isObject(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -43,16 +45,51 @@ export function reviewEvidence(r){
  if(!r.completed||!r.protocolValid||r.interrupted||!r.acceptedConfiguration)return out('withheld','invalid-or-incomplete');
  return out('eligible-exploratory','eligible');
 }
+const memoryLimits=Object.freeze({3:8,4:10,5:12});
+export const memoryLoadLimit=size=>[3,4,5].includes(size)?memoryLimits[size]:null;
 export function generateMemory(r){
- if(!exact(r,['gridSize','objectCount','exposureMs','seed'])||![3,4,5].includes(r.gridSize)||!integer(r.objectCount,2,8)||r.objectCount>r.gridSize**2||!integer(r.exposureMs,2000,8000)||!integer(r.seed,0,4294967295))throw RangeError('Invalid challenge conditions');
+ if(!exact(r,['gridSize','objectCount','exposureMs','seed'])||!memoryLoadLimit(r.gridSize)||!integer(r.objectCount,2,memoryLoadLimit(r.gridSize))||!integer(r.exposureMs,2000,8000)||!integer(r.seed,0,4294967295))throw RangeError('Invalid challenge conditions');
  let state=r.seed;
+ // Mix all 32 bits before drawing a bounded index. The former LCG leaked
+ // low-bit correlations into the shuffle, notably on even-sized grids.
+ const draw=()=>{
+  state=(state+0x9e3779b9)>>>0;
+  let x=state;
+  x=Math.imul(x^(x>>>16),0x85ebca6b);
+  x=Math.imul(x^(x>>>13),0xc2b2ae35);
+  return (x^(x>>>16))>>>0;
+ };
  const indices=Array.from({length:r.gridSize**2},(_,i)=>i);
- for(let i=indices.length-1;i>0;i--){state=(Math.imul(state,1664525)+1013904223)>>>0;const j=state%(i+1);[indices[i],indices[j]]=[indices[j],indices[i]]}
- return {...r,generatorRevision:'mg.shuffle.1',targetCells:indices.slice(0,r.objectCount).sort((a,b)=>a-b)};
+ for(let i=indices.length-1;i>0;i--){
+  const span=i+1,limit=0x100000000-(0x100000000%span);
+  let sample;do{sample=draw()}while(sample>=limit);
+  const j=sample%span;
+  [indices[i],indices[j]]=[indices[j],indices[i]];
+ }
+ return {...r,generatorRevision:'mg.shuffle.2',targetCells:indices.slice(0,r.objectCount).sort((a,b)=>a-b)};
+}
+/** Reproduce an already-saved challenge with its original generator, never as new play. */
+export function replayMemoryChallenge(request, revision){
+ if(revision==='mg.shuffle.2')return generateMemory(request);
+ if(revision!=='mg.shuffle.1'||!exact(request,['gridSize','objectCount','exposureMs','seed'])||
+    !memoryLoadLimit(request.gridSize)||!integer(request.objectCount,2,8)||
+    !integer(request.exposureMs,2000,8000)||!integer(request.seed,0,4294967295))throw RangeError('Unsupported original challenge');
+ let state=request.seed;
+ const indices=Array.from({length:request.gridSize**2},(_,i)=>i);
+ for(let i=indices.length-1;i>0;i--){
+  state=(Math.imul(state,1664525)+1013904223)>>>0;
+  const j=state%(i+1);
+  [indices[i],indices[j]]=[indices[j],indices[i]];
+ }
+ return {...request,generatorRevision:revision,targetCells:indices.slice(0,request.objectCount).sort((a,b)=>a-b)};
 }
 export function nextMemoryLoad(r){
- if(!exact(r,['objectCount','hits','falseSelections','misses'])||!integer(r.objectCount,2,8)||!integer(r.hits,0,r.objectCount)||!integer(r.misses,0,r.objectCount)||!integer(r.falseSelections,0,25-r.objectCount)||r.hits+r.misses!==r.objectCount)throw RangeError('Invalid round counts');
- const n=r.objectCount,objectCount=r.hits===n&&!r.falseSelections?Math.min(8,n+1):r.hits*2<=n?Math.max(2,n-1):n;
+ const keys=['objectCount','hits','falseSelections','misses'];
+ const gridSpecified=isObject(r)&&Object.hasOwn(r,'gridSize');
+ const limit=gridSpecified?memoryLoadLimit(r.gridSize):8;
+ const cells=gridSpecified&&limit?r.gridSize**2:25;
+ if(!exact(r,gridSpecified?[...keys,'gridSize']:keys)||!limit||!integer(r.objectCount,2,limit)||!integer(r.hits,0,r.objectCount)||!integer(r.misses,0,r.objectCount)||!integer(r.falseSelections,0,cells-r.objectCount)||r.hits+r.misses!==r.objectCount)throw RangeError('Invalid round counts');
+ const n=r.objectCount,objectCount=r.hits===n&&!r.falseSelections?Math.min(limit,n+1):r.hits*2<=n?Math.max(2,n-1):n;
  return {objectCount,reason:objectCount>n?'more':objectCount<n?'fewer':'same'};
 }
 const handlers={
@@ -60,14 +97,23 @@ const handlers={
  'game.review-evidence':['request',reviewEvidence],
  'game.memory-garden.score':['round',scoreMemory],
  'game.fireflies.score':['trialSet',scoreFireflies],
+ 'game.fireflies.generate':['settings',generateFireflies],
+ 'game.fireflies.classify':['request',classifyFirefly],
  'game.memory-garden.generate':['request',generateMemory],
- 'game.memory-garden.next-load':['request',nextMemoryLoad]
+ 'game.memory-garden.next-load':['request',nextMemoryLoad],
+ 'game.shape-location.generate':['settings',generateShapeRecall],
+ 'game.shape-location.score':['attempt',scoreShapeRecall]
 };
-const operation=(id,port)=>({id,version:'1.0.0',kind:'query',label:id,description:'Experimental game operation; no storage or ability estimate',input:{type:'object',properties:{[port]:{type:'object'}},required:[port],additionalProperties:false},output:{type:'object',description:'Task-specific result'},interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:false},errors:['invalid_input']});
-export const GAME_OPERATIONS=Object.freeze(Object.entries(handlers).map(([id,[port]])=>operation(id,port)));
+const operation=(id,port)=>({id,version:['game.memory-garden.generate','game.memory-garden.next-load'].includes(id)?'1.1.0':'1.0.0',kind:'query',label:id,description:'Experimental game operation; no storage or ability estimate',input:{type:'object',properties:{[port]:{type:'object'}},required:[port],additionalProperties:false},output:{type:'object',description:'Task-specific result'},interaction:{sideEffects:false,requiresConfirmation:false},authorization:{subject:'active_local_profile'},privacy:{localOnly:true,sensitive:false},errors:['invalid_input']});
+const describeShapeOperation={...operation('game.shape-location.describe','settings'),label:'Describe shape and location recall',input:{type:'object',properties:{},additionalProperties:false}};
+export const GAME_OPERATIONS=Object.freeze([...Object.entries(handlers).map(([id,[port]])=>operation(id,port)),describeShapeOperation]);
 export function executeGame({capabilityId,input}){
  const contract=GAME_OPERATIONS.find(c=>c.id===capabilityId);
  if(!contract)throw RangeError('Unknown game operation');
  validateContractInput(contract,input);
+ if(capabilityId===describeShapeOperation.id){
+  if(!exact(input,[]))throw RangeError('This descriptor does not take input.');
+  return describeShapeRecall();
+ }
  const [port,handler]=handlers[capabilityId];return handler(input[port]);
 }

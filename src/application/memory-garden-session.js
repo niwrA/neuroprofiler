@@ -1,5 +1,5 @@
 /** Local, profile-scoped, explicitly saved exploratory game rounds. No clinical estimates. */
-import {generateMemory,scoreMemory,reviewEvidence} from './assessment-games.js';
+import {generateMemory,replayMemoryChallenge,scoreMemory,reviewEvidence} from './assessment-games.js';
 import {validateContractInput} from './record-commands.js';
 import {captureTemporalContext,isTemporalContext,temporalContextView} from '../domain/task-temporal-context.js';
 import {validatePreTaskLink,isPreTaskLink,resolvePreTaskLink} from '../domain/pre-task-context.js';
@@ -27,7 +27,7 @@ export function isMemoryGardenRecord(r){
  try{
   if(!r||typeof r.id!=='string'||!r.id||r.version!=='memory-garden.visual.1'||r.mode!=='adaptive'||r.consent!==true||r.evidenceStatus!=='exploratory'||!iso(r.startedAt)||!iso(r.recordedAt)||r.recordedAt<r.startedAt||!methods.includes(r.inputMethod)||!validHistory(r.knownPriorSaved))return false;
   const {gridSize,objectCount,exposureMs,seed}=r.challenge;
-  const c=generateMemory({gridSize,objectCount,exposureMs,seed});
+  const c=replayMemoryChallenge({gridSize,objectCount,exposureMs,seed},r.challenge.generatorRevision);
   if(!exact(r.challenge,Object.keys(c))||Object.keys(c).some(k=>k==='targetCells'?JSON.stringify(c[k])!==JSON.stringify(r.challenge[k]):c[k]!==r.challenge[k]))return false;
   if(!exact(r.presentation,['source','elapsedMs'])||r.presentation.source!=='browser_callback_proxy'||!timingEligible(r.presentation.elapsedMs,exposureMs))return false;
   const outcome=scoreMemory({cellCount:gridSize**2,targetCells:c.targetCells,selectedCells:r.selectedCells});

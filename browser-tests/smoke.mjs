@@ -72,15 +72,105 @@ try{
   for(const i of targets)await garden.getByRole('button',{name:'Row '+(Math.floor(i/3)+1)+', column '+(i%3+1),exact:true}).click();
   await garden.getByRole('button',{name:'Check my answer'}).click();
   await visible(garden.getByRole('heading',{name:'2 of 2 remembered'}));
-  await garden.getByRole('button',{name:'Next round'}).click();assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'3');
+  await page.setViewportSize({width:390,height:844});
+  const copy=garden.getByRole('button',{name:'Copy round summary',exact:true});
+  await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+  await copy.press('Enter');
+  await visible(garden.getByText('Round summary copied.',{exact:true}));
+  const copied=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.equal(copied,[
+   'Memory Garden | round summary v1',
+   'Task: unaided visual location recall; no feedback before submission',
+   'Grid: 3 × 3; shapes: 2',
+   'Viewing time setting: 2 s; recall: untimed',
+   'Pattern generator: mg.shuffle.2',
+   'Remembered: 2/2; extra: 0; missed: 0',
+   'Single exploratory round, not a validated memory score.'
+  ].join('\n'));
+  await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:()=>Promise.reject(new Error('Clipboard denied'))}));
+  try{
+   await copy.click();
+   const fallback=garden.getByRole('textbox',{name:'Round summary',exact:true});
+   await visible(fallback);
+   assert.equal(await fallback.inputValue(),copied);
+   await page.waitForFunction(()=>document.activeElement?.readOnly&&document.activeElement.selectionEnd>0);
+  }finally{await page.evaluate(()=>{delete navigator.clipboard.writeText});await context.clearPermissions()}
+  await page.setViewportSize({width:1440,height:1000});
+  await garden.getByRole('button',{name:'Next round',exact:true}).click();
+  assert.equal(await copy.count(),0);
+  assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'2');
+  await garden.getByRole('button',{name:'Start round'}).click();
+  await garden.locator('.memory-grid .marked').first().waitFor({state:'visible'});
+  const nextTargets=await garden.locator('.memory-grid .memory-cell').evaluateAll(nodes=>nodes.map((n,i)=>n.classList.contains('marked')?i:-1).filter(i=>i>=0));
+  assert.equal(nextTargets.length,2);
+  await garden.getByRole('button',{name:'Check my answer'}).waitFor({state:'visible'});
+  for(const i of nextTargets)await garden.getByRole('button',{name:'Row '+(Math.floor(i/3)+1)+', column '+(i%3+1),exact:true}).click();
+  await garden.getByRole('button',{name:'Check my answer'}).click();
+  await garden.getByRole('button',{name:'Try 3 shapes',exact:true}).click();
+  assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'3');
+  await garden.getByLabel('Grid size').selectOption('5');
+  await garden.getByLabel('Shapes to remember').selectOption('12');
+  await garden.getByLabel('Grid size').selectOption('4');
+  assert.equal(await garden.getByLabel('Shapes to remember').inputValue(),'10');
+  await visible(garden.getByText('This grid fits up to 10 shapes.',{exact:false}));
+  await garden.getByLabel('Grid size').selectOption('5');
+  await garden.getByLabel('Shapes to remember').selectOption('12');
+  await garden.getByRole('button',{name:'Start round'}).click();
+  await garden.locator('.memory-grid .marked').first().waitFor({state:'visible'});
+  assert.equal(await garden.locator('.memory-grid .marked').count(),12);
+  await garden.getByRole('button',{name:'Cancel round',exact:true}).click();
   await garden.getByRole('button',{name:'Back to Today'}).click();await visible(page.locator('.personal-dashboard'));
   assert.deepEqual(await current(),before);
+ });
+ await check('Fireflies supports independent settings, keyboard/touch controls, cancellation and no retained results',async()=>{
+  const before=await current();
+  await primary('Discover').click();await page.getByRole('button',{name:/^Fireflies/}).click();
+  const flies=page.getByRole('region',{name:'Fireflies'});
+  await flies.getByLabel('Time to respond').selectOption('800');
+  await flies.getByLabel('Circles per round').selectOption('4');
+  await flies.getByLabel('Shape size').selectOption('large');
+  await flies.getByRole('button',{name:'Start round'}).click();
+  await visible(flies.getByRole('button',{name:'Catch',exact:true}));
+  await primary('Today').click();await visible(flies);
+  await flies.getByRole('button',{name:'Cancel round'}).click();
+  await visible(flies.getByRole('button',{name:'Start round'}));
+  await page.setViewportSize({width:390,height:844});
+  await flies.getByRole('button',{name:'Start round'}).click();
+  for(let n=1;n<=12;n++){
+   const stage=flies.locator('.fly-stage[data-trial="'+n+'"][data-phase="signal"]');
+   await stage.waitFor({state:'visible',timeout:5000});
+   if(await stage.getAttribute('data-shape')==='circle')await flies.getByRole('button',{name:'Catch',exact:true}).press('Space');
+  }
+  await visible(flies.getByRole('heading',{name:'4 of 4 circles caught'}));
+  await visible(flies.getByText('8 of 8 diamonds left alone.',{exact:true}));
+  await flies.getByRole('button',{name:'Done',exact:true}).click();
+  await visible(page.locator('.personal-dashboard'));assert.deepEqual(await current(),before);
+  await page.setViewportSize({width:1440,height:1000});
  });
  await check('Memory Garden optional saved observation, reload and deletion',async()=>{
   await primary('Discover').click();await page.getByRole('button',{name:'Memory Garden',exact:true}).click();
   const garden=page.getByRole('region',{name:'Memory Garden'});
   await garden.getByLabel('Grid size').selectOption('3');await garden.getByLabel('Shapes to remember').selectOption('2');await garden.getByLabel('Viewing time').selectOption('2000');
   await garden.getByRole('checkbox',{name:'Let me save this round as an observation'}).check();
+  const before=await current();
+  await garden.getByLabel('Grid size').selectOption('5');
+  await garden.getByLabel('Shapes to remember').selectOption('12');
+  await page.setViewportSize({width:844,height:320});
+  await garden.getByRole('button',{name:'Start round'}).press('Enter');
+  await visible(garden.getByRole('alert').filter({hasText:'whole pattern must stay visible'}));
+  assert.equal(await garden.getByRole('button',{name:'Check my answer'}).count(),0);
+  assert.equal(await garden.getByRole('button',{name:'Save observation'}).count(),0);
+  assert.deepEqual(await current(),before);
+  await page.setViewportSize({width:1440,height:1000});
+  await garden.getByRole('button',{name:'Start round'}).click();
+  await garden.locator('.memory-grid .marked').first().waitFor({state:'visible'});
+  assert.equal(await garden.locator('.memory-grid .marked').count(),12);
+  await page.setViewportSize({width:844,height:320});
+  await visible(garden.getByRole('alert').filter({hasText:'whole pattern must stay visible'}));
+  assert.deepEqual(await current(),before);
+  await page.setViewportSize({width:1440,height:1000});
+  await garden.getByLabel('Grid size').selectOption('3');
+  await garden.getByLabel('Shapes to remember').selectOption('2');
   await garden.getByRole('button',{name:'Start round'}).click();await garden.getByRole('button',{name:'Check my answer'}).waitFor({state:'visible'});
   await garden.getByRole('button',{name:'Check my answer'}).click();
   await visible(garden.getByRole('heading',{name:'0 of 2 remembered'}));
@@ -94,6 +184,53 @@ try{
   await garden.getByRole('button',{name:'Delete round'}).click();
   assert.equal((await current()).memoryGardenRecords.length,0);
   await garden.getByRole('button',{name:'Back to Today'}).click();
+ });
+ await check('shape and pixel recall keeps feedback after keyboard submission and leaves no data',async()=>{
+  const before=await current();
+  await page.setViewportSize({width:390,height:844});
+  try {
+   await page.getByRole('button',{name:'Toggle menu',exact:true}).click();
+   await primary('Discover').click();
+   await page.getByRole('button',{name:/Shapes & locations/}).click();
+   const activity=page.getByRole('region',{name:'Shapes & locations'});
+   await activity.getByLabel('Challenge').selectOption('pixels');
+   await activity.getByLabel('Viewing time').selectOption('2500');
+   await activity.getByRole('button',{name:'Start round'}).click();
+   const original=activity.getByRole('group',{name:'Pattern to remember'});
+   const placements=await original.locator('.shape-cell.occupied').evaluateAll(nodes=>nodes.map(el=>({cell:Number(el.dataset.cell),shape:el.textContent.trim()==='●'?'circle':'square'})));
+   assert.equal(placements.length,8);
+   assert.equal(await activity.getByRole('button',{name:'Show answer'}).count(),0);
+   const recall=activity.getByRole('group',{name:'Recall grid'});
+   await visible(recall);
+   assert.equal(await recall.locator('.shape-cell.occupied').count(),0);
+   assert.equal(await original.count(),0);
+   await page.waitForFunction(()=>document.activeElement?.textContent?.trim().endsWith('circle'));
+   const target=placements.find(item=>item.shape==='circle');
+   await activity.getByRole('button',{name:'circle',exact:true}).press('Enter');
+   const targetCell=recall.locator('[data-cell="'+target.cell+'"]');
+   await targetCell.focus();
+   await targetCell.press('Enter');
+   assert.ok((await targetCell.getAttribute('aria-label')).endsWith(': circle'));
+   await targetCell.press('ArrowRight');
+   assert.equal(await recall.locator(':focus').count(),1);
+   assert.equal(await activity.getByText('Right shape and place',{exact:true}).count(),0);
+   await activity.getByRole('button',{name:'Submit layout'}).press('Enter');
+   await visible(activity.getByText('Right shape and place',{exact:true}));
+   await visible(activity.getByRole('group',{name:'Your layout'}));
+   await activity.getByRole('button',{name:'Show answer'}).press('Enter');
+   assert.equal(await activity.getByRole('group',{name:'Correct layout'}).locator('.occupied').count(),8);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+   await activity.getByRole('button',{name:'Next round'}).click();
+   await activity.getByRole('button',{name:'Start round'}).click();
+   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   await visible(activity.getByRole('alert').filter({hasText:'round was interrupted'}));
+   assert.equal(await activity.getByRole('button',{name:'Submit layout'}).count(),0);
+   await activity.getByRole('button',{name:'Back to Discover'}).click();
+   await page.getByRole('button',{name:'Toggle menu',exact:true}).click();
+   await primary('Today').click();
+   await visible(page.locator('.personal-dashboard'));
+   assert.deepEqual(await current(),before);
+  }finally{await page.setViewportSize({width:1440,height:1000})}
  });
  await check('dashboard quick capture and reload',async()=>{
   await page.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
@@ -653,6 +790,49 @@ try{
   const c=page.getByRole('region',{name:'Your thinking activities'});await c.getByRole('button',{name:/^Pattern recognition/}).click();await visible(c.getByRole('heading',{name:'Repeated pattern performance'}));
   await visible(c.getByText('Rule identification: 0/2 correct · 2 unsure',{exact:true}));
  });
+ await check('Pattern Rule Lab separates three untimed stages without saving',async()=>{
+  const before=await current();
+  await primary('Discover').click();await page.getByRole('button',{name:'Recognize patterns',exact:true}).click();
+  const open=page.getByRole('button',{name:'Open Pattern Rule Lab',exact:true});
+  await open.press('Enter');
+  const lab=page.getByRole('region',{name:'Pattern Rule Lab',exact:true});
+  await visible(lab.getByRole('heading',{name:'One rule, three ways to try it'}));
+  await lab.getByRole('button',{name:'Start a round'}).press('Enter');
+  await visible(lab.getByRole('heading',{name:'Find the rule'}));
+  await primary('Today').click();await visible(lab);
+  const old=page.viewportSize();
+  try{
+   await page.setViewportSize({width:390,height:844});
+   const submit=lab.getByRole('button',{name:'Submit answer'});
+   assert.ok(await submit.isDisabled());
+   await lab.getByRole('radio',{name:'Not sure',exact:true}).check();
+   await submit.press('Enter');
+   assert.equal(await lab.getByRole('heading',{name:'Round results'}).count(),0);
+   await lab.getByRole('button',{name:'Continue to new cards'}).click();
+   for(let i=0;i<4;i++){
+    await visible(lab.getByRole('heading',{name:'Use the rule',exact:true}));
+    await lab.getByRole('radio',{name:'Not sure',exact:true}).check();
+    await submit.click();
+   }
+   await lab.getByRole('button',{name:'Continue to routes'}).click();
+   for(let i=0;i<4;i++){
+    await visible(lab.getByRole('heading',{name:'Recognize the relation again',exact:true}));
+    await visible(lab.getByRole('group',{name:/^Route A:.*route B:/i}));
+    await lab.getByRole('radio',{name:'Not sure',exact:true}).check();
+    await submit.click();
+   }
+   await visible(lab.getByRole('heading',{name:'Round results',exact:true}));
+   await visible(lab.getByText('0 of 1 correct · 1 not sure',{exact:true}));
+   assert.equal(await lab.getByText('0 of 4 correct · 4 not sure',{exact:true}).count(),2);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+   await lab.getByRole('button',{name:'Try a fresh round'}).click();
+   await visible(lab.getByRole('heading',{name:'Find the rule',exact:true}));
+   await lab.getByRole('button',{name:'Discard round'}).click();
+   await lab.getByRole('button',{name:'Back to pattern activities'}).click();
+   await page.waitForFunction(()=>document.activeElement?.textContent?.trim()==='Open Pattern Rule Lab');
+  } finally {await page.setViewportSize(old)}
+  assert.deepEqual(await current(),before);
+ });
  await check('learning acquisition and portable export are independently available',async()=>{
   await primary('Discover').click();await page.getByRole('button',{name:'Learning and memory',exact:true}).click();
   const region=page.getByRole('region',{name:'Associative learning and delayed retrieval'});
@@ -801,6 +981,104 @@ try{
   const motion=await page.locator('.personal-dashboard-grid .dashboard-widget').first().evaluate(e=>({animation:getComputedStyle(e).animationName,transition:getComputedStyle(e).transitionDuration}));
   assert.equal(motion.animation,'none');assert.equal(motion.transition,'0s');
   assert.equal(await shell.evaluate(e=>getComputedStyle(e).getPropertyValue('--radius-card').trim()),'18px');
+ });
+ await check('Magnet Workshop works with keyboard and tap, and never saves game results',async()=>{
+  await page.setViewportSize({width:1440,height:1000});
+  // The earlier accessibility exercise intentionally left app-level reduced motion on.
+  await page.getByRole('button',{name:'Interaction and accessibility settings'}).click();
+  const preferences=page.getByRole('dialog',{name:'Interaction and accessibility settings'});
+  await preferences.getByLabel('Motion').selectOption('system');
+  await preferences.getByRole('button',{name:'Save preferences'}).click();
+  await preferences.waitFor({state:'detached'});
+  await visible(page.locator('.app-shell[data-motion=system]'));
+  await primary('Discover').click();
+  await page.getByRole('button',{name:'Magnet Workshop',exact:true}).click();
+  const game=page.getByRole('region',{name:'Magnet Workshop'}),board=game.getByRole('group',{name:'Puzzle board'});
+  await visible(game.getByRole('heading',{name:'The loading bay',exact:true}));
+  assert.equal(await game.evaluate(el=>el.parentElement.matches(':modal')),true);
+  const before=await data();
+  await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
+  await visible(game.getByText('Level complete. 1 push.',{exact:true}));
+  await visible(game.getByText('This board: no restarts · no undos',{exact:true}));
+  await visible(game.getByText('Final attempt: 1 move · 1 push',{exact:true}));
+  await game.getByRole('button',{name:'Undo',exact:true}).click();
+  await visible(board.getByRole('button',{name:/Row 3, column 2, Rover/}));
+  await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowLeft');
+  await visible(game.getByText('That way is blocked.',{exact:true}));
+  await board.getByRole('button',{name:/Row 3, column 2, Rover/}).press('ArrowRight');
+  await visible(game.getByText('This board: no restarts · 1 undo',{exact:true}));
+  await game.getByRole('button',{name:'Next level',exact:true}).click();
+  await visible(game.getByRole('heading',{name:'Around the corner',exact:true}));
+  const direction=label=>game.getByRole('button',{name:'Move '+label,exact:true});
+  await direction('up').click();
+  await game.getByRole('button',{name:'Undo',exact:true}).click();
+  // Explicit restart counts even when undo has already returned the board to its start.
+  await game.getByRole('button',{name:'Restart',exact:true}).click();
+  await direction('up').click();
+  await game.getByRole('button',{name:'Restart',exact:true}).click();
+  await visible(game.getByText('0 moves · 0 pushes',{exact:true}));
+  for(const label of ['up','right','down','left','down','right','right'])await direction(label).click();
+  await visible(game.getByText('Final attempt: 7 moves · 3 pushes',{exact:true}));
+  const sessionTotal=game.getByText('This board: 2 restarts · 1 undo',{exact:true});
+  await visible(sessionTotal);
+  await game.getByRole('button',{name:'How to play',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await visible(sessionTotal);
+  assert.equal(await game.evaluate(el=>el.parentElement.matches(':modal')),true);
+  // A solved result still fits on the smallest tested portrait display.
+  for(const [width,height] of [[320,568],[844,390]]){
+   await page.setViewportSize({width,height});
+   for(const action of [sessionTotal,game.getByRole('button',{name:'Next level',exact:true})]){
+    const rect=await action.boundingBox();
+    assert.ok(rect&&rect.x>=-1&&rect.y>=-1&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,JSON.stringify({width,height,rect}));
+   }
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await game.getByRole('combobox',{name:'Level'}).selectOption('one-cell-field');
+  await visible(game.getByRole('heading',{name:'First pulse',exact:true}));
+  await visible(game.locator('.field-layer'));
+  assert.ok(await game.locator('.field-layer line').count()>0);
+  await game.getByRole('button',{name:'Fields',exact:true}).click();
+  assert.equal(await game.locator('.field-layer').count(),0);
+  await game.getByRole('button',{name:'Fields',exact:true}).click();
+  await game.getByRole('button',{name:'How to play',exact:true}).click();
+  await visible(game.getByRole('dialog',{name:'How to play'}));
+  await game.getByRole('button',{name:'Return to board',exact:true}).click();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+   const animate=Element.prototype.animate;
+   window.__magnetAnimations=0;
+   Element.prototype.animate=function(...args){
+    if(this.matches('[data-token]'))window.__magnetAnimations++;
+    return animate.apply(this,args);
+   };
+   window.__restoreMagnetAnimate=()=>{Element.prototype.animate=animate};
+  });
+  await page.setViewportSize({width:390,height:844});
+  await board.getByRole('button',{name:/Row 2, column 3, Plastic block/}).click();
+  await visible(game.getByText('Level complete. 1 push.',{exact:true}));
+  assert.ok(await page.evaluate(()=>window.__magnetAnimations>0),'A pushed or attracted piece should move visually');
+  await visible(game.getByText('This board: no restarts · no undos',{exact:true}));
+  await game.getByRole('combobox',{name:'Level'}).selectOption('the-switchyard');
+  await visible(game.getByRole('heading',{name:'The switchyard',exact:true}));
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1024,768],[1440,1000]]){
+   await page.setViewportSize({width,height});
+   for(const loc of [board,game.getByRole('button',{name:'Move down',exact:true}),game.getByRole('button',{name:'Restart',exact:true})]){
+    const rect=await loc.boundingBox(); assert.ok(rect&&rect.x>=-1&&rect.y>=-1&&rect.x+rect.width<=width+1&&rect.y+rect.height<=height+1,JSON.stringify({width,height,rect}));
+   }
+   const dims=await game.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,height:el.clientHeight,scrollY:el.scrollHeight}));
+   assert.ok(dims.scroll<=dims.width+1&&dims.scrollY<=dims.height+1,JSON.stringify(dims));
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const animations=await page.evaluate(()=>window.__magnetAnimations);
+  await game.getByRole('button',{name:'Move down',exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.__magnetAnimations),animations);
+  await page.evaluate(()=>window.__restoreMagnetAnimate());
+  await visible(game.getByText('1 move · 0 pushes',{exact:true}));
+  await game.getByRole('button',{name:'Back to Discover',exact:true}).click();
+  await visible(page.getByRole('region',{name:'Discover activities'}));
+  assert.deepEqual(await data(),before);
  });
  assert.deepEqual(errors,[],'Uncaught browser errors');console.log('All browser scenarios passed');
 }finally{await browser?.close();server.kill()}

@@ -3,6 +3,379 @@
   "name": "Neuroprofiler — functional model V38",
   "terms": [
     {
+      "id": "np.MemoryGardenSessionRequest",
+      "name": "Explicit game session selection",
+      "description": "Explicit game session selection",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "urn:capability-studio:term:np.MemoryGardenRequest"
+          },
+          "mode": {
+            "enum": [
+              "recreation",
+              "adaptive"
+            ]
+          },
+          "inputMethod": {
+            "enum": [
+              "keyboard",
+              "touch",
+              "mouse",
+              "mixed",
+              "not_reported"
+            ]
+          },
+          "confirmed": {
+            "const": true
+          },
+          "temporalContext": {
+            "type": "object",
+            "properties": {
+              "zone": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "minutesSinceWaking": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10080
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "zone",
+              "minutesSinceWaking"
+            ],
+            "additionalProperties": false
+          },
+          "preTaskLink": {
+            "$ref": "urn:capability-studio:term:np.PreTaskLink"
+          }
+        },
+        "required": [
+          "request",
+          "mode",
+          "inputMethod",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSessionIdentity",
+      "name": "Active round identity",
+      "description": "Active round identity",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenPresentationAck",
+      "name": "Approximate browser callback interval",
+      "description": "Approximate browser callback interval",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "elapsedMs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60000
+          }
+        },
+        "required": [
+          "sessionId",
+          "elapsedMs"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSubmission",
+      "name": "Selected spatial positions",
+      "description": "Selected spatial positions",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "selectedCells": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "sessionId",
+          "selectedCells"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSaveRequest",
+      "name": "Explicit completed-round retention",
+      "description": "Explicit completed-round retention",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consent": {
+            "const": true
+          }
+        },
+        "required": [
+          "sessionId",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSavedIdentity",
+      "name": "Saved exploratory round identity and outcome",
+      "description": "Saved record identity and task-specific descriptive outcome.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "$ref": "urn:capability-studio:term:np.MemoryGardenOutcome"
+          }
+        },
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSessionState",
+      "name": "Round lifecycle projection",
+      "description": "Round lifecycle projection",
+      "schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "phase",
+          "mode",
+          "conditions",
+          "inputMethod"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "phase": {
+            "enum": [
+              "present",
+              "recall",
+              "complete"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "recreation",
+              "adaptive"
+            ]
+          },
+          "conditions": {
+            "type": "object",
+            "properties": {
+              "gridSize": {
+                "enum": [
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "objectCount": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 12
+              },
+              "exposureMs": {
+                "type": "integer",
+                "minimum": 2000,
+                "maximum": 8000
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "generatorRevision": {
+                "const": "mg.shuffle.2"
+              }
+            },
+            "required": [
+              "gridSize",
+              "objectCount",
+              "exposureMs",
+              "seed",
+              "generatorRevision"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": { "required": ["gridSize"], "properties": { "gridSize": { "const": 3 } } },
+                "then": { "properties": { "objectCount": { "maximum": 8 } } }
+              },
+              {
+                "if": { "required": ["gridSize"], "properties": { "gridSize": { "const": 4 } } },
+                "then": { "properties": { "objectCount": { "maximum": 10 } } }
+              }
+            ]
+          },
+          "inputMethod": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targetCells": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "selectedCells": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "outcome": {
+            "$ref": "urn:capability-studio:term:np.MemoryGardenOutcome"
+          },
+          "saveEligible": {
+            "type": "boolean"
+          },
+          "presentation": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "const": "browser_callback_proxy"
+              },
+              "elapsedMs": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60000
+              }
+            },
+            "required": [
+              "source",
+              "elapsedMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
       "id": "np.ProfileScope",
       "name": "Local profile scope",
       "description": "Opaque local authorization boundary; never an identifier in portable exports.",
@@ -4480,7 +4853,7 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "exposureMs": {
             "type": "integer",
@@ -4499,7 +4872,47 @@
           "exposureMs",
           "seed"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 3
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 4
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 10
+                }
+              }
+            }
+          }
+        ]
       },
       "synonyms": [],
       "status": "draft",
@@ -4528,7 +4941,7 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "exposureMs": {
             "type": "integer",
@@ -4541,7 +4954,7 @@
             "maximum": 4294967295
           },
           "generatorRevision": {
-            "const": "mg.shuffle.1"
+            "const": "mg.shuffle.2"
           },
           "targetCells": {
             "type": "array",
@@ -4560,7 +4973,47 @@
           "generatorRevision",
           "targetCells"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 3
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 4
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 10
+                }
+              }
+            }
+          }
+        ]
       },
       "synonyms": [],
       "status": "draft",
@@ -4582,12 +5035,12 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "hits": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8
+            "maximum": 12
           },
           "falseSelections": {
             "type": "integer",
@@ -4597,7 +5050,14 @@
           "misses": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8
+            "maximum": 12
+          },
+          "gridSize": {
+            "enum": [
+              3,
+              4,
+              5
+            ]
           }
         },
         "required": [
@@ -4606,7 +5066,69 @@
           "falseSelections",
           "misses"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 3
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "gridSize"
+              ],
+              "properties": {
+                "gridSize": {
+                  "const": 4
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 10
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "not": {
+                "required": [
+                  "gridSize"
+                ]
+              }
+            },
+            "then": {
+              "properties": {
+                "objectCount": {
+                  "maximum": 8
+                },
+                "hits": {
+                  "maximum": 8
+                },
+                "misses": {
+                  "maximum": 8
+                }
+              }
+            }
+          }
+        ]
       },
       "synonyms": [],
       "status": "draft",
@@ -4628,7 +5150,7 @@
           "objectCount": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 8
+            "maximum": 12
           },
           "reason": {
             "enum": [
@@ -4655,359 +5177,1391 @@
       ]
     },
     {
-      "id": "np.MemoryGardenSessionRequest",
-      "name": "Explicit game session selection",
-      "description": "Explicit game session selection",
+      "id": "np.PatternTransferRequest",
+      "name": "Pattern Rule Lab score request",
+      "description": "A version-scoped unsigned seed and complete stage-specific choices. An unsure answer is an explicit choice.",
       "schema": {
         "type": "object",
         "properties": {
-          "request": {
-            "$ref": "urn:capability-studio:term:np.MemoryGardenRequest"
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
           },
-          "mode": {
-            "enum": [
-              "recreation",
-              "adaptive"
-            ]
-          },
-          "inputMethod": {
-            "enum": [
-              "keyboard",
-              "touch",
-              "mouse",
-              "mixed",
-              "not_reported"
-            ]
-          },
-          "confirmed": {
-            "const": true
-          },
-          "temporalContext": {
+          "answers": {
             "type": "object",
             "properties": {
-              "zone": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  {
-                    "type": "null"
-                  }
+              "discover": {
+                "enum": [
+                  "shape",
+                  "quantity",
+                  "both",
+                  "one",
+                  "unsure"
                 ]
               },
-              "minutesSinceWaking": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 10080
-                  },
-                  {
-                    "type": "null"
-                  }
+              "apply": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "match",
+                    "nonmatch",
+                    "unsure"
+                  ]
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "transfer": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "match",
+                    "nonmatch",
+                    "unsure"
+                  ]
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "discover",
+              "apply",
+              "transfer"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "seed",
+          "answers"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
+        }
+      ]
+    },
+    {
+      "id": "np.PatternTransferOutcome",
+      "name": "Pattern Rule Lab outcome",
+      "description": "Separate observed counts by stage, with no global ability score.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "pattern-rule-lab.1"
+          },
+          "rule": {
+            "enum": [
+              "shape",
+              "quantity",
+              "both",
+              "one"
+            ]
+          },
+          "discover": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unsure": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "enum": [
+                  1,
+                  4
                 ]
               }
             },
             "required": [
-              "zone",
-              "minutesSinceWaking"
+              "correct",
+              "unsure",
+              "total"
             ],
             "additionalProperties": false
           },
-          "preTaskLink": {
-            "$ref": "urn:capability-studio:term:np.PreTaskLink"
-          }
-        },
-        "required": [
-          "request",
-          "mode",
-          "inputMethod",
-          "confirmed"
-        ],
-        "additionalProperties": false
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "np.MemoryGardenSessionIdentity",
-      "name": "Active round identity",
-      "description": "Active round identity",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "sessionId": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "sessionId"
-        ],
-        "additionalProperties": false
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "np.MemoryGardenPresentationAck",
-      "name": "Approximate browser callback interval",
-      "description": "Approximate browser callback interval",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "sessionId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "elapsedMs": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 60000
-          }
-        },
-        "required": [
-          "sessionId",
-          "elapsedMs"
-        ],
-        "additionalProperties": false
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "np.MemoryGardenSubmission",
-      "name": "Selected spatial positions",
-      "description": "Selected spatial positions",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "sessionId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "selectedCells": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "uniqueItems": true
-          }
-        },
-        "required": [
-          "sessionId",
-          "selectedCells"
-        ],
-        "additionalProperties": false
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "np.MemoryGardenSaveRequest",
-      "name": "Explicit completed-round retention",
-      "description": "Explicit completed-round retention",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "sessionId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "consent": {
-            "const": true
-          }
-        },
-        "required": [
-          "sessionId",
-          "consent"
-        ],
-        "additionalProperties": false
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "np.MemoryGardenSavedIdentity",
-      "name": "Saved exploratory round identity and outcome",
-      "description": "Saved record identity and task-specific descriptive outcome.",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "outcome": {
-            "$ref": "urn:capability-studio:term:np.MemoryGardenOutcome"
-          }
-        },
-        "required": [
-          "id",
-          "outcome"
-        ],
-        "additionalProperties": false
-      },
-      "synonyms": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "np.MemoryGardenSessionState",
-      "name": "Round lifecycle projection",
-      "description": "Round lifecycle projection",
-      "schema": {
-        "type": "object",
-        "required": [
-          "id",
-          "phase",
-          "mode",
-          "conditions",
-          "inputMethod"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "phase": {
-            "enum": [
-              "present",
-              "recall",
-              "complete"
-            ]
-          },
-          "mode": {
-            "enum": [
-              "recreation",
-              "adaptive"
-            ]
-          },
-          "conditions": {
+          "apply": {
             "type": "object",
             "properties": {
-              "gridSize": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unsure": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
                 "enum": [
-                  3,
-                  4,
-                  5
+                  1,
+                  4
+                ]
+              }
+            },
+            "required": [
+              "correct",
+              "unsure",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          "transfer": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unsure": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "enum": [
+                  1,
+                  4
+                ]
+              }
+            },
+            "required": [
+              "correct",
+              "unsure",
+              "total"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "protocol",
+          "rule",
+          "discover",
+          "apply",
+          "transfer"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
+        }
+      ]
+    },
+    {
+      "id": "np.MagnetCatalog",
+      "name": "Magnet Workshop catalog",
+      "description": "Ruleset, maximum history size and ordered compact descriptors.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ruleset": {
+            "const": "magnet-workshop.v1"
+          },
+          "maxInputs": {
+            "const": 400
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "enum": [
+                    "the-loading-bay",
+                    "around-the-corner",
+                    "one-cell-field",
+                    "the-long-reach",
+                    "pulse-twice",
+                    "like-poles",
+                    "turning-point",
+                    "screen-door",
+                    "the-switchyard"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "brief": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "brief"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 9
+          }
+        },
+        "required": [
+          "ruleset",
+          "maxInputs",
+          "levels"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "np.MagnetReplay",
+      "name": "Magnet Workshop replay",
+      "description": "Deterministic transient puzzle state with a last-outcome report.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ruleset": {
+            "const": "magnet-workshop.v1"
+          },
+          "board": {
+            "type": "object",
+            "properties": {
+              "levelId": {
+                "enum": [
+                  "the-loading-bay",
+                  "around-the-corner",
+                  "one-cell-field",
+                  "the-long-reach",
+                  "pulse-twice",
+                  "like-poles",
+                  "turning-point",
+                  "screen-door",
+                  "the-switchyard"
                 ]
               },
-              "objectCount": {
+              "width": {
                 "type": "integer",
-                "minimum": 2,
-                "maximum": 8
+                "minimum": 0
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "walls": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "maxItems": 64
+              },
+              "goals": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "maxItems": 64
+              },
+              "player": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pieces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "cell": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "kind": {
+                      "enum": [
+                        "steel",
+                        "plastic",
+                        "magnet"
+                      ]
+                    },
+                    "facing": {
+                      "enum": [
+                        "north",
+                        "east",
+                        "south",
+                        "west"
+                      ]
+                    },
+                    "range": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ]
+                    },
+                    "fixed": {
+                      "type": "boolean"
+                    },
+                    "pivot": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "cell",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 64
+              },
+              "moves": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pushes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "won": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "levelId",
+              "width",
+              "height",
+              "walls",
+              "goals",
+              "player",
+              "pieces",
+              "moves",
+              "pushes",
+              "won"
+            ],
+            "additionalProperties": false
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "accepted": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "enum": [
+                      "walk",
+                      "push",
+                      "wall",
+                      "fixed",
+                      "occupied",
+                      "level-complete"
+                    ]
+                  },
+                  "events": {
+                    "type": "object",
+                    "properties": {
+                      "pivots": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "facing": {
+                              "enum": [
+                                "north",
+                                "east",
+                                "south",
+                                "west"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "facing"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      },
+                      "movements": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "from": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "to": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      }
+                    },
+                    "required": [
+                      "pivots",
+                      "movements"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "accepted",
+                  "reason",
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "ruleset",
+          "board",
+          "last"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "np.MagnetReplayRequest",
+      "name": "Magnet Workshop replay request",
+      "description": "A versioned authored level plus ordered cardinal input history.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "levelId": {
+            "type": "string",
+            "enum": [
+              "the-loading-bay",
+              "around-the-corner",
+              "one-cell-field",
+              "the-long-reach",
+              "pulse-twice",
+              "like-poles",
+              "turning-point",
+              "screen-door",
+              "the-switchyard"
+            ]
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "north",
+                "east",
+                "south",
+                "west"
+              ]
+            },
+            "maxItems": 400
+          }
+        },
+        "required": [
+          "levelId",
+          "inputs"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallDescriptor",
+      "name": "Shape recall information",
+      "description": "Available visual shapes and separate protocol settings.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "shapes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "circle",
+                "square",
+                "triangle",
+                "diamond"
+              ]
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "enum": [
+                    "scattered",
+                    "pixels"
+                  ]
+                },
+                "grids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 6
+                  }
+                },
+                "loads": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 12
+                  }
+                },
+                "palettes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 4
+                  }
+                },
+                "exposures": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 2500,
+                    "maximum": 8000
+                  }
+                },
+                "revision": {
+                  "enum": [
+                    "np.shape-location.scattered.1",
+                    "np.shape-location.pixels.1"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "grids",
+                "loads",
+                "palettes",
+                "exposures",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "shapes",
+          "variants"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallSettings",
+      "name": "Shape recall settings",
+      "description": "Explicit variant, board, load, palette, showing duration and seeded generation.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "enum": [
+              "scattered",
+              "pixels"
+            ]
+          },
+          "gridSize": {
+            "enum": [
+              4,
+              5,
+              6
+            ]
+          },
+          "pieceCount": {
+            "enum": [
+              4,
+              6,
+              8,
+              10,
+              12
+            ]
+          },
+          "shapeCount": {
+            "enum": [
+              2,
+              3,
+              4
+            ]
+          },
+          "exposureMs": {
+            "enum": [
+              2500,
+              4000,
+              6000,
+              8000
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "variant",
+          "gridSize",
+          "pieceCount",
+          "shapeCount",
+          "exposureMs",
+          "seed"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "variant": {
+                  "const": "pixels"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "gridSize": {
+                  "const": 5
+                },
+                "pieceCount": {
+                  "const": 8
+                },
+                "shapeCount": {
+                  "const": 2
+                }
+              }
+            }
+          }
+        ]
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallChallenge",
+      "name": "Shape recall challenge",
+      "description": "Protocol and exact generated cells. Before submission render targets only during presentation.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "enum": [
+                  "scattered",
+                  "pixels"
+                ]
+              },
+              "gridSize": {
+                "enum": [
+                  4,
+                  5,
+                  6
+                ]
+              },
+              "pieceCount": {
+                "enum": [
+                  4,
+                  6,
+                  8,
+                  10,
+                  12
+                ]
+              },
+              "shapeCount": {
+                "enum": [
+                  2,
+                  3,
+                  4
+                ]
               },
               "exposureMs": {
-                "type": "integer",
-                "minimum": 2000,
-                "maximum": 8000
+                "enum": [
+                  2500,
+                  4000,
+                  6000,
+                  8000
+                ]
               },
               "seed": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 4294967295
-              },
-              "generatorRevision": {
-                "const": "mg.shuffle.1"
               }
             },
             "required": [
+              "variant",
               "gridSize",
-              "objectCount",
+              "pieceCount",
+              "shapeCount",
               "exposureMs",
-              "seed",
-              "generatorRevision"
+              "seed"
             ],
-            "additionalProperties": false
-          },
-          "inputMethod": {
-            "type": "string",
-            "minLength": 1
-          },
-          "targetCells": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            }
-          },
-          "selectedCells": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            }
-          },
-          "outcome": {
-            "$ref": "urn:capability-studio:term:np.MemoryGardenOutcome"
-          },
-          "saveEligible": {
-            "type": "boolean"
-          },
-          "presentation": {
-            "type": "object",
-            "properties": {
-              "source": {
-                "const": "browser_callback_proxy"
-              },
-              "elapsedMs": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 60000
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "variant": {
+                      "const": "pixels"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "gridSize": {
+                      "const": 5
+                    },
+                    "pieceCount": {
+                      "const": 8
+                    },
+                    "shapeCount": {
+                      "const": 2
+                    }
+                  }
+                }
               }
-            },
-            "required": [
-              "source",
-              "elapsedMs"
-            ],
-            "additionalProperties": false
+            ]
+          },
+          "protocolRevision": {
+            "enum": [
+              "np.shape-location.scattered.1",
+              "np.shape-location.pixels.1"
+            ]
+          },
+          "patternId": {
+            "anyOf": [
+              {
+                "enum": [
+                  "kite",
+                  "sail",
+                  "bridge"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "maxItems": 36,
+            "items": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 35
+                },
+                "shape": {
+                  "enum": [
+                    "circle",
+                    "square",
+                    "triangle",
+                    "diamond"
+                  ]
+                }
+              },
+              "required": [
+                "cell",
+                "shape"
+              ],
+              "additionalProperties": false
+            }
           }
         },
+        "required": [
+          "settings",
+          "protocolRevision",
+          "patternId",
+          "orientation",
+          "targets"
+        ],
         "additionalProperties": false
       },
       "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallAttempt",
+      "name": "Submitted shape recall placement",
+      "description": "Final placements with explicated provenance. At most one placement per grid cell; all placements use the active palette.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "enum": [
+                  "scattered",
+                  "pixels"
+                ]
+              },
+              "gridSize": {
+                "enum": [
+                  4,
+                  5,
+                  6
+                ]
+              },
+              "pieceCount": {
+                "enum": [
+                  4,
+                  6,
+                  8,
+                  10,
+                  12
+                ]
+              },
+              "shapeCount": {
+                "enum": [
+                  2,
+                  3,
+                  4
+                ]
+              },
+              "exposureMs": {
+                "enum": [
+                  2500,
+                  4000,
+                  6000,
+                  8000
+                ]
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            },
+            "required": [
+              "variant",
+              "gridSize",
+              "pieceCount",
+              "shapeCount",
+              "exposureMs",
+              "seed"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "variant": {
+                      "const": "pixels"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "gridSize": {
+                      "const": 5
+                    },
+                    "pieceCount": {
+                      "const": 8
+                    },
+                    "shapeCount": {
+                      "const": 2
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "placements": {
+            "type": "array",
+            "maxItems": 36,
+            "items": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 35
+                },
+                "shape": {
+                  "enum": [
+                    "circle",
+                    "square",
+                    "triangle",
+                    "diamond"
+                  ]
+                }
+              },
+              "required": [
+                "cell",
+                "shape"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "placements"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.ShapeRecallOutcome",
+      "name": "Shape recall round outcome",
+      "description": "Variant-scoped counts only; possible reciprocal swaps do not establish cause.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "enum": [
+              "scattered",
+              "pixels"
+            ]
+          },
+          "protocolRevision": {
+            "enum": [
+              "np.shape-location.scattered.1",
+              "np.shape-location.pixels.1"
+            ]
+          },
+          "patternId": {
+            "anyOf": [
+              {
+                "enum": [
+                  "kite",
+                  "sail",
+                  "bridge"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targets": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 12
+          },
+          "locations": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "matches": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "substitutions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "reciprocalPairs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "otherSubstitutions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "extras": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 36
+          },
+          "omissions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          }
+        },
+        "required": [
+          "variant",
+          "protocolRevision",
+          "patternId",
+          "orientation",
+          "targets",
+          "locations",
+          "matches",
+          "substitutions",
+          "reciprocalPairs",
+          "otherSubstitutions",
+          "extras",
+          "omissions"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesSettings",
+      "name": "Fireflies independent demand settings",
+      "description": "Fireflies independent demand settings",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "targetCount": {
+            "enum": [
+              4,
+              6,
+              8
+            ]
+          },
+          "windowMs": {
+            "enum": [
+              800,
+              1200,
+              1800,
+              2500
+            ]
+          },
+          "size": {
+            "enum": [
+              "standard",
+              "large"
+            ]
+          }
+        },
+        "required": [
+          "seed",
+          "targetCount",
+          "windowMs",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesChallenge",
+      "name": "Fireflies reproducible twelve-trial challenge",
+      "description": "Fireflies reproducible twelve-trial challenge",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "urn:capability-studio:term:np.FirefliesSettings"
+          },
+          "protocolRevision": {
+            "const": "fireflies.visual.1"
+          },
+          "generatorRevision": {
+            "const": "fireflies.shuffle.1"
+          },
+          "trials": {
+            "type": "array",
+            "minItems": 12,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "boolean"
+                },
+                "waitMs": {
+                  "type": "integer",
+                  "minimum": 600,
+                  "maximum": 1100
+                }
+              },
+              "required": [
+                "target",
+                "waitMs"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "protocolRevision",
+          "generatorRevision",
+          "trials"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesResponseInput",
+      "name": "First response relative to browser callback",
+      "description": "First response relative to browser callback",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "boolean"
+          },
+          "windowMs": {
+            "enum": [
+              800,
+              1200,
+              1800,
+              2500
+            ]
+          },
+          "firstResponse": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "phase": {
+                    "enum": [
+                      "waiting",
+                      "signal"
+                    ]
+                  },
+                  "elapsedMs": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "phase",
+                  "elapsedMs"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "windowMs",
+          "firstResponse"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "np.FirefliesClassifiedTrial",
+      "name": "Descriptive response classification",
+      "description": "Descriptive response classification",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "boolean"
+          },
+          "response": {
+            "enum": [
+              "early",
+              "late",
+              "none",
+              "correct-window"
+            ]
+          },
+          "latencyMs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "response",
+          "latencyMs"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "game.memory-garden.start-session",
+      "name": "Start a scoped recreational or exploratory round",
+      "description": "Start a scoped recreational or exploratory round",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenSessionRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "session",
+          "type": "np.MemoryGardenSessionState"
+        }
+      ],
+      "criteria": [
+        "Freeze accepted exact generation parameters and reported input method; optional explicit time and recent context link use existing validated contracts.",
+        "No record or exposure write at start. Profile switch or reset invalidates session. Only present phase discloses pattern before recall."
+      ],
+      "scenarios": [],
+      "effects": "none",
+      "children": [],
       "status": "draft",
       "evidence": [
         {
@@ -5016,9 +6570,105 @@
           "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
         }
       ]
-    }
-  ],
-  "capabilities": [
+    },
+    {
+      "id": "game.memory-garden.acknowledge",
+      "name": "Acknowledge approximate browser presentation",
+      "description": "Acknowledge approximate browser presentation",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "ack",
+          "type": "np.MemoryGardenPresentationAck"
+        }
+      ],
+      "output": [
+        {
+          "name": "session",
+          "type": "np.MemoryGardenSessionState"
+        }
+      ],
+      "criteria": [
+        "Require active present phase; hide target cells in recall projection. Callback interval is not actual screen exposure. Outside ±1000 ms of planned duration is not eligible to save."
+      ],
+      "scenarios": [],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "game.memory-garden.submit-session",
+      "name": "Submit a completed spatial recall round",
+      "description": "Submit a completed spatial recall round",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "submission",
+          "type": "np.MemoryGardenSubmission"
+        }
+      ],
+      "output": [
+        {
+          "name": "session",
+          "type": "np.MemoryGardenSessionState"
+        }
+      ],
+      "criteria": [
+        "Require recall phase and valid unique positions; recompute outcome from frozen targets; no writes or model estimates."
+      ],
+      "scenarios": [],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "game.memory-garden.save-session",
+      "name": "Retain an explicitly confirmed exploratory round",
+      "description": "Retain an explicitly confirmed exploratory round",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenSaveRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "saved",
+          "type": "np.MemoryGardenSavedIdentity"
+        }
+      ],
+      "criteria": [
+        "Require completed eligible exploratory session and explicit consent; recreation cannot be saved.",
+        "Storage-first append, no duplicate record; failed write preserves retry. Retain configuration, generated target and responses, approximate timing, prior saved counts and chosen context. Prior unsaved exposure is unknown.",
+        "No portable or latent model estimate; descriptive history and raw export/deletion remain separate."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
     {
       "id": "evidence.acquire",
       "name": "Retrieve scoped evidence",
@@ -10527,8 +12177,8 @@
         }
       ],
       "criteria": [
-        "Grid 3–5 cells per side; 2–8 unique targets; exposure 2000–8000 ms; seed unsigned 32-bit integer.",
-        "Seeded Fisher-Yates revision mg.shuffle.1; identical request gives identical sorted target cells. No external data or writes.",
+        "Grid 3–5 cells per side; 2–8, 2–10 or 2–12 unique targets respectively; exposure 2000–8000 ms; seed unsigned 32-bit integer.",
+        "Seeded Fisher-Yates revision mg.shuffle.2; identical request gives identical sorted target cells. No external data or writes.",
         "Reject invalid requests; generated puzzles are not empirically equated."
       ],
       "scenarios": [
@@ -10548,10 +12198,44 @@
               "objectCount": 2,
               "exposureMs": 3000,
               "seed": 0,
-              "generatorRevision": "mg.shuffle.1",
+              "generatorRevision": "mg.shuffle.2",
               "targetCells": [
-                1,
-                6
+                0,
+                2
+              ]
+            }
+          }
+        },
+        {
+          "name": "Twelve shapes on the five by five grid",
+          "input": {
+            "request": {
+              "gridSize": 5,
+              "objectCount": 12,
+              "exposureMs": 2000,
+              "seed": 0
+            }
+          },
+          "expected": {
+            "challenge": {
+              "gridSize": 5,
+              "objectCount": 12,
+              "exposureMs": 2000,
+              "seed": 0,
+              "generatorRevision": "mg.shuffle.2",
+              "targetCells": [
+                2,
+                6,
+                8,
+                10,
+                11,
+                12,
+                17,
+                18,
+                20,
+                22,
+                23,
+                24
               ]
             }
           }
@@ -10586,7 +12270,7 @@
         }
       ],
       "criteria": [
-        "Exact recall increases target count by one up to eight; recall of at most half the targets decreases by one down to two; otherwise unchanged.",
+        "Exact recall increases target count by one up to the supplied grid limit (3 × 3: 8, 4 × 4: 10, 5 × 5: 12) or up to eight when grid size is omitted. Recall of at most half the targets decreases by one down to two; otherwise unchanged.",
         "Reject inconsistent counts; hits plus misses equals current target count. False selections never count as hits.",
         "No changes to grid, exposure or accommodations; user accepts or overrides. Never use as a frozen reference condition."
       ],
@@ -10658,6 +12342,42 @@
               "reason": "same"
             }
           }
+        },
+        {
+          "name": "Five by five can progress beyond eight",
+          "input": {
+            "request": {
+              "objectCount": 8,
+              "hits": 8,
+              "falseSelections": 0,
+              "misses": 0,
+              "gridSize": 5
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 9,
+              "reason": "more"
+            }
+          }
+        },
+        {
+          "name": "Four by four remains capped at ten",
+          "input": {
+            "request": {
+              "objectCount": 10,
+              "hits": 10,
+              "falseSelections": 0,
+              "misses": 0,
+              "gridSize": 4
+            }
+          },
+          "expected": {
+            "suggestion": {
+              "objectCount": 10,
+              "reason": "same"
+            }
+          }
         }
       ],
       "effects": "none",
@@ -10672,138 +12392,804 @@
       ]
     },
     {
-      "id": "game.memory-garden.start-session",
-      "name": "Start a scoped recreational or exploratory round",
-      "description": "Start a scoped recreational or exploratory round",
+      "id": "game.pattern-transfer.score",
+      "name": "Score a complete Pattern Rule Lab run",
+      "category": "Play/Measurement",
+      "description": "Replay a deterministic rule and a complete set of committed choices, retaining stage denominators and uncertainty.",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.PatternTransferRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "outcome",
+          "type": "np.PatternTransferOutcome"
+        }
+      ],
+      "criteria": [
+        "Discovery uses four supplied candidate rules and four labelled examples. The applicable rule is then stated before application begins.",
+        "Four new symbol cards use the stated rule; four route examples cue a corresponding relation. This is cued transfer, not spontaneous transfer.",
+        "The same seed replays the same protocol revision. Score only the complete run; invalid or missing choices, including implicit uncertainty, are refused.",
+        "Result is three separate counts, with explicit Not sure counts and denominators. No comparison across difficulty, protocol, device or person; no persistence or automatic evidence."
+      ],
+      "scenarios": [
+        {
+          "name": "Complete seed-zero example",
+          "input": {
+            "request": {
+              "seed": 0,
+              "answers": {
+                "discover": "both",
+                "apply": [
+                  "match",
+                  "match",
+                  "match",
+                  "match"
+                ],
+                "transfer": [
+                  "unsure",
+                  "unsure",
+                  "unsure",
+                  "unsure"
+                ]
+              }
+            }
+          },
+          "expected": {
+            "outcome": {
+              "protocol": "pattern-rule-lab.1",
+              "rule": "both",
+              "discover": {
+                "correct": 1,
+                "unsure": 0,
+                "total": 1
+              },
+              "apply": {
+                "correct": 1,
+                "unsure": 0,
+                "total": 4
+              },
+              "transfer": {
+                "correct": 0,
+                "unsure": 4,
+                "total": 4
+              }
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
+        }
+      ]
+    },
+    {
+      "id": "game.magnet-workshop.levels",
+      "name": "List the Magnet Workshop puzzles",
+      "description": "Offer independent ordered puzzle choices and identify their shared rules revision.",
+      "category": "Play/Motivation",
+      "input": [],
+      "output": [
+        {
+          "name": "catalog",
+          "type": "np.MagnetCatalog"
+        }
+      ],
+      "criteria": [
+        "Stable level IDs and order; no profile access, measurement or storage."
+      ],
+      "scenarios": [
+        {
+          "name": "Nine puzzle choices for the first rules revision",
+          "input": {},
+          "expected": {
+            "catalog": {
+              "ruleset": "magnet-workshop.v1",
+              "maxInputs": 400,
+              "levels": [
+                {
+                  "id": "the-loading-bay",
+                  "name": "The loading bay",
+                  "brief": "Push the steel crate onto the diamond socket. You can only push, never pull."
+                },
+                {
+                  "id": "around-the-corner",
+                  "name": "Around the corner",
+                  "brief": "A crate cannot turn a corner on its own. Walk around it and push from a new side."
+                },
+                {
+                  "id": "one-cell-field",
+                  "name": "First pulse",
+                  "brief": "The fixed magnet can pull the crate across an empty cell. Trigger a pulse by pushing the plastic block."
+                },
+                {
+                  "id": "the-long-reach",
+                  "name": "The long reach",
+                  "brief": "The bolted magnet reaches three cells. Set up a screen to protect the crate at the right moment."
+                },
+                {
+                  "id": "pulse-twice",
+                  "name": "Pulse twice",
+                  "brief": "The crate is two cells from its socket. A pulse pulls it just one cell at a time."
+                },
+                {
+                  "id": "like-poles",
+                  "name": "Like poles",
+                  "brief": "The two plus poles face each other. Watch what happens to the sliding magnet on your first push, then see what the next pulse does."
+                },
+                {
+                  "id": "turning-point",
+                  "name": "Turning point",
+                  "brief": "The pivot turns to face the nearest magnet it can see. Moving the slider changes which path the pivot can pull along."
+                },
+                {
+                  "id": "screen-door",
+                  "name": "Screen door",
+                  "brief": "Plastic stops a field. Move the screen when it helps, not just wherever there is space."
+                },
+                {
+                  "id": "the-switchyard",
+                  "name": "The switchyard",
+                  "brief": "Two steel crates, one pivot and competing poles. Set up both sockets before your final pulse."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "game.magnet-workshop.replay",
+      "name": "Replay a Magnet Workshop puzzle",
+      "description": "Project a named puzzle's board and last move outcome from an explicit bounded input history.",
+      "category": "Play/Motivation",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.MagnetReplayRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "replay",
+          "type": "np.MagnetReplay"
+        }
+      ],
+      "criteria": [
+        "Replay one named level with at most 400 cardinal inputs; refuse unknown levels and invalid inputs.",
+        "Blocked input leaves the board and counters unchanged. Manual push moves one unbolted piece one cell and fires one deterministic pulse; a walk does not.",
+        "Pivot orientation is chosen first against an unchanged source arrangement. Resolve aligned poles, blockers, displacement and collision once against immutable snapshots.",
+        "Completion requires all steel sockets filled after the pulse. Return transient in-game outcomes only, without saving a profile or estimating ability."
+      ],
+      "scenarios": [
+        {
+          "name": "First board completes in one push",
+          "input": {
+            "request": {
+              "levelId": "the-loading-bay",
+              "inputs": [
+                "east"
+              ]
+            }
+          },
+          "expected": {
+            "replay": {
+              "ruleset": "magnet-workshop.v1",
+              "board": {
+                "levelId": "the-loading-bay",
+                "width": 6,
+                "height": 5,
+                "walls": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  11,
+                  12,
+                  17,
+                  18,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28,
+                  29
+                ],
+                "goals": [
+                  15
+                ],
+                "player": 14,
+                "pieces": [
+                  {
+                    "id": "piece-1",
+                    "cell": 15,
+                    "kind": "steel"
+                  }
+                ],
+                "moves": 1,
+                "pushes": 1,
+                "won": true
+              },
+              "last": {
+                "accepted": true,
+                "reason": "push",
+                "events": {
+                  "pivots": [],
+                  "movements": []
+                }
+              }
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ]
+    },
+    {
+      "id": "game.shape-location.describe",
+      "name": "Describe shapes and locations",
+      "description": "Return explicit variants, palettes, grid and timing choices.",
+      "category": "Play/Measurement",
+      "input": [],
+      "output": [
+        {
+          "name": "descriptor",
+          "type": "np.ShapeRecallDescriptor"
+        }
+      ],
+      "criteria": [
+        "Scattered and pixel patterns are separate variant IDs and protocol revisions.",
+        "Results describe an exploratory visual task, not a medical assessment."
+      ],
+      "scenarios": [
+        {
+          "name": "Separate pixel and scattered variants",
+          "input": {},
+          "expected": {
+            "descriptor": {
+              "shapes": [
+                "circle",
+                "square",
+                "triangle",
+                "diamond"
+              ],
+              "variants": [
+                {
+                  "id": "scattered",
+                  "grids": [
+                    4,
+                    5,
+                    6
+                  ],
+                  "loads": [
+                    4,
+                    6,
+                    8,
+                    10,
+                    12
+                  ],
+                  "palettes": [
+                    2,
+                    3,
+                    4
+                  ],
+                  "exposures": [
+                    2500,
+                    4000,
+                    6000,
+                    8000
+                  ],
+                  "revision": "np.shape-location.scattered.1"
+                },
+                {
+                  "id": "pixels",
+                  "grids": [
+                    5
+                  ],
+                  "loads": [
+                    8
+                  ],
+                  "palettes": [
+                    2
+                  ],
+                  "exposures": [
+                    2500,
+                    4000,
+                    6000,
+                    8000
+                  ],
+                  "revision": "np.shape-location.pixels.1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "game.shape-location.generate",
+      "name": "Prepare a shape recall board",
+      "description": "Generate a bounded scattered or structured visual shape-and-location challenge.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "settings",
+          "type": "np.ShapeRecallSettings"
+        }
+      ],
+      "output": [
+        {
+          "name": "challenge",
+          "type": "np.ShapeRecallChallenge"
+        }
+      ],
+      "criteria": [
+        "For identical settings and generation revision, return the same placements and orientation.",
+        "Scattered targets occupy unique cells; every active shape appears with counts differing by at most one.",
+        "Pixel patterns repeat identifiable fixed boards with seed-selected rotations/reflections; they are not pooled with scattered tasks.",
+        "Do not retain a generated board. A presentation shows targets only before recall and optionally after submission."
+      ],
+      "scenarios": [
+        {
+          "name": "Unrotated kite, seed zero",
+          "input": {
+            "settings": {
+              "variant": "pixels",
+              "gridSize": 5,
+              "pieceCount": 8,
+              "shapeCount": 2,
+              "exposureMs": 2500,
+              "seed": 0
+            }
+          },
+          "expected": {
+            "challenge": {
+              "settings": {
+                "variant": "pixels",
+                "gridSize": 5,
+                "pieceCount": 8,
+                "shapeCount": 2,
+                "exposureMs": 2500,
+                "seed": 0
+              },
+              "protocolRevision": "np.shape-location.pixels.1",
+              "patternId": "kite",
+              "orientation": 0,
+              "targets": [
+                {
+                  "cell": 2,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 6,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 8,
+                  "shape": "square"
+                },
+                {
+                  "cell": 10,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 12,
+                  "shape": "square"
+                },
+                {
+                  "cell": 14,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 17,
+                  "shape": "square"
+                },
+                {
+                  "cell": 22,
+                  "shape": "square"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "game.shape-location.score",
+      "name": "Review a submitted shape recall board",
+      "description": "Classify occupied locations, exact matches, possible reciprocal swaps, extras and omissions.",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "attempt",
+          "type": "np.ShapeRecallAttempt"
+        }
+      ],
+      "output": [
+        {
+          "name": "outcome",
+          "type": "np.ShapeRecallOutcome"
+        }
+      ],
+      "criteria": [
+        "Reject malformed, out-of-bounds, duplicate and out-of-palette placements; do not score interruptions.",
+        "Exact matches are a subset of recalled locations; extras and omissions use different denominators.",
+        "Count disjoint reciprocal pairs between wrong shapes at occupied target cells. Do not infer mental strategy or medical capacity from the counts.",
+        "No saving, and no implication that differently structured variants are comparable."
+      ],
+      "scenarios": [
+        {
+          "name": "Reciprocal pair and unrelated extra",
+          "input": {
+            "attempt": {
+              "settings": {
+                "variant": "pixels",
+                "gridSize": 5,
+                "pieceCount": 8,
+                "shapeCount": 2,
+                "exposureMs": 2500,
+                "seed": 0
+              },
+              "placements": [
+                {
+                  "cell": 2,
+                  "shape": "square"
+                },
+                {
+                  "cell": 6,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 8,
+                  "shape": "circle"
+                },
+                {
+                  "cell": 24,
+                  "shape": "square"
+                }
+              ]
+            }
+          },
+          "expected": {
+            "outcome": {
+              "variant": "pixels",
+              "protocolRevision": "np.shape-location.pixels.1",
+              "patternId": "kite",
+              "orientation": 0,
+              "targets": 8,
+              "locations": 3,
+              "matches": 1,
+              "substitutions": 2,
+              "reciprocalPairs": 1,
+              "otherSubstitutions": 0,
+              "extras": 1,
+              "omissions": 5
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ]
+    },
+    {
+      "id": "game.fireflies.generate",
+      "name": "Generate a Fireflies challenge",
+      "description": "Generate a Fireflies challenge",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "settings",
+          "type": "np.FirefliesSettings"
+        }
+      ],
+      "output": [
+        {
+          "name": "challenge",
+          "type": "np.FirefliesChallenge"
+        }
+      ],
+      "criteria": [
+        "Twelve trials with exactly the selected 4, 6 or 8 targets. Independent signal duration, stimulus size and target frequency. Circle is always target; diamond always non-target; no colour-only distinction.",
+        "Seeded generator revision and planned wait 600–1100 ms; identical settings reproduce challenge. No writes, no calibrated difficulty claim.",
+        "Reject unrecognized settings; generation does not establish empirical equivalence."
+      ],
+      "scenarios": [
+        {
+          "name": "Seed zero reproducible four-target challenge",
+          "input": {
+            "settings": {
+              "seed": 0,
+              "targetCount": 4,
+              "windowMs": 1200,
+              "size": "standard"
+            }
+          },
+          "expected": {
+            "challenge": {
+              "settings": {
+                "seed": 0,
+                "targetCount": 4,
+                "windowMs": 1200,
+                "size": "standard"
+              },
+              "protocolRevision": "fireflies.visual.1",
+              "generatorRevision": "fireflies.shuffle.1",
+              "trials": [
+                {
+                  "target": false,
+                  "waitMs": 841
+                },
+                {
+                  "target": false,
+                  "waitMs": 747
+                },
+                {
+                  "target": false,
+                  "waitMs": 991
+                },
+                {
+                  "target": true,
+                  "waitMs": 1042
+                },
+                {
+                  "target": true,
+                  "waitMs": 767
+                },
+                {
+                  "target": false,
+                  "waitMs": 889
+                },
+                {
+                  "target": true,
+                  "waitMs": 985
+                },
+                {
+                  "target": false,
+                  "waitMs": 717
+                },
+                {
+                  "target": false,
+                  "waitMs": 765
+                },
+                {
+                  "target": false,
+                  "waitMs": 928
+                },
+                {
+                  "target": false,
+                  "waitMs": 1031
+                },
+                {
+                  "target": true,
+                  "waitMs": 782
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
+        }
+      ]
+    },
+    {
+      "id": "game.fireflies.classify",
+      "name": "Classify first Fireflies response",
+      "description": "Classify first Fireflies response",
       "category": "Play/Measurement",
       "input": [
         {
           "name": "request",
-          "type": "np.MemoryGardenSessionRequest"
+          "type": "np.FirefliesResponseInput"
         }
       ],
       "output": [
         {
-          "name": "session",
-          "type": "np.MemoryGardenSessionState"
+          "name": "trial",
+          "type": "np.FirefliesClassifiedTrial"
         }
       ],
       "criteria": [
-        "Freeze accepted exact generation parameters and reported input method; optional explicit time and recent context link use existing validated contracts.",
-        "No record or exposure write at start. Profile switch or reset invalidates session. Only present phase discloses pattern before recall."
+        "Only first accepted activation is classified; waiting-phase activation is early regardless of target.",
+        "Signal-phase callback-relative elapsed time <= planned response window is correct-window (not necessarily correct target decision); beyond is late. No activation is none.",
+        "Reject invalid timing or unsupported conditions. Correct-window latency is a browser callback proxy, not verified screen onset; interruptions discard entire round in this slice."
       ],
-      "scenarios": [],
+      "scenarios": [
+        {
+          "name": "Target at exact boundary",
+          "input": {
+            "request": {
+              "target": true,
+              "windowMs": 800,
+              "firstResponse": {
+                "phase": "signal",
+                "elapsedMs": 800
+              }
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": true,
+              "response": "correct-window",
+              "latencyMs": 800
+            }
+          }
+        },
+        {
+          "name": "Early response",
+          "input": {
+            "request": {
+              "target": false,
+              "windowMs": 1200,
+              "firstResponse": {
+                "phase": "waiting",
+                "elapsedMs": 100
+              }
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": false,
+              "response": "early",
+              "latencyMs": null
+            }
+          }
+        },
+        {
+          "name": "Late activation",
+          "input": {
+            "request": {
+              "target": true,
+              "windowMs": 1200,
+              "firstResponse": {
+                "phase": "signal",
+                "elapsedMs": 1201
+              }
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": true,
+              "response": "late",
+              "latencyMs": null
+            }
+          }
+        },
+        {
+          "name": "No response",
+          "input": {
+            "request": {
+              "target": false,
+              "windowMs": 1800,
+              "firstResponse": null
+            }
+          },
+          "expected": {
+            "trial": {
+              "target": false,
+              "response": "none",
+              "latencyMs": null
+            }
+          }
+        }
+      ],
       "effects": "none",
       "children": [],
       "status": "draft",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "game.memory-garden.acknowledge",
-      "name": "Acknowledge approximate browser presentation",
-      "description": "Acknowledge approximate browser presentation",
-      "category": "Play/Measurement",
-      "input": [
-        {
-          "name": "ack",
-          "type": "np.MemoryGardenPresentationAck"
-        }
-      ],
-      "output": [
-        {
-          "name": "session",
-          "type": "np.MemoryGardenSessionState"
-        }
-      ],
-      "criteria": [
-        "Require active present phase; hide target cells in recall projection. Callback interval is not actual screen exposure. Outside ±1000 ms of planned duration is not eligible to save."
-      ],
-      "scenarios": [],
-      "effects": "none",
-      "children": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "game.memory-garden.submit-session",
-      "name": "Submit a completed spatial recall round",
-      "description": "Submit a completed spatial recall round",
-      "category": "Play/Measurement",
-      "input": [
-        {
-          "name": "submission",
-          "type": "np.MemoryGardenSubmission"
-        }
-      ],
-      "output": [
-        {
-          "name": "session",
-          "type": "np.MemoryGardenSessionState"
-        }
-      ],
-      "criteria": [
-        "Require recall phase and valid unique positions; recompute outcome from frozen targets; no writes or model estimates."
-      ],
-      "scenarios": [],
-      "effects": "none",
-      "children": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
-        }
-      ]
-    },
-    {
-      "id": "game.memory-garden.save-session",
-      "name": "Retain an explicitly confirmed exploratory round",
-      "description": "Retain an explicitly confirmed exploratory round",
-      "category": "Play/Measurement",
-      "input": [
-        {
-          "name": "request",
-          "type": "np.MemoryGardenSaveRequest"
-        }
-      ],
-      "output": [
-        {
-          "name": "saved",
-          "type": "np.MemoryGardenSavedIdentity"
-        }
-      ],
-      "criteria": [
-        "Require completed eligible exploratory session and explicit consent; recreation cannot be saved.",
-        "Storage-first append, no duplicate record; failed write preserves retry. Retain configuration, generated target and responses, approximate timing, prior saved counts and chosen context. Prior unsaved exposure is unknown.",
-        "No portable or latent model estimate; descriptive history and raw export/deletion remain separate."
-      ],
-      "scenarios": [],
-      "effects": "write",
-      "children": [],
-      "status": "draft",
-      "evidence": [
-        {
-          "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
         }
       ]
     }
   ],
   "journeys": [
+    {
+      "id": "game-save-memory-observation",
+      "name": "Save an optional Memory Garden observation",
+      "kind": "goal",
+      "goal": "Retain a completed eligible round only when explicitly confirmed.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenSaveRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "save",
+          "capability": "game.memory-garden.save-session",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "One local exploratory record, no clinical score, no implicit recording."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ],
+      "scenarios": []
+    },
     {
       "id": "understand",
       "name": "Understand my current evidence",
@@ -12731,23 +15117,22 @@
       "scenarios": []
     },
     {
-      "id": "game-save-memory-observation",
-      "name": "Save an optional Memory Garden observation",
-      "kind": "goal",
-      "goal": "Retain a completed eligible round only when explicitly confirmed.",
+      "id": "game-pattern-transfer",
+      "name": "Try a rule on cards and routes",
+      "goal": "Complete an optional three-stage round and see separate results without saving to a profile.",
       "roleIds": [
         "participant"
       ],
       "external": [
         {
           "name": "request",
-          "type": "np.MemoryGardenSaveRequest"
+          "type": "np.PatternTransferRequest"
         }
       ],
       "steps": [
         {
-          "id": "save",
-          "capability": "game.memory-garden.save-session",
+          "id": "summary",
+          "capability": "game.pattern-transfer.score",
           "bindings": {
             "request": {
               "from": "external",
@@ -12757,14 +15142,181 @@
         }
       ],
       "outcomes": [
-        "One local exploratory record, no clinical score, no implicit recording."
+        "Descriptive discovery, instructed application and cued transfer counts remain separate.",
+        "No records, diagnoses or global ability score."
+      ],
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/pattern-rule-lab.md",
+          "note": "Independent exploratory game variant; transfer is cued, not a validated measure."
+        }
+      ],
+      "status": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "play-magnet-workshop",
+      "name": "Solve a Magnet Workshop puzzle",
+      "kind": "goal",
+      "goal": "Choose a board, try a route, and solve or leave the puzzle without creating an observation.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.MagnetReplayRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "choose-level",
+          "capability": "game.magnet-workshop.levels",
+          "bindings": {}
+        },
+        {
+          "id": "try-moves",
+          "capability": "game.magnet-workshop.replay",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Visible in-game result with repeatable board rules, no retained profile data."
       ],
       "status": "draft",
       "evidence": [
         {
           "repository": "niwrA/neuroprofiler",
-          "path": "docs/memory-garden-measurements.md",
-          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+          "path": "docs/magnet-workshop.md",
+          "note": "Deterministic recreational puzzle rules and scoped follow-up proposals; no assessment behavior."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-shape-location",
+      "name": "Remember and rebuild a shape pattern",
+      "kind": "goal",
+      "goal": "Choose a visual challenge variant and see its pattern before reconstructing it without hints.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "settings",
+          "type": "np.ShapeRecallSettings"
+        }
+      ],
+      "steps": [
+        {
+          "id": "choose",
+          "capability": "game.shape-location.describe",
+          "bindings": {}
+        },
+        {
+          "id": "prepare",
+          "capability": "game.shape-location.generate",
+          "bindings": {
+            "settings": {
+              "from": "external",
+              "key": "settings"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "A distinct structured or scattered board, with exact conditions and variant revision."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-review-shape-location",
+      "name": "Review a submitted shape pattern",
+      "kind": "goal",
+      "goal": "See what was correctly remembered after submitting one complete layout.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "attempt",
+          "type": "np.ShapeRecallAttempt"
+        }
+      ],
+      "steps": [
+        {
+          "id": "review",
+          "capability": "game.shape-location.score",
+          "bindings": {
+            "attempt": {
+              "from": "external",
+              "key": "attempt"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "One completed unsaved round distinguishes locations, exact pieces, substitutions, possible swaps, extras and omissions. No cross-variant comparison."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/shape-location-recall.md",
+          "note": "Experimental visual protocol and variant split; no validated score or persistence."
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "game-fireflies-challenge",
+      "name": "Play a Fireflies challenge",
+      "kind": "goal",
+      "goal": "Choose independent visual and timing demands, then play without saving observations.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "settings",
+          "type": "np.FirefliesSettings"
+        }
+      ],
+      "steps": [
+        {
+          "id": "generate",
+          "capability": "game.fireflies.generate",
+          "bindings": {
+            "settings": {
+              "from": "external",
+              "key": "settings"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "Generated bounded challenge; response classification and descriptive scoring separate. No saved evidence."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/fireflies-first-play.md",
+          "note": "Draft experimental game specification; no validated diagnostic claim."
         }
       ],
       "scenarios": []
@@ -12813,10 +15365,12 @@
       "name": "Neuroprofiler",
       "description": "Person-model-first functional target across play, measure, understand, ask, experiment and portable exchange.",
       "journeys": [
+        "game-save-memory-observation",
         "understand",
         "task-recall",
         "task-response",
         "task-pattern",
+        "game-pattern-transfer",
         "task-acquisition",
         "task-delayed",
         "context",
@@ -12845,7 +15399,9 @@
         "game-memory-garden",
         "game-fireflies",
         "game-memory-garden-challenge",
-        "game-save-memory-observation"
+        "game-shape-location",
+        "game-review-shape-location",
+        "game-fireflies-challenge"
       ],
       "profiles": [
         "standard",

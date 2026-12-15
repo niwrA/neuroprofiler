@@ -45,3 +45,26 @@ test('reactive-array-compatible submissions copy validated indices without retai
  w.execute('memory-garden.save',{sessionId:s.id,consent:true});
  assert.deepEqual(raw(w)[0].selectedCells,s.targetCells);
 });
+
+test('historical saved targets are verified with their own generator without rewriting or pooling',()=>{
+ const {w,reload,advance}=setup(),s=begin(w);
+ complete(w,s);advance();w.execute('memory-garden.save',{sessionId:s.id,consent:true});
+ const current=raw(reload())[0];
+ const historical={...current,id:'old-mg',challenge:{...current.challenge,generatorRevision:'mg.shuffle.1',targetCells:[1,6]},selectedCells:[1,6],outcome:{status:'scored',targets:2,hits:2,falseSelections:0,misses:0,exact:true}};
+ assert.ok(isMemoryGardenRecord(historical));
+ assert.equal(isMemoryGardenRecord({...historical,challenge:{...historical.challenge,generatorRevision:'mg.future'}}),false);
+ assert.equal(isMemoryGardenRecord({...historical,challenge:{...historical.challenge,targetCells:[0,1]}}),false);
+ assert.deepEqual(loadMemoryGardenRecords({memoryGardenRecords:[historical,current]}),[historical,current]);
+});
+
+test('Memory Garden and Pattern Rule Lab cannot start over each other',()=>{
+ const {w}=setup();
+ let s=begin(w);
+ assert.throws(()=>w.execute('game.pattern-transfer.start',{confirmed:true}),/discard the current game round/);
+ w.execute('memory-garden.cancel',{sessionId:s.id,confirmed:true});
+ const pattern=w.execute('game.pattern-transfer.start',{confirmed:true});
+ assert.throws(()=>begin(w),/discard the current activity/);
+ w.execute('game.pattern-transfer.cancel',{token:pattern.token,confirmed:true});
+ s=begin(w);
+ assert.equal(s.phase,'present');
+});
