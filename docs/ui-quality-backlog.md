@@ -71,3 +71,7 @@ Actual user iPhone screenshot (14 December): wrapping profile navigation consume
 ### Pattern Rule Lab (GAME-041)
 
 - Check focus when opening, changing stages and returning, keyboard submission, clarity of the initial instructions and transition cue, text equivalents for route symbols, narrow phone layout, blocked navigation and non-persistence. Browser coverage is specified in the smoke suite; actual iOS/Safari, screen readers and 200% zoom are still required.
+
+## Fireflies candidate
+
+Source review: compact controls, large non-colour-coded static shape alternative, one stable keyboard/pointer control, explicit interruption and no blocking modal. Mobile browser scenario added; actual touch, screen reader, zoom and contrast verification outstanding. Timed visual variant only; no claim of equivalent accessibility. Existing games unchanged.

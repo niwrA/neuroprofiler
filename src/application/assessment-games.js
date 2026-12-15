@@ -1,3 +1,4 @@
+import {generateFireflies,classifyFirefly} from '../domain/fireflies.js';
 /** First experimental game slice. Pure local operations, no storage or browser timing. */
 import {describeShapeRecall,generateShapeRecall,scoreShapeRecall} from '../domain/shape-location-recall.js';
 import {validateContractInput} from './record-commands.js';
@@ -81,6 +82,8 @@ const handlers={
  'game.review-evidence':['request',reviewEvidence],
  'game.memory-garden.score':['round',scoreMemory],
  'game.fireflies.score':['trialSet',scoreFireflies],
+ 'game.fireflies.generate':['settings',generateFireflies],
+ 'game.fireflies.classify':['request',classifyFirefly],
  'game.memory-garden.generate':['request',generateMemory],
  'game.memory-garden.next-load':['request',nextMemoryLoad],
  'game.shape-location.generate':['settings',generateShapeRecall],
