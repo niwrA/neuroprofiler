@@ -38,4 +38,8 @@ Added a local playable visual spatial recall challenge, independent generation/s
 
 ## Fireflies first playable candidate
 
-Generated circle/diamond catch-and-withhold challenge; independent target frequency, response window and shape size. Separate response classes and transient feedback; no retention or capacity estimates. Built on current main including other game additions. PR #40 retention needs reconciliation; no claim of merged or deployed Fireflies until verified.
+Generated circle/diamond catch-and-withhold challenge; independent target frequency, response window and shape size. Separate response classes and transient feedback; no retention or capacity estimates. Built on current main including other game additions. No scientific or clinical validation is implied.
+
+## Memory Garden measurement retention (candidate)
+
+First game foundation verification passed. Optional exploratory session lifecycle with explicit post-round save, local history, deletion, raw export, exact conditions and approximate timing. No automatic recording or portable model update. Added scenario tests and functional planning contracts; full CI and scientific/accessibility validation pending.

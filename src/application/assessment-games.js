@@ -68,6 +68,21 @@ export function generateMemory(r){
  }
  return {...r,generatorRevision:'mg.shuffle.2',targetCells:indices.slice(0,r.objectCount).sort((a,b)=>a-b)};
 }
+/** Reproduce an already-saved challenge with its original generator, never as new play. */
+export function replayMemoryChallenge(request, revision){
+ if(revision==='mg.shuffle.2')return generateMemory(request);
+ if(revision!=='mg.shuffle.1'||!exact(request,['gridSize','objectCount','exposureMs','seed'])||
+    !memoryLoadLimit(request.gridSize)||!integer(request.objectCount,2,8)||
+    !integer(request.exposureMs,2000,8000)||!integer(request.seed,0,4294967295))throw RangeError('Unsupported original challenge');
+ let state=request.seed;
+ const indices=Array.from({length:request.gridSize**2},(_,i)=>i);
+ for(let i=indices.length-1;i>0;i--){
+  state=(Math.imul(state,1664525)+1013904223)>>>0;
+  const j=state%(i+1);
+  [indices[i],indices[j]]=[indices[j],indices[i]];
+ }
+ return {...request,generatorRevision:revision,targetCells:indices.slice(0,request.objectCount).sort((a,b)=>a-b)};
+}
 export function nextMemoryLoad(r){
  const keys=['objectCount','hits','falseSelections','misses'];
  const gridSpecified=isObject(r)&&Object.hasOwn(r,'gridSize');

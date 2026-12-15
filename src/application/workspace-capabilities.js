@@ -1,3 +1,4 @@
+import {MEMORY_SESSION_OPERATIONS,createMemoryGardenController} from './memory-garden-session.js';
 import {GAME_OPERATIONS,executeGame} from './assessment-games.js';
 import {DAILY_OPERATIONS,executeDaily} from './daily-activities.js';
 /** V13: local application capability contracts. No Vue, browser API or layout dependency. */
@@ -46,7 +47,7 @@ export const CAPABILITIES=Object.freeze([
  {id:'observation.record-moment',version:CAPABILITY_VERSION,label:'Record a current moment',description:'Save a voluntary present-state self-report in the active local profile. Omitted answers remain unanswered.',kind:'command',
   input:{type:'object',required:['contextId','answers','consent'],additionalProperties:false,properties:{contextId:{type:'string',description:'An available setting in the active profile'},activity:{type:'string',enum:[...ACTIVITY_OPTIONS]},answers:{type:'object',additionalProperties:false,properties:Object.fromEntries(DYNAMIC_FIELDS.map(f=>[f.id,{type:'string',enum:f.options.map(o=>o.id)}]))},note:{type:'string',maxLength:1000},consent:{const:true}}},
   output:{type:'object',description:'Saved observation ID and device UTC timestamp.'},interaction:{sideEffects:true,requiresConfirmation:true,confirmation:'Explicit affirmative consent to local recording',previewSupported:false},authorization:{subject:'active_local_profile'},lifecycle:{asynchronous:false,idempotencySupported:false},privacy:{localOnly:true},errors:['no_active_profile','invalid_input','storage_failed']},
- ...GAME_OPERATIONS,...DAILY_OPERATIONS,...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,...RECALL_OPERATIONS,...RESPONSE_OPERATIONS,...PATTERN_OPERATIONS,...PATTERN_TRANSFER_OPERATIONS,...LEARNING_OPERATIONS,...LONGITUDINAL_OPERATIONS,...INQUIRY_OPERATIONS,...EXPLORATION_OPERATIONS,...PHYSIOLOGY_OPERATIONS,...ENDOCRINE_OPERATIONS,...MAGNET_OPERATIONS,
+ ...MEMORY_SESSION_OPERATIONS,...GAME_OPERATIONS,...DAILY_OPERATIONS,...RECORD_COMMANDS, ASSESSMENT_QUERY,...ANALYSIS_QUERIES,...PROFILE_OPERATIONS,...SESSION_OPERATIONS,...RECALL_OPERATIONS,...RESPONSE_OPERATIONS,...PATTERN_OPERATIONS,...PATTERN_TRANSFER_OPERATIONS,...LEARNING_OPERATIONS,...LONGITUDINAL_OPERATIONS,...INQUIRY_OPERATIONS,...EXPLORATION_OPERATIONS,...PHYSIOLOGY_OPERATIONS,...ENDOCRINE_OPERATIONS,...MAGNET_OPERATIONS,
 ]);
 const asList=value=>Array.isArray(value)?value:[];
 const fields=()=>DYNAMIC_FIELDS.map(f=>({id:f.id,label:f.label,question:f.question,kind:f.kind,options:f.options.map(o=>({...o}))}));
@@ -62,6 +63,7 @@ function responseView(moment){
  */
 export function createWorkspaceCapabilities({readActive,persistMoments,commitProfilePatch,readCollection,commitCollection,newProfileId,clock=()=>new Date().toISOString()}){
  if(typeof readActive!=='function'||typeof persistMoments!=='function'||typeof clock!=='function')throw TypeError('Capability ports required');
+ const garden=createMemoryGardenController();
  const sessions=createAssessmentSessionController();
  const recall=createRecallController();
  const response=createResponseController();
@@ -76,11 +78,16 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   if(PROFILE_OPERATIONS.some(c=>c.id===capabilityId)){
    const previous=typeof readCollection==='function'?readCollection()?.activeProfileId:null;
    const result=executeProfileOperation({capabilityId,input,readCollection,commitCollection,newProfileId,clock});
-   if(result.activeProfileId!==previous||capabilityId==='profiles.reset'){sessions.invalidate();recall.invalidate();inquiry.invalidate();response.invalidate();pattern.invalidate();patternTransfer.invalidate();learning.invalidate();}
+   if(result.activeProfileId!==previous||capabilityId==='profiles.reset'){sessions.invalidate();recall.invalidate();inquiry.invalidate();response.invalidate();pattern.invalidate();patternTransfer.invalidate();learning.invalidate();garden.invalidate();}
    return result;
   }
   const state=readActive();
   if(!state?.profileId)throw Error('No active local profile');
+  if(['pattern.start','response.start','recall.start','inquiry.start','assessment.start','assessment.complete','learning.start','learning.resume','game.pattern-transfer.start'].includes(capabilityId)&&garden.hasSession())throw Error('Finish or discard the current game round first');
+  if(MEMORY_SESSION_OPERATIONS.some(c=>c.id===capabilityId)){
+   if(capabilityId==='memory-garden.start'&&(sessions.hasSession(state.profileId)||recall.hasSession()||inquiry.hasSession()||response.hasSession()||pattern.hasSession()||patternTransfer.hasActive()||learning.hasSession()))throw Error('Finish or discard the current activity first');
+   return garden.execute({state,capabilityId,input,commit:commitProfilePatch,clock});
+  }
   if(GAME_OPERATIONS.some(c=>c.id===capabilityId))return executeGame({capabilityId,input});
   if(DAILY_OPERATIONS.some(c=>c.id===capabilityId))return executeDaily({capabilityId,input,clock});
   if(PATTERN_TRANSFER_OPERATIONS.some(c=>c.id===capabilityId)){
@@ -131,7 +138,7 @@ export function createWorkspaceCapabilities({readActive,persistMoments,commitPro
   switch(capabilityId){
    case 'observation.instrument':return {fields:fields(),activities:[...ACTIVITY_OPTIONS],contexts:asList(state.availableContexts)};
    case 'profile.context-setup':return {fields:contextIntakeFields,intake:state.assessmentProfile?.contextIntake||{},completed:Boolean(state.assessmentProfile?.contextSetupCompleted)};
-   case 'workspace.summary':{const projection=state.assessmentProfile?legacyProfileProjection(state.assessmentProfile):null;return {generalReported:projection?projection.hasGeneralEvidence:Boolean(state.generalReported),contextCount:projection?projection.measuredContexts.length:asList(state.measuredContexts).length,inquiryCount:loadInquiryRecords({inquiryRecords:state.inquiryRecords}).length,explorationCount:loadExplorationRecords({explorationRecords:state.explorationRecords}).length,recallCount:loadRecallRecords({recallRecords:state.recallRecords}).length,responseCount:loadResponseRecords({responseRecords:state.responseRecords}).length,patternCount:loadPatternRecords({patternRecords:state.patternRecords}).length,learningCount:loadLearningRecords({learningRecords:state.learningRecords}).length,physiologyCount:asList(state.physiologyRecords).length,endocrineCount:asList(state.endocrineRecords).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};}
+   case 'workspace.summary':{const projection=state.assessmentProfile?legacyProfileProjection(state.assessmentProfile):null;return {generalReported:projection?projection.hasGeneralEvidence:Boolean(state.generalReported),contextCount:projection?projection.measuredContexts.length:asList(state.measuredContexts).length,inquiryCount:loadInquiryRecords({inquiryRecords:state.inquiryRecords}).length,explorationCount:loadExplorationRecords({explorationRecords:state.explorationRecords}).length,memoryGardenCount:asList(state.memoryGardenRecords).length,recallCount:loadRecallRecords({recallRecords:state.recallRecords}).length,responseCount:loadResponseRecords({responseRecords:state.responseRecords}).length,patternCount:loadPatternRecords({patternRecords:state.patternRecords}).length,learningCount:loadLearningRecords({learningRecords:state.learningRecords}).length,physiologyCount:asList(state.physiologyRecords).length,endocrineCount:asList(state.endocrineRecords).length,momentCount:moments.length,experienceCount:loadFacetSessions({facetSessions:state.experiences}).length,focusedCount:asList(state.focused).length,planCount:loadObservationPlans({observationPlans:state.plans}).length,evidence:'exploratory_self_report_coverage'};}
    case 'observation.latest':{const m=sortRecent(moments)[0];return {moment:m?responseView(m):null,evidence:'momentary_self_report'};}
    case 'observation.timeline':return {fieldId:'energy',points:observedTimeline(moments,{fieldId:'energy'}).slice(-12).map(({recordedAt,contextId,activity,kind,label,responseId})=>({recordedAt,contextId,activity,kind,label,responseId})),evidence:'momentary_self_report',interpolated:false};
    case 'experience.recent':return {experiences:sortRecent(loadFacetSessions({facetSessions:state.experiences})).slice(0,3).map(s=>{

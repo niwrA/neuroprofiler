@@ -530,7 +530,7 @@ onMounted(()=>{
 
       <MagnetWorkshop v-else-if="screen==='magnet-workshop'" :key="activeProfileId" :execute="executeCapability" @done="go('discover')" />
       <DiscoveryHome v-else-if="screen==='discover'" @navigate="go" />
-      <MemoryGarden v-else-if="screen==='memory-garden'" :execute="executeCapability" @done="go('home')" />
+      <MemoryGarden v-else-if="screen==='memory-garden'" :key="activeProfileId" :execute="executeCapability" @done="go('home')" />
       <Fireflies v-else-if="screen==='fireflies'" :key="activeProfileId" :execute="executeCapability" @done="go('home')" />
       <ShapeLocationRecall v-else-if="screen==='shape-location-recall'" :key="activeProfileId" :execute="executeCapability" @done="go('discover')" />
       <AssessmentView v-else-if="['assessment','context-assessment'].includes(screen)&&assessmentSession" :key="assessmentSession.id" :session="assessmentSession" :error="assessmentError" :history-count="screen==='context-assessment'?contextHistory.length:0" @answer="answer" @previous="previousAssessmentItem" @finish="retryAssessmentFinish" @leave="leaveAssessment" @conditions="updateAssessmentConditions" />

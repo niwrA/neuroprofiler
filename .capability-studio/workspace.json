@@ -3,6 +3,379 @@
   "name": "Neuroprofiler — functional model V38",
   "terms": [
     {
+      "id": "np.MemoryGardenSessionRequest",
+      "name": "Explicit game session selection",
+      "description": "Explicit game session selection",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "urn:capability-studio:term:np.MemoryGardenRequest"
+          },
+          "mode": {
+            "enum": [
+              "recreation",
+              "adaptive"
+            ]
+          },
+          "inputMethod": {
+            "enum": [
+              "keyboard",
+              "touch",
+              "mouse",
+              "mixed",
+              "not_reported"
+            ]
+          },
+          "confirmed": {
+            "const": true
+          },
+          "temporalContext": {
+            "type": "object",
+            "properties": {
+              "zone": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "minutesSinceWaking": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10080
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "zone",
+              "minutesSinceWaking"
+            ],
+            "additionalProperties": false
+          },
+          "preTaskLink": {
+            "$ref": "urn:capability-studio:term:np.PreTaskLink"
+          }
+        },
+        "required": [
+          "request",
+          "mode",
+          "inputMethod",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSessionIdentity",
+      "name": "Active round identity",
+      "description": "Active round identity",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenPresentationAck",
+      "name": "Approximate browser callback interval",
+      "description": "Approximate browser callback interval",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "elapsedMs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60000
+          }
+        },
+        "required": [
+          "sessionId",
+          "elapsedMs"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSubmission",
+      "name": "Selected spatial positions",
+      "description": "Selected spatial positions",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "selectedCells": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "sessionId",
+          "selectedCells"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSaveRequest",
+      "name": "Explicit completed-round retention",
+      "description": "Explicit completed-round retention",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consent": {
+            "const": true
+          }
+        },
+        "required": [
+          "sessionId",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSavedIdentity",
+      "name": "Saved exploratory round identity and outcome",
+      "description": "Saved record identity and task-specific descriptive outcome.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "$ref": "urn:capability-studio:term:np.MemoryGardenOutcome"
+          }
+        },
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "np.MemoryGardenSessionState",
+      "name": "Round lifecycle projection",
+      "description": "Round lifecycle projection",
+      "schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "phase",
+          "mode",
+          "conditions",
+          "inputMethod"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "phase": {
+            "enum": [
+              "present",
+              "recall",
+              "complete"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "recreation",
+              "adaptive"
+            ]
+          },
+          "conditions": {
+            "type": "object",
+            "properties": {
+              "gridSize": {
+                "enum": [
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "objectCount": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 12
+              },
+              "exposureMs": {
+                "type": "integer",
+                "minimum": 2000,
+                "maximum": 8000
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "generatorRevision": {
+                "const": "mg.shuffle.2"
+              }
+            },
+            "required": [
+              "gridSize",
+              "objectCount",
+              "exposureMs",
+              "seed",
+              "generatorRevision"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": { "required": ["gridSize"], "properties": { "gridSize": { "const": 3 } } },
+                "then": { "properties": { "objectCount": { "maximum": 8 } } }
+              },
+              {
+                "if": { "required": ["gridSize"], "properties": { "gridSize": { "const": 4 } } },
+                "then": { "properties": { "objectCount": { "maximum": 10 } } }
+              }
+            ]
+          },
+          "inputMethod": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targetCells": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "selectedCells": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "outcome": {
+            "$ref": "urn:capability-studio:term:np.MemoryGardenOutcome"
+          },
+          "saveEligible": {
+            "type": "boolean"
+          },
+          "presentation": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "const": "browser_callback_proxy"
+              },
+              "elapsedMs": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60000
+              }
+            },
+            "required": [
+              "source",
+              "elapsedMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "synonyms": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
       "id": "np.ProfileScope",
       "name": "Local profile scope",
       "description": "Opaque local authorization boundary; never an identifier in portable exports.",
@@ -6165,6 +6538,137 @@
     }
   ],
   "capabilities": [
+    {
+      "id": "game.memory-garden.start-session",
+      "name": "Start a scoped recreational or exploratory round",
+      "description": "Start a scoped recreational or exploratory round",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenSessionRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "session",
+          "type": "np.MemoryGardenSessionState"
+        }
+      ],
+      "criteria": [
+        "Freeze accepted exact generation parameters and reported input method; optional explicit time and recent context link use existing validated contracts.",
+        "No record or exposure write at start. Profile switch or reset invalidates session. Only present phase discloses pattern before recall."
+      ],
+      "scenarios": [],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "game.memory-garden.acknowledge",
+      "name": "Acknowledge approximate browser presentation",
+      "description": "Acknowledge approximate browser presentation",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "ack",
+          "type": "np.MemoryGardenPresentationAck"
+        }
+      ],
+      "output": [
+        {
+          "name": "session",
+          "type": "np.MemoryGardenSessionState"
+        }
+      ],
+      "criteria": [
+        "Require active present phase; hide target cells in recall projection. Callback interval is not actual screen exposure. Outside ±1000 ms of planned duration is not eligible to save."
+      ],
+      "scenarios": [],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "game.memory-garden.submit-session",
+      "name": "Submit a completed spatial recall round",
+      "description": "Submit a completed spatial recall round",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "submission",
+          "type": "np.MemoryGardenSubmission"
+        }
+      ],
+      "output": [
+        {
+          "name": "session",
+          "type": "np.MemoryGardenSessionState"
+        }
+      ],
+      "criteria": [
+        "Require recall phase and valid unique positions; recompute outcome from frozen targets; no writes or model estimates."
+      ],
+      "scenarios": [],
+      "effects": "none",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
+    {
+      "id": "game.memory-garden.save-session",
+      "name": "Retain an explicitly confirmed exploratory round",
+      "description": "Retain an explicitly confirmed exploratory round",
+      "category": "Play/Measurement",
+      "input": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenSaveRequest"
+        }
+      ],
+      "output": [
+        {
+          "name": "saved",
+          "type": "np.MemoryGardenSavedIdentity"
+        }
+      ],
+      "criteria": [
+        "Require completed eligible exploratory session and explicit consent; recreation cannot be saved.",
+        "Storage-first append, no duplicate record; failed write preserves retry. Retain configuration, generated target and responses, approximate timing, prior saved counts and chosen context. Prior unsaved exposure is unknown.",
+        "No portable or latent model estimate; descriptive history and raw export/deletion remain separate."
+      ],
+      "scenarios": [],
+      "effects": "write",
+      "children": [],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ]
+    },
     {
       "id": "evidence.acquire",
       "name": "Retrieve scoped evidence",
@@ -12648,6 +13152,45 @@
   ],
   "journeys": [
     {
+      "id": "game-save-memory-observation",
+      "name": "Save an optional Memory Garden observation",
+      "kind": "goal",
+      "goal": "Retain a completed eligible round only when explicitly confirmed.",
+      "roleIds": [
+        "participant"
+      ],
+      "external": [
+        {
+          "name": "request",
+          "type": "np.MemoryGardenSaveRequest"
+        }
+      ],
+      "steps": [
+        {
+          "id": "save",
+          "capability": "game.memory-garden.save-session",
+          "bindings": {
+            "request": {
+              "from": "external",
+              "key": "request"
+            }
+          }
+        }
+      ],
+      "outcomes": [
+        "One local exploratory record, no clinical score, no implicit recording."
+      ],
+      "status": "draft",
+      "evidence": [
+        {
+          "repository": "niwrA/neuroprofiler",
+          "path": "docs/memory-garden-measurements.md",
+          "note": "Draft lifecycle and storage design; implemented candidate, not scientific validation."
+        }
+      ],
+      "scenarios": []
+    },
+    {
       "id": "understand",
       "name": "Understand my current evidence",
       "goal": "Inspect evidence, coverage and competing interpretations without forced labels.",
@@ -14822,6 +15365,7 @@
       "name": "Neuroprofiler",
       "description": "Person-model-first functional target across play, measure, understand, ask, experiment and portable exchange.",
       "journeys": [
+        "game-save-memory-observation",
         "understand",
         "task-recall",
         "task-response",

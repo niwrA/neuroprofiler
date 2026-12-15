@@ -1097,8 +1097,8 @@
       "id": "GAME-013",
       "kind": "task",
       "title": "Implement consent and evidence lifecycle",
-      "description": "Separate recreational, reference, adaptive and experimental sessions; explicit optional model-use consent, accepted configuration, save and discard. Keep game feedback apart from scientific evidence; no unplayed/failure imputation or hidden tracking. Integrate with existing longitudinal provenance only through reviewed contract. PR #40 is a separate retention candidate and conflicts with newer Memory Garden generator/load/share changes on main. Reconcile against current main, preserve old/new protocol revisions and run storage, profile, browser and raw-export tests before consolidation.",
-      "status": "todo",
+      "description": "Separate recreational, reference, adaptive and experimental sessions; explicit optional model-use consent, accepted configuration, save and discard. Keep game feedback apart from scientific evidence; no unplayed/failure imputation or hidden tracking. Integrate with existing longitudinal provenance only through reviewed contract. Memory Garden candidate now supports scoped consented storage, exact conditions, callback timing, optional time/context links and history/deletion. No calibrated estimates; frozen reference, broader game retention and full validation remain open.",
+      "status": "in-progress",
       "priority": "high",
       "owner": "",
       "parentId": "GAME-010",
@@ -1110,6 +1110,10 @@
         {
           "kind": "journey",
           "id": "game-review-evidence"
+        },
+        {
+          "kind": "journey",
+          "id": "game-save-memory-observation"
         }
       ],
       "history": [
@@ -1123,6 +1127,26 @@
           "action": "edited",
           "changes": [
             "description"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-review-evidence"
+              }
+            ]
+          }
+        },
+        {
+          "at": "2026-12-15T11:24:49.119Z",
+          "action": "edited",
+          "changes": [
+            "status",
+            "description",
+            "designReferences"
           ],
           "previous": {
             "status": "todo",
@@ -1213,7 +1237,7 @@
       "id": "GAME-020",
       "kind": "story",
       "title": "Memory Garden first playable instrument",
-      "description": "P0. Spatial recall with generated rounds, memory load, encoding duration, retention and optional interference conditions; original presentation and alternative input. Record exact task outcomes; no general memory score. First runtime slice: Memory Garden prototype and pure game operations added; full foundation and evidence lifecycle remain outstanding.",
+      "description": "P0. Spatial recall with generated rounds, memory load, encoding duration, retention and optional interference conditions; original presentation and alternative input. Record exact task outcomes; no general memory score. First runtime slice: Memory Garden prototype and pure game operations added; full foundation and evidence lifecycle remain outstanding. Memory Garden candidate now supports scoped consented storage, exact conditions, callback timing, optional time/context links and history/deletion. No calibrated estimates; frozen reference, broader game retention and full validation remain open.",
       "status": "in-progress",
       "priority": "high",
       "owner": "",
@@ -1230,6 +1254,10 @@
         {
           "kind": "journey",
           "id": "game-memory-garden-challenge"
+        },
+        {
+          "kind": "journey",
+          "id": "game-save-memory-observation"
         }
       ],
       "history": [
@@ -1261,6 +1289,29 @@
               }
             ]
           }
+        },
+        {
+          "at": "2026-12-15T11:24:49.119Z",
+          "action": "edited",
+          "changes": [
+            "description",
+            "designReferences"
+          ],
+          "previous": {
+            "status": "in-progress",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-memory-garden"
+              },
+              {
+                "kind": "journey",
+                "id": "game-memory-garden-challenge"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1268,7 +1319,7 @@
       "id": "GAME-021",
       "kind": "task",
       "title": "Implement Memory Garden mechanics and scoring",
-      "description": "Unique generated target cells, deterministic scoring, exact denominators, separate false selections/misses; validate invalid and interrupted rounds. Build reference and adaptive modes with exact configuration retained. First runtime slice: playable local prototype and scoring; no retained evidence or reference session yet.",
+      "description": "Unique generated target cells, deterministic scoring, exact denominators, separate false selections/misses; validate invalid and interrupted rounds. Build reference and adaptive modes with exact configuration retained. First runtime slice: playable local prototype and scoring; did not retain evidence or reference session yet. Memory Garden candidate now supports scoped consented storage, exact conditions, callback timing, optional time/context links and history/deletion. No calibrated estimates; frozen reference, broader game retention and full validation remain open.",
       "status": "in-progress",
       "priority": "high",
       "owner": "",
@@ -1286,6 +1337,10 @@
         {
           "kind": "journey",
           "id": "game-memory-garden-challenge"
+        },
+        {
+          "kind": "journey",
+          "id": "game-save-memory-observation"
         }
       ],
       "history": [
@@ -1304,6 +1359,29 @@
           ],
           "previous": {
             "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-memory-garden"
+              },
+              {
+                "kind": "journey",
+                "id": "game-memory-garden-challenge"
+              }
+            ]
+          }
+        },
+        {
+          "at": "2026-12-15T11:24:49.119Z",
+          "action": "edited",
+          "changes": [
+            "description",
+            "designReferences"
+          ],
+          "previous": {
+            "status": "in-progress",
             "owner": "",
             "priority": "high",
             "designReferences": [
@@ -1690,7 +1768,7 @@
       "status": "todo",
       "priority": "high",
       "owner": "",
-      "parentId": "GAME-000",
+      "parentId": "GAME-010",
       "dependencies": [
         "SCI-002",
         "GAME-022",
@@ -1716,6 +1794,32 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "edited",
+          "changes": [
+            "parentId"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "game-adaptive-choice"
+              },
+              {
+                "kind": "journey",
+                "id": "game-review-evidence"
+              },
+              {
+                "kind": "journey",
+                "id": "predict"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1727,7 +1831,7 @@
       "status": "todo",
       "priority": "high",
       "owner": "",
-      "parentId": "GAME-000",
+      "parentId": "GAME-010",
       "dependencies": [
         "SCI-006",
         "GAME-020",
@@ -1749,6 +1853,28 @@
           "at": "2026-12-14T12:34:03.187Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "edited",
+          "changes": [
+            "parentId"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "daily-play"
+              },
+              {
+                "kind": "journey",
+                "id": "game-adaptive-choice"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1760,7 +1886,7 @@
       "status": "todo",
       "priority": "high",
       "owner": "",
-      "parentId": "GAME-000",
+      "parentId": "GAME-020",
       "dependencies": [
         "GAME-021"
       ],
@@ -1776,6 +1902,24 @@
           "at": "2026-12-14T16:24:00.000Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "edited",
+          "changes": [
+            "parentId"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "daily-play"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1787,7 +1931,7 @@
       "status": "todo",
       "priority": "high",
       "owner": "",
-      "parentId": "GAME-000",
+      "parentId": "GAME-050",
       "dependencies": [
         "GAME-023",
         "GAME-012"
@@ -1804,6 +1948,24 @@
           "at": "2026-12-14T16:24:00.000Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "edited",
+          "changes": [
+            "parentId"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "daily-play"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1815,7 +1977,7 @@
       "status": "todo",
       "priority": "high",
       "owner": "",
-      "parentId": "GAME-000",
+      "parentId": "GAME-050",
       "dependencies": [
         "GAME-024"
       ],
@@ -1831,6 +1993,24 @@
           "at": "2026-12-14T16:24:00.000Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "edited",
+          "changes": [
+            "parentId"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "daily-play"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1842,7 +2022,7 @@
       "status": "todo",
       "priority": "high",
       "owner": "",
-      "parentId": "GAME-000",
+      "parentId": "GAME-040",
       "dependencies": [
         "GAME-040",
         "GAME-012"
@@ -1859,6 +2039,43 @@
           "at": "2026-12-14T16:24:00.000Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "edited",
+          "changes": [
+            "parentId"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "predict"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "GAME-054",
+      "kind": "story",
+      "title": "Magnet Workshop recreation",
+      "description": "Group the deterministic field and movement puzzle work independently from measured recall and attention challenges. Play and puzzle completion do not create measurement evidence.",
+      "status": "todo",
+      "priority": "normal",
+      "owner": "",
+      "parentId": "GAME-000",
+      "dependencies": [],
+      "links": [],
+      "history": [
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "created",
+          "changes": []
         }
       ]
     },
@@ -1870,7 +2087,7 @@
       "status": "todo",
       "priority": "high",
       "owner": "",
-      "parentId": "GAME-000",
+      "parentId": "GAME-054",
       "dependencies": [
         "GAME-014"
       ],
@@ -1886,6 +2103,24 @@
           "at": "2026-12-14T16:24:00.000Z",
           "action": "created",
           "changes": []
+        },
+        {
+          "at": "2026-12-15T11:25:28.500Z",
+          "action": "edited",
+          "changes": [
+            "parentId"
+          ],
+          "previous": {
+            "status": "todo",
+            "owner": "",
+            "priority": "high",
+            "designReferences": [
+              {
+                "kind": "journey",
+                "id": "daily-play"
+              }
+            ]
+          }
         }
       ]
     }
