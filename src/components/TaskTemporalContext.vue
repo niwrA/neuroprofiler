@@ -13,8 +13,8 @@ function awake(e){
 </script>
 <template>
  <details class="research-alternative">
-  <summary>Optional local time and time awake</summary>
-  <p>These details are saved only if you save this task result. Leave either blank if you prefer not to report it. The device timezone is not your verified location.</p>
+  <summary>Optional local time and time awake<span v-if="modelValue.zone!==null||modelValue.minutesSinceWaking!==null"> · selected</span></summary>
+  <p>Saved only with your task result. Leave blank to omit. Device timezone is not verified location.</p>
   <label v-if="zone"><input type="checkbox" v-model="selected"> Use reported device timezone: {{zone}}</label>
   <p v-else>Device timezone unavailable.</p>
   <label>Estimated minutes since you last woke up (optional)
