@@ -1,19 +1,30 @@
 <script setup>
-import {computed,ref,watch} from 'vue'
+import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
+import {LOCAL_PROFILE_STORAGE_KEY} from '../adapters/local-profile-repository.js'
 import {downloadJson} from '../adapters/browser-export.js'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
-const mode=ref('cognitive'),confirmed=ref(false),error=ref(''),notice=ref('')
+const mode=ref('cognitive'),confirmed=ref(false),error=ref(''),notice=ref(''),freshnessTick=ref(0)
 watch([mode,()=>props.revision],()=>{confirmed.value=false;notice.value='';error.value=''},{flush:'sync'})
-const preview=computed(()=>{props.revision;return props.execute('export.portable-preview',{mode:mode.value})})
-const text=computed(()=>JSON.stringify(preview.value,null,2))
+// Storage notifications invalidate only the displayed preview/confirmation; no reload or scope switch.
+const invalidate=()=>{confirmed.value=false;notice.value='';freshnessTick.value++}
+const storageChanged=e=>{if(e.key===null||e.key===LOCAL_PROFILE_STORAGE_KEY){error.value='';invalidate()}}
+onMounted(()=>window.addEventListener('storage',storageChanged))
+onUnmounted(()=>window.removeEventListener('storage',storageChanged))
+const previewResult=computed(()=>{
+ props.revision;freshnessTick.value
+ try{return {value:props.execute('export.portable-preview',{mode:mode.value}),error:''}}
+ catch(e){return {value:null,error:e.message}}
+})
+const preview=computed(()=>previewResult.value.value)
+const text=computed(()=>preview.value?JSON.stringify(preview.value,null,2):'')
 function exportPortable(){
- if(!confirmed.value)return
+ if(!confirmed.value||!preview.value)return
  error.value='';notice.value=''
  try{
   const result=props.execute('export.portable',{mode:mode.value,confirmed:true})
   downloadJson(result,'neuroprofiler-portable-person-model.json')
   confirmed.value=false;notice.value='Portable configuration prepared.'
- }catch(e){error.value=e.message}
+ }catch(e){invalidate();error.value=e.message}
 }
 </script>
 <template>
@@ -27,6 +38,7 @@ function exportPortable(){
    <label><input v-model="mode" type="radio" value="contextual"> Contextual self-reports, appraisals and goals</label>
    <label><input v-model="mode" type="radio" value="combined"> Both</label>
   </fieldset>
+  <template v-if="preview">
   <p v-if="mode!=='contextual'">{{ preview.cognitiveProcesses.filter(p=>p.groups.length).length }} processes with eligible task observations. Unmeasured processes remain explicitly unknown.</p>
   <p v-if="mode!=='cognitive'">{{ preview.contextualSelfReports.settings.length }} settings with substantive reports or chosen goals. This may include personal topics; review before sharing.</p>
   <details>
@@ -35,7 +47,10 @@ function exportPortable(){
   </details>
   <label class="portable-confirm"><input type="checkbox" v-model="confirmed"> I choose to download this selected configuration.</label>
   <button class="primary" :disabled="!confirmed" @click="exportPortable">Download selected configuration</button>
-  <p role="status" v-if="notice">{{ notice }}</p><p role="alert" v-if="error">{{ error }}</p>
+  </template>
+  <p v-else role="alert">{{ previewResult.error }}</p>
+  <button v-if="!preview" class="secondary" disabled>Download unavailable</button>
+  <p role="status" v-if="notice">{{ notice }}</p><p role="alert" v-if="error&&preview">{{ error }}</p>
   <p class="widget-meta">No data is sent to another system by downloading. Results are exploratory, not diagnostic, and not suitable for consequential decisions.</p>
  </section>
 </template>
