@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "kind": "realization",
+  "identity": {
+    "id": "np.portable-consumer",
+    "version": "candidate-497865d"
+  },
+  "name": "Independent portable model consumer — intended, not implemented",
+  "specification": {
+    "workspaceId": "niwra.neuroprofiler",
+    "repository": "niwrA/neuroprofiler",
+    "path": ".capability-studio/workspace.json",
+    "commit": "497865d7275928659cb08483c35d8952ba062709"
+  },
+  "applicationId": "portable-consumer",
+  "channel": "headless",
+  "platform": "independent-runtime",
+  "journeyIds": [
+    "consume-portable"
+  ],
+  "technology": {
+    "exchange": "JSON portable-person-model v1.0.0 / Draft 2020-12",
+    "runtime": "Independent implementation not selected",
+    "hosting": "Not selected or deployed"
+  },
+  "standards": [
+    {
+      "standard": {
+        "id": "np.portable-consumer",
+        "version": "1.0.0"
+      }
+    }
+  ],
+  "exceptions": []
+}

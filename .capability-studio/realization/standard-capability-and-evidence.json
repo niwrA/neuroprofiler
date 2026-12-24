@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "kind": "standard",
+  "identity": {
+    "id": "np.capability-and-evidence",
+    "version": "1.0.0"
+  },
+  "name": "Capability execution and evidence boundaries",
+  "description": "Requirements for independently callable semantic operations; declared candidate requirements, not conformance findings.",
+  "requirements": [
+    {
+      "id": "capability-contract",
+      "title": "Semantic execution",
+      "dimension": "development",
+      "expectation": "Keep typed/versioned capability contracts, execution validation and orchestration independent of renderers. Reject unsupported input; no UI-owned scoring or persistence.",
+      "verification": "Use node --test tests/architecture-fitness.test.js tests/record-commands.test.js tests/workspace-capabilities.test.js with independent invalid input and side-effect assertions."
+    },
+    {
+      "id": "scope-confirm",
+      "title": "Scoped effects",
+      "dimension": "operation",
+      "expectation": "Scope reads to intended subject and require explicit confirmation for writes or disclosure; capability discovery is not authorization. Unknown scope or failed persistence must not publish a committed result.",
+      "verification": "Synthetic local profile switching, stale scope and injected repository failure tests; no personal records."
+    },
+    {
+      "id": "measurement-provenance",
+      "title": "Protocol and evidence boundaries",
+      "dimension": "development",
+      "expectation": "Separate instrument version, protocol, administration variant, consent and response conditions. Changes in modality, timing, content or scoring are distinct versions; missing or declined data is not zero. No clinical or causal conclusions.",
+      "verification": "Compare independent expected response counts and exact version provenance; test interrupted/invalid/declined cases; separately review construct validity and physical device timing."
+    },
+    {
+      "id": "privacy-minimum",
+      "title": "Minimum evidence and exchange",
+      "dimension": "operation",
+      "expectation": "Use synthetic fixture records in development. Preserve purpose-bound data; never export private identity, raw stimuli, free text or biology as portable exchange. Privacy-reduced data is not guaranteed anonymous.",
+      "verification": "Seed synthetic private markers, verify allowlist and absence from export; compare safe withheld/unknown states and no unauthorized transmission."
+    }
+  ]
+}

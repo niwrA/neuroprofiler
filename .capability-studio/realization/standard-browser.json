@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "kind": "standard",
+  "identity": {
+    "id": "np.browser",
+    "version": "1.0.0"
+  },
+  "name": "Browser realization baseline",
+  "description": "Vue browser requirements, with explicit adapters and physical acceptance.",
+  "requirements": [
+    {
+      "id": "ports",
+      "title": "Browser adapters",
+      "dimension": "development",
+      "expectation": "Inject local storage, clock and new IDs; browser DOM, download, speech, performance clock and input devices are adapters. Pure capability/domain execution does not import Vue, DOM or localStorage.",
+      "verification": "Architecture fitness tests, fake clock/repository, browser integrated flow; inspect actual input and timing boundaries."
+    },
+    {
+      "id": "storage",
+      "title": "Local data lifecycle",
+      "dimension": "operation",
+      "expectation": "Browser storage is device/origin local, not authenticated profile separation or cross-device sync. Preserve on failed writes, warn of conflicting storage, separate delete and confirmed export. Do not promise encryption or atomic cross-tab locking.",
+      "verification": "Simulated stale writes and failed storage, switch/delete/reload synthetic profiles; report browser storage inspection and limitations separately."
+    },
+    {
+      "id": "access",
+      "title": "Accessible participant choices",
+      "dimension": "interaction",
+      "expectation": "Keyboard/touch, focus, accessible names, contrast, zoom, reduced motion and responsive layouts must allow voluntary participation. Accommodations changing measurement semantics identify distinct protocol and preserve refusal/unavailable without score.",
+      "verification": "Review real keyboard/screen-reader path, narrow/mobile and zoom/contrast, reduced motion, explicit alternatives, interrupt and no score; device measurements require physical device verification."
+    },
+    {
+      "id": "build-deploy",
+      "title": "Static hosting artifact",
+      "dimension": "deployment",
+      "expectation": "Build one exact source revision using Node and Vite into dist. Azure Static Web Apps hosts static frontend only at this topology; CI/build, preview and observed main deployment remain separate.",
+      "verification": "Record exact Git commit/tree, workflow run/job, artifact digest if emitted, Azure actual run result; verify hosted route separately from preview and unit/browser evidence."
+    }
+  ]
+}

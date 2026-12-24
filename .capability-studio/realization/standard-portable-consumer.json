@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "kind": "standard",
+  "identity": {
+    "id": "np.portable-consumer",
+    "version": "1.0.0"
+  },
+  "name": "Independent portable model consumer",
+  "description": "Intended external application, not an implemented or hosted Neuroprofiler runtime.",
+  "requirements": [
+    {
+      "id": "schema",
+      "title": "Strict local schema validation",
+      "dimension": "development",
+      "expectation": "Accept explicitly supplied versioned portable JSON only; validate against local schema and retain privacy/limitations. Reject unknown versions, unsupported shape and unsafe instructions; do not infer missing values.",
+      "verification": "Independent consumer validates synthetic accepted and rejected documents without importing Neuroprofiler runtime; unsupported version and malformed range refuse."
+    },
+    {
+      "id": "independent",
+      "title": "No runtime dependency or ambient access",
+      "dimension": "operation",
+      "expectation": "A separate application must not require local Neuroprofiler storage, account, identity, network, automatic transfer or permission to other records. A portable snapshot is untrusted data, not a grant.",
+      "verification": "Run with no Neuroprofiler runtime, no network and no stored profile; check no unsolicited outbound transfer or automatic merges."
+    },
+    {
+      "id": "interpretation",
+      "title": "Evidence-aware rendering",
+      "dimension": "presentation",
+      "expectation": "Keep measured descriptive observations, reported preferences, unknown states and nonclinical limits distinct. No consequential diagnosis, ranking or eligibility decisions. Retain protocol strata.",
+      "verification": "Inspect independent synthetic fixture outputs for separate cohorts, withheld data and limitations; no source claims or inferred traits."
+    }
+  ]
+}

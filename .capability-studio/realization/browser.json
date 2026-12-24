@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "kind": "realization",
+  "identity": {
+    "id": "np.browser",
+    "version": "candidate-497865d"
+  },
+  "name": "Neuroprofiler Vue browser — observed source, candidate scope",
+  "specification": {
+    "workspaceId": "niwra.neuroprofiler",
+    "repository": "niwrA/neuroprofiler",
+    "path": ".capability-studio/workspace.json",
+    "commit": "497865d7275928659cb08483c35d8952ba062709"
+  },
+  "applicationId": "neuroprofiler",
+  "channel": "web",
+  "platform": "browser",
+  "journeyIds": [
+    "game-save-memory-observation",
+    "understand",
+    "task-recall",
+    "task-response",
+    "task-pattern",
+    "game-pattern-transfer",
+    "task-acquisition",
+    "task-delayed",
+    "context",
+    "longitudinal",
+    "daily-play",
+    "motivation",
+    "lens",
+    "strategies",
+    "ask",
+    "experiment",
+    "review-trial",
+    "opportunities",
+    "predict",
+    "portable",
+    "profile-management",
+    "scheduled-snapshot",
+    "adaptive-play",
+    "selected-puzzle",
+    "reflect-opportunity",
+    "verify-coverage",
+    "verify-schedule-size",
+    "review-programme",
+    "game-understand-measurement",
+    "game-adaptive-choice",
+    "game-review-evidence",
+    "game-memory-garden",
+    "game-fireflies",
+    "game-memory-garden-challenge",
+    "game-shape-location",
+    "game-review-shape-location",
+    "game-fireflies-challenge"
+  ],
+  "technology": {
+    "ui": "Vue 3",
+    "language": "JavaScript ES modules",
+    "build": "Vite / Node",
+    "runtime": "Browser",
+    "persistence": "Injected local browser storage adapter",
+    "hosting": "Azure Static Web Apps static frontend",
+    "source": "GitHub niwrA/neuroprofiler"
+  },
+  "standards": [
+    {
+      "standard": {
+        "id": "np.capability-and-evidence",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "standard": {
+        "id": "np.browser",
+        "version": "1.0.0"
+      }
+    }
+  ],
+  "exceptions": []
+}
