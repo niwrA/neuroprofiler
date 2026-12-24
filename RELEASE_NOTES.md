@@ -1,5 +1,9 @@
 # Release notes
 
+## Reconciled source evidence (2026-12-24)
+
+The earlier candidate notes below are historical. The reviewed main commit `a7438482d240bf92cdaa8fceb58dab0202d1db2f` incorporated #40 and #47 after the V48 and game increments. The exact equivalent PR checkout tree passed 327 tests, Vite build and Chromium scenarios; main Azure push run [49530001658](https://github.com/niwrA/neuroprofiler/actions/runs/49530001658) independently passed 327 tests, built and reported successful deployment. See [source-pinned reconciliation](docs/development-coordination.md) for precise receipt and limitations. No clinical validation or physical-device acceptance is claimed.
+
 - Completed Magnet Workshop boards distinguish the final attempt’s moves and pushes from the board session’s restarts and undos. No game data is saved.
 
 - Magnet Workshop uses a full-viewport board, readable poles/field rays, animated movement with reduced-motion support, optional in-game help, and three additional progressive puzzles. Existing puzzle rules and no-profile-write behavior are unchanged.
