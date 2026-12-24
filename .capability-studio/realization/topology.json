@@ -1,0 +1,414 @@
+{
+  "workspaceId": "niwra.neuroprofiler",
+  "id": "np.realization-topology",
+  "revision": 1,
+  "repositories": [
+    {
+      "id": "neuroprofiler-repo",
+      "name": "Neuroprofiler source",
+      "locator": "niwrA/neuroprofiler"
+    }
+  ],
+  "realizations": [
+    {
+      "identity": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "applicationId": "neuroprofiler",
+      "name": "Neuroprofiler Vue browser — observed source, candidate scope"
+    },
+    {
+      "identity": {
+        "id": "np.portable-consumer",
+        "version": "candidate-497865d"
+      },
+      "applicationId": "portable-consumer",
+      "name": "Independent portable model consumer — intended, not implemented"
+    }
+  ],
+  "components": [
+    {
+      "id": "np.web",
+      "name": "Vue browser bundle",
+      "kind": "deployable",
+      "responsibility": "Static participant experience, component composition and routing; hosts no personal-data backend.",
+      "repositoryIds": [
+        "neuroprofiler-repo"
+      ]
+    },
+    {
+      "id": "np.application",
+      "name": "Application capabilities",
+      "kind": "logical",
+      "responsibility": "Versioned typed execution, profile scope, confirmation, orchestration. Existing legacy coupling is migration debt.",
+      "repositoryIds": [
+        "neuroprofiler-repo"
+      ]
+    },
+    {
+      "id": "np.domain",
+      "name": "Domain and protocol",
+      "kind": "logical",
+      "responsibility": "Pure domain rules, versioned instrument, measurement and evidence; no browser storage or renderer.",
+      "repositoryIds": [
+        "neuroprofiler-repo"
+      ]
+    },
+    {
+      "id": "np.local-adapters",
+      "name": "Browser platform adapters",
+      "kind": "logical",
+      "responsibility": "Injected local persistence/clock/IDs, user-controlled file download, spoken digits and device conditions; not remote user auth.",
+      "repositoryIds": [
+        "neuroprofiler-repo"
+      ]
+    },
+    {
+      "id": "np.portable-format",
+      "name": "Portable person-model contract",
+      "kind": "logical",
+      "responsibility": "Allowlisted versioned exchange schema; not the source profile or grant of access.",
+      "repositoryIds": [
+        "neuroprofiler-repo"
+      ]
+    },
+    {
+      "id": "np.azure-swa",
+      "name": "Azure Static Web Apps",
+      "kind": "managed-resource",
+      "responsibility": "Configured frontend hosting from repository workflow; actual resource state and deployment observation separate.",
+      "repositoryIds": [
+        "neuroprofiler-repo"
+      ]
+    },
+    {
+      "id": "np.delivery",
+      "name": "GitHub Actions build and deployment",
+      "kind": "delivery-process",
+      "responsibility": "Node verification, browser CI and Azure SWA upload workflow; no API or artifact seal asserted.",
+      "repositoryIds": [
+        "neuroprofiler-repo"
+      ]
+    },
+    {
+      "id": "np.external-consumer",
+      "name": "Independent consumer (intended)",
+      "kind": "logical",
+      "responsibility": "Future independent validation and limited interpretation of explicitly supplied portable data; no implementation repository selected.",
+      "repositoryIds": []
+    }
+  ],
+  "uses": [
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.web"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.domain"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.local-adapters"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.portable-format"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.azure-swa"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.delivery"
+    },
+    {
+      "realization": {
+        "id": "np.portable-consumer",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.portable-format"
+    },
+    {
+      "realization": {
+        "id": "np.portable-consumer",
+        "version": "candidate-497865d"
+      },
+      "componentId": "np.external-consumer"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "web-app",
+      "from": "np.web",
+      "to": "np.application",
+      "kind": "invokes",
+      "purpose": "Participant interaction invokes semantic capability."
+    },
+    {
+      "id": "app-domain",
+      "from": "np.application",
+      "to": "np.domain",
+      "kind": "uses",
+      "purpose": "Application orchestration delegates to domain rules."
+    },
+    {
+      "id": "web-adapter",
+      "from": "np.web",
+      "to": "np.local-adapters",
+      "kind": "uses",
+      "purpose": "Browser provides persistence, time, identity generation, downloads and device input."
+    },
+    {
+      "id": "adapter-app",
+      "from": "np.local-adapters",
+      "to": "np.application",
+      "kind": "uses",
+      "purpose": "Local workspace adapter composes scoped capability runtime with injected storage."
+    },
+    {
+      "id": "domain-format",
+      "from": "np.domain",
+      "to": "np.portable-format",
+      "kind": "publishes",
+      "purpose": "Pure allowlisted projection emits data conforming to exchange contract candidate."
+    },
+    {
+      "id": "consumer-format",
+      "from": "np.external-consumer",
+      "to": "np.portable-format",
+      "kind": "uses",
+      "purpose": "Intended independent validation against locally bundled schema; no automatic transfer."
+    },
+    {
+      "id": "swa-host",
+      "from": "np.azure-swa",
+      "to": "np.web",
+      "kind": "hosts",
+      "purpose": "Configured Azure SWA static frontend."
+    },
+    {
+      "id": "ci-build",
+      "from": "np.delivery",
+      "to": "np.web",
+      "kind": "builds",
+      "purpose": "Verify and Vite build dist from exact source."
+    },
+    {
+      "id": "ci-deploy",
+      "from": "np.delivery",
+      "to": "np.azure-swa",
+      "kind": "deploys",
+      "purpose": "Azure SWA workflow upload; actual result not asserted."
+    }
+  ],
+  "allocations": [
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "profile.list",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "profile.switch",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "game.memory-garden.save-session",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "game.memory-garden.score",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "game.fireflies.score",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "game.fireflies.generate",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "game.shape-location.generate",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "game.shape-location.score",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "export.preview",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.browser",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "export.confirm",
+      "componentId": "np.application"
+    },
+    {
+      "realization": {
+        "id": "np.portable-consumer",
+        "version": "candidate-497865d"
+      },
+      "capabilityId": "export.validate",
+      "componentId": "np.external-consumer"
+    }
+  ],
+  "environments": [
+    {
+      "id": "np.local-browser",
+      "name": "Local browser development (configured)"
+    },
+    {
+      "id": "np.pr-preview",
+      "name": "PR preview workflow (configured, not observed)"
+    },
+    {
+      "id": "np.main-hosting",
+      "name": "Main branch hosting workflow (configured, not observed)"
+    }
+  ],
+  "placements": [
+    {
+      "id": "local-web",
+      "environmentId": "np.local-browser",
+      "componentId": "np.web",
+      "kind": "deployed",
+      "settings": [
+        {
+          "key": "basis",
+          "value": "Local Vite dev command; intended, not observed"
+        }
+      ]
+    },
+    {
+      "id": "np.pr-preview-web",
+      "environmentId": "np.pr-preview",
+      "componentId": "np.web",
+      "kind": "deployed",
+      "settings": [
+        {
+          "key": "basis",
+          "value": "Configured deployment target, not a live deployment observation"
+        },
+        {
+          "key": "outputDirectory",
+          "value": "dist"
+        }
+      ]
+    },
+    {
+      "id": "np.pr-preview-host",
+      "environmentId": "np.pr-preview",
+      "componentId": "np.azure-swa",
+      "kind": "provisioned",
+      "settings": [
+        {
+          "key": "basis",
+          "value": "Workflow declares static host; resource state not queried"
+        },
+        {
+          "key": "apiLocation",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "id": "np.main-hosting-web",
+      "environmentId": "np.main-hosting",
+      "componentId": "np.web",
+      "kind": "deployed",
+      "settings": [
+        {
+          "key": "basis",
+          "value": "Configured deployment target, not a live deployment observation"
+        },
+        {
+          "key": "outputDirectory",
+          "value": "dist"
+        }
+      ]
+    },
+    {
+      "id": "np.main-hosting-host",
+      "environmentId": "np.main-hosting",
+      "componentId": "np.azure-swa",
+      "kind": "provisioned",
+      "settings": [
+        {
+          "key": "basis",
+          "value": "Workflow declares static host; resource state not queried"
+        },
+        {
+          "key": "apiLocation",
+          "value": "none"
+        }
+      ]
+    }
+  ]
+}
