@@ -3,6 +3,7 @@ import {useActivityGuard} from '../experience/use-activity-guard.js'
 import ActivityNotice from './ActivityNotice.vue'
 import ActivityHeader from './ActivityHeader.vue'
 import TaskTemporalContext from './TaskTemporalContext.vue'
+import StartRetentionChoice from './StartRetentionChoice.vue'
 import {computed,ref,watch,nextTick,onMounted,onBeforeUnmount} from 'vue'
 import {localEnglishVoices,speakDigit} from '../adapters/spoken-digits.js'
 const props=defineProps({execute:{type:Function,required:true},revision:Number,guided:{type:Object,default:null}})
@@ -53,7 +54,7 @@ function start(){
  const administration={renderer:'vue-digit-recall-v1',responseMethod:responseMethod.value,...(variant.value.modality==='auditory'?{voice:voice?.voiceURI||'',language:voice?.lang||''}:{})}
  const preTaskLink=linkEnabled.value&&(momentId.value||physiologyId.value)?{version:linkOptions.value.version,momentId:momentId.value||null,physiologyId:physiologyId.value||null}:null
  const next=call('recall.start',{variantId:variantId.value,administration,confirmed:true,...(temporalDraft.value.zone!==null||temporalDraft.value.minutesSinceWaking!==null?{temporalContext:{...temporalDraft.value}}:{}),...(retainStart.value&&variant.value.modality==='visual'?{recordExposure:true}:{}),...(preTaskLink?{preTaskLink}:{})})
- if(next){retainStart.value=false;temporalDraft.value={zone:null,minutesSinceWaking:null};sessionVoice=variant.value.modality==='auditory'?voice:null;session.value=next;response.value=[];effort.value='not_reported';notice.value='';played.value=false;deliveryFailed.value=false}
+ if(next){linkEnabled.value=false;momentId.value='';physiologyId.value='';retainStart.value=false;temporalDraft.value={zone:null,minutesSinceWaking:null};sessionVoice=variant.value.modality==='auditory'?voice:null;session.value=next;response.value=[];effort.value='not_reported';notice.value='';played.value=false;deliveryFailed.value=false}
 }
 function action(id,extra={}){
  const current=session.value
@@ -121,15 +122,15 @@ onBeforeUnmount(()=>{alive=false;aborter?.abort();speech?.removeEventListener?.(
    <p v-if="variant.modality==='visual'">If you rely on spoken output to perceive digits, choose the spoken protocol instead. Changing the stimulus modality changes the protocol.</p>
    <div v-else><label>Local English speech voice<select v-model="voiceId"><option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }} ({{ v.lang }})</option></select></label><p v-if="!voices.length" role="status">No local English speech voice is available in this browser. You can try another device or choose visual digits if accessible to you.</p><p v-else>Use a comfortable listening volume. Audio comes from the browser's local voice; the application does not record your voice.</p></div>
    <label>How will you answer?<select v-model="responseMethod"><option value="not_reported">Not reported</option><option value="keyboard">Keyboard</option><option value="touch">Touch</option><option value="mouse">Mouse</option><option value="mixed">Mixed</option><option value="other">Other</option></select></label>
-   <details class="research-alternative"><summary>Optional pre-task physiological context</summary><p>You can explicitly link recent reports that describe your conditions before this task. Nothing is selected automatically. Links retain source identifiers, not copies of observations. Reports must be from the preceding {{ linkOptions.windowMinutes }} minutes at task start.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label>
+   <details class="research-alternative"><summary>Optional pre-task physiological context<span v-if="linkEnabled&&(momentId||physiologyId)"> · selected</span></summary><p>Optional links to existing reports (last {{ linkOptions.windowMinutes }} minutes). Nothing is selected by default; links, not copies, are saved with the result.</p><label><input type="checkbox" v-model="linkEnabled" @change="refreshLinks" /> Link existing observations</label>
     <template v-if="linkEnabled"><button type="button" class="secondary" @click="refreshLinks">Refresh available observations</button>
      <label for="recall-pre-moment">Earlier momentary check-in</label><select id="recall-pre-moment" v-model="momentId"><option value="">Do not link</option><option v-for="r in linkOptions.moments" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select>
      <label for="recall-pre-physiology">Earlier physiological observation</label><select id="recall-pre-physiology" v-model="physiologyId"><option value="">Do not link</option><option v-for="r in linkOptions.physiology" :key="r.id" :value="r.id">{{ reportLabel(r) }}</option></select>
      <p v-if="linkConflict" role="status">Choose observations from the same reported setting, or link just one.</p><p v-if="!linkOptions.moments.length&&!linkOptions.physiology.length">No available recent reports. You can continue without linking.</p>
     </template></details>
    <TaskTemporalContext v-model="temporalDraft" />
-   <label v-if="variant.modality==='visual'"><input type="checkbox" v-model="retainStart"> Keep a local start marker for practice history, even if I discard this attempt or delete the result. No answers are retained by the marker; clear markers in Measurement programmes.</label>
-    <button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Learn about thinking activities</button><button class="secondary" @click="emit('response')">Try response speed tasks</button>
+   <StartRetentionChoice v-if="variant.modality==='visual'" v-model="retainStart" description-id="recall-start-retention-info" />
+    <p class="widget-meta">Starting does not save answers. Choose Save at the end, or discard the attempt.</p><button ref="startButton" class="primary" :disabled="(variant.modality==='auditory'&&!voiceId)||(linkEnabled&&linkConflict)" @click="start">Start practice</button><button class="secondary" @click="emit('cognition')">Learn about thinking activities</button><button class="secondary" @click="emit('response')">Try response speed tasks</button>
   </div>
   <div v-else class="dashboard-widget recall-task" @keydown="editResponseKey">
    <p role="status">{{ session.practice?'Practice':'Trial '+(session.trial-1)+' of '+(session.totalTrials-1) }} · {{ label(session.variantId) }}</p>

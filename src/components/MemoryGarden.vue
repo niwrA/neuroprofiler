@@ -97,7 +97,7 @@ function finish(){
  }catch(e){error.value=e.message}
 }
 function cancelSession(){if(round.value&&!saved.value&&(active.value||pending.value))props.execute('memory-garden.cancel',{sessionId:round.value.id,confirmed:true})}
-function reset(useSuggestion=false){clearTiming();try{cancelSession()}catch(e){error.value=e.message;return false}if(useSuggestion&&suggestion.value)load.value=suggestion.value.objectCount;phase.value='setup';round.value=null;selected.value=[];result.value=null;suggestion.value=null;saved.value=false;consent.value=false;error.value='';momentId.value='';physiologyId.value='';contextChoices();focusHeading();return true}
+function reset(useSuggestion=false){clearTiming();try{cancelSession()}catch(e){error.value=e.message;return false}if(useSuggestion&&suggestion.value)load.value=suggestion.value.objectCount;phase.value='setup';round.value=null;selected.value=[];result.value=null;suggestion.value=null;saved.value=false;consent.value=false;error.value='';measure.value=false;withZone.value=false;awake.value='';momentId.value='';physiologyId.value='';contextChoices();focusHeading();return true}
 function done(){if(reset())emit('done')}
 function save(){try{props.execute('memory-garden.save',{sessionId:round.value.id,consent:consent.value});saved.value=true;error.value='';refreshHistory()}catch(e){error.value=e.message}}
 function remove(id){if(!window.confirm('Delete this saved round from this device?'))return;try{props.execute('memory-garden.delete',{id,confirmed:true});refreshHistory();error.value=''}catch(e){error.value=e.message}}
@@ -118,8 +118,9 @@ onBeforeUnmount(()=>{clearTiming();try{cancelSession()}catch{}document.removeEve
    </div>
    <p v-if="loadNotice" role="status" class="widget-meta">{{loadNotice}}</p>
    <label class="memory-consent"><input type="checkbox" v-model="measure"> Let me save this round as an observation</label>
-   <p class="widget-meta">Optional. Play without saving, or choose to save your result afterwards. No time limit for choosing squares.</p>
+   <p class="widget-meta">Optional, for this round only. This enables the later Save choice; nothing is saved unless you also confirm at the end. No time limit for choosing squares.</p>
    <details v-if="measure" class="participant-disclosure"><summary>Optional context</summary>
+    <p class="widget-meta">These optional details are saved only with a separately confirmed result.</p>
     <div class="memory-context">
      <label>Planned input method <select v-model="method"><option value="not_reported">Not reported</option><option value="keyboard">Keyboard</option><option value="touch">Touch</option><option value="mouse">Mouse</option><option value="mixed">Mixed</option></select></label>
      <label class="memory-consent"><input type="checkbox" v-model="withZone"> Include device timezone at start</label>

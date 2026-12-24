@@ -576,13 +576,13 @@ onMounted(()=>{
 
       <AboutView v-else-if="screen==='about'" @assess="startJourney" />
 
-      <MethodView v-else-if="screen==='method'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @navigate="go" @export="exportProfile" @reset="resetLocal" />
+      <MethodView v-else-if="screen==='method'" :key="activeProfileId" :execute="executeCapability" :revision="workspaceRevision" @navigate="go" @export="exportProfile" @export-raw="exportResearchRecords" @reset="resetLocal" />
     </main>
 
     <footer v-if="screen !== 'assessment'">
       <button class="brand" @click="go('home')"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>neuroprofile</span></button>
       <p>Explore your experiences and observations, on your own terms.</p>
-      <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy &amp; portable profile</button><button @click="exportProfile">Export</button></div>
+      <div><button @click="go('about')">What it’s for</button><button @click="go('method')">Methodology</button><button @click="go('method')">Privacy &amp; portable profile</button><button @click="exportProfile">Download summary</button></div>
       <small>Exploratory, not diagnostic · Personal understanding workspace</small>
     </footer>
 
