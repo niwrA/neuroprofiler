@@ -1,16 +1,18 @@
 <script setup>
-import {computed,ref} from 'vue'
+import {computed,ref,watch} from 'vue'
 import {downloadJson} from '../adapters/browser-export.js'
 const props=defineProps({execute:{type:Function,required:true},revision:Number})
-const mode=ref('cognitive'),error=ref(''),notice=ref('')
+const mode=ref('cognitive'),confirmed=ref(false),error=ref(''),notice=ref('')
+watch([mode,()=>props.revision],()=>{confirmed.value=false;notice.value='';error.value=''},{flush:'sync'})
 const preview=computed(()=>{props.revision;return props.execute('export.portable-preview',{mode:mode.value})})
 const text=computed(()=>JSON.stringify(preview.value,null,2))
 function exportPortable(){
+ if(!confirmed.value)return
  error.value='';notice.value=''
  try{
   const result=props.execute('export.portable',{mode:mode.value,confirmed:true})
   downloadJson(result,'neuroprofiler-portable-person-model.json')
-  notice.value='Portable configuration prepared.'
+  confirmed.value=false;notice.value='Portable configuration prepared.'
  }catch(e){error.value=e.message}
 }
 </script>
@@ -18,7 +20,7 @@ function exportPortable(){
  <section class="dashboard-widget portable-profile-export" aria-labelledby="portable-profile-title">
   <p class="eyebrow">Interoperable person model</p>
   <h2 id="portable-profile-title">Take your model with you</h2>
-  <p>Prepare a standalone versioned JSON configuration for another application or assistant. This is separate from the private backup. Direct identifiers, exact dates, notes, raw task responses and biological reports are excluded. Your characteristics may still be sensitive or recognizable.</p>
+  <p>Choose a reduced export for another application. It excludes direct identifiers, exact dates, notes, raw responses and biological reports. It is not guaranteed anonymous.</p>
   <fieldset>
    <legend>Choose what to include</legend>
    <label><input v-model="mode" type="radio" value="cognitive"> Cognitive task summaries</label>
@@ -31,7 +33,8 @@ function exportPortable(){
    <summary>Inspect the complete export before sharing</summary>
    <pre tabindex="0" aria-label="Portable JSON preview">{{ text }}</pre>
   </details>
-  <button class="primary" @click="exportPortable">Download selected configuration</button>
+  <label class="portable-confirm"><input type="checkbox" v-model="confirmed"> I choose to download this selected configuration.</label>
+  <button class="primary" :disabled="!confirmed" @click="exportPortable">Download selected configuration</button>
   <p role="status" v-if="notice">{{ notice }}</p><p role="alert" v-if="error">{{ error }}</p>
   <p class="widget-meta">No data is sent to another system by downloading. Results are exploratory, not diagnostic, and not suitable for consequential decisions.</p>
  </section>
@@ -42,4 +45,5 @@ fieldset label{display:flex;gap:.6rem;align-items:baseline}
 fieldset input{flex-shrink:0}
 pre{max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:.75rem}
 .portable-profile-export{min-width:0}
+.portable-confirm{display:flex;align-items:center;gap:.55rem;min-height:44px;margin:.5rem 0}
 </style>
