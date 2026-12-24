@@ -1140,5 +1140,74 @@ try{
   await visible(page.getByRole('region',{name:'Discover activities'}));
   assert.deepEqual(await data(),before);
  });
+ await check('private exports refuse stale two-tab scope after switch, reset or removed storage; no write fence is rebound',async()=>{
+  for(const change of ['switch','reset','remove']){
+   const isolated=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});
+   try{
+    const stale=await isolated.newPage(),other=await isolated.newPage();
+    const localErrors=[];for(const tab of [stale,other]){tab.setDefaultTimeout(10000);tab.on('pageerror',e=>localErrors.push(e.message));tab.on('dialog',d=>d.accept())}
+    // Reset case deliberately loses delivery of the UI storage notification; the export itself must still fail closed.
+    if(change==='reset')await stale.addInitScript(()=>window.addEventListener('storage',e=>e.stopImmediatePropagation(),{capture:true}));
+    const bytes=tab=>tab.evaluate(()=>localStorage.getItem('neuroprofile-profiles-v01'));
+    const method=tab=>tab.getByRole('button',{name:'Privacy & portable profile',exact:true}).click();
+    const openProfile=async(tab,name)=>{await tab.locator('.profile-trigger').click();await tab.locator('.profile-menu button').filter({hasText:name}).click()};
+    await stale.goto(origin);await visible(stale.locator('.personal-dashboard'));
+    await stale.getByRole('button',{name:'Explore first',exact:true}).click();
+    const first=JSON.parse(await bytes(stale));const firstProfile=first.profiles.find(p=>p.id===first.activeProfileId);
+    await stale.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
+    await stale.locator('.quick-capture fieldset select').first().selectOption('level_3');
+    await stale.locator('.quick-capture input[type=checkbox]').check();
+    await stale.getByRole('button',{name:'Save moment',exact:true}).click();
+    await visible(stale.getByText('Moment saved locally.',{exact:true}));
+    if(change==='switch'){
+     await stale.locator('.profile-trigger').click();await stale.getByRole('button',{name:'Add profile'}).click();
+     const dialog=stale.getByRole('dialog',{name:'Add profile'});await dialog.getByLabel('Profile name').fill('Synthetic alternate');await dialog.getByRole('button',{name:'Create profile'}).click();
+     await openProfile(stale,firstProfile.name);
+    }
+    await other.goto(origin);await visible(other.locator('.personal-dashboard'));
+    await method(stale);
+    const portable=stale.getByRole('region',{name:'Take your model with you'}),raw=stale.getByRole('button',{name:'Export private observation records',exact:true}),summary=stale.getByRole('button',{name:'Download private summary',exact:true});
+    const consent=portable.getByRole('checkbox',{name:'I choose to download this selected configuration.'}),download=portable.getByRole('button',{name:'Download selected configuration'});
+    const original=await bytes(stale);
+    if(change==='switch'){
+     const rawEvent=stale.waitForEvent('download');await raw.click();const rawFile=await rawEvent;
+     const rawJson=JSON.parse(await readFile(await rawFile.path(),'utf8'));assert.equal(rawJson.profileId,firstProfile.id);assert.equal(rawJson.dynamicMoments.length,1);
+     const summaryEvent=stale.waitForEvent('download');await summary.click();await summaryEvent;
+     await consent.check();const portableEvent=stale.waitForEvent('download');await download.click();await portableEvent;
+     assert.equal(await bytes(stale),original,'normal exports do not write');
+    }
+    await portable.getByText('Inspect the complete export before sharing',{exact:true}).click();await visible(portable.locator('pre'));await consent.check();assert.equal(await download.isEnabled(),true);
+    let staleDownloads=0;stale.on('download',()=>staleDownloads++);
+    if(change==='switch')await openProfile(other,'Synthetic alternate');
+    else if(change==='reset'){await method(other);await other.getByRole('button',{name:'Erase all local profiles',exact:true}).click();}
+    else await other.evaluate(()=>localStorage.removeItem('neuroprofile-profiles-v01'));
+    const currentBytes=await bytes(other);assert.notEqual(currentBytes,original);
+    if(change==='reset'){assert.equal(await consent.isChecked(),true);await download.click();}
+    await visible(portable.getByRole('alert').filter({hasText:'Reload this page before exporting'}));
+    assert.equal(await portable.locator('pre').count(),0);
+    assert.equal(await consent.count(),0);
+    await visible(portable.getByRole('button',{name:'Download unavailable'}));
+    assert.equal(await portable.getByRole('button',{name:'Download unavailable'}).isEnabled(),false);
+    await raw.click();await visible(stale.locator('main > [role=alert]').filter({hasText:'Reload this page before exporting'}));
+    await summary.click();await visible(stale.locator('main > [role=alert]').filter({hasText:'Reload this page before exporting'}));
+    await stale.waitForTimeout(100);assert.equal(staleDownloads,0);
+    assert.equal(await bytes(stale),currentBytes);
+    await stale.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Today',exact:true}).click();
+    await stale.getByRole('button',{name:'Check in: record a moment',exact:true}).click();
+    await stale.locator('.quick-capture fieldset select').first().selectOption('level_3');
+    await stale.locator('.quick-capture input[type=checkbox]').check();
+    await stale.getByRole('button',{name:'Save moment',exact:true}).click();
+    await visible(stale.locator('.quick-capture [role=alert]').filter({hasText:'another tab'}));
+    assert.equal(await bytes(stale),currentBytes,'refused export did not enable a stale write');
+    if(change!=='remove'){
+     await stale.reload();await visible(stale.locator('.personal-dashboard'));await method(stale);
+     const freshEvent=stale.waitForEvent('download');await stale.getByRole('button',{name:'Export private observation records',exact:true}).click();const freshFile=await freshEvent;
+     const fresh=JSON.parse(await readFile(await freshFile.path(),'utf8'));
+     assert.equal(fresh.profileId,JSON.parse(currentBytes).activeProfileId);assert.equal(fresh.dynamicMoments.length,0);
+    }
+    assert.deepEqual(localErrors,[]);
+   }finally{await isolated.close()}
+  }
+ });
  assert.deepEqual(errors,[],'Uncaught browser errors');console.log('All browser scenarios passed');
 }finally{await browser?.close();server.kill()}

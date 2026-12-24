@@ -106,3 +106,44 @@ test('discoverable instrument and context preview queries are independent of pre
  assert.ok(w.execute('observation.instrument').contexts.some(c=>c.id==='work'));
  assert.throws(()=>w.execute('profile.preview-contexts',{intake:{...definition.intake,workType:'invalid'}}));
 });
+
+const personalExportRequests=[
+ ['export.summary',{}],
+ ['export.raw',{confirmed:true}],
+ ['export.portable-preview',{mode:'combined'}],
+ ['export.portable',{mode:'combined',confirmed:true}]
+];
+test('personal exports refuse stale profile bytes after another workspace switches, resets or removes the key, without rebinding the write fence',()=>{
+ const key='neuroprofile-profiles-v01';
+ for(const change of ['switch','reset','remove']){
+  const f=fixture(),stale=f.workspace;record(stale);
+  const old=stale.snapshot(),before=f.bytes.get(key);
+  for(const [id,input] of personalExportRequests)assert.ok(stale.execute(id,input));
+  assert.equal(f.bytes.get(key),before,'exporting did not persist anything');
+  const current=f.create();
+  if(change==='switch')current.execute('profiles.create',{name:'Current profile'});
+  else if(change==='reset')current.execute('profiles.reset',{name:'Reset profile',confirmed:true});
+  else f.bytes.delete(key);
+  const latest=f.bytes.get(key);
+  for(const [id,input] of personalExportRequests)assert.throws(()=>stale.execute(id,input),/changed in another tab.*Reload.*no file/);
+  assert.throws(()=>record(stale),/another tab/);
+  assert.equal(f.bytes.get(key),latest,'a failed export never adopts/rebinds storage or resurrects records');
+  assert.deepEqual(stale.snapshot(),old);
+  if(change!=='remove'){
+   assert.equal(current.execute('export.raw',{confirmed:true}).profileId,current.snapshot().activeProfile.id);
+   assert.equal(current.execute('export.raw',{confirmed:true}).dynamicMoments.length,0);
+  }
+ }
+});
+test('captured freshness is nonmutating and cannot be rebound by another read; unavailable storage fails closed',()=>{
+ const f=fixture(),key='neuroprofile-profiles-v01';
+ const old=f.bytes.get(key);
+ let unavailable=false;
+ const storage={getItem:k=>{if(unavailable)throw Error('denied');return f.bytes.get(k)??null},setItem:(k,v)=>f.bytes.set(k,v),removeItem:k=>f.bytes.delete(k)};
+ const repository=createLocalProfileRepository(storage);
+ repository.read();const captured=repository.captureFreshness();captured();
+ f.bytes.set(key,old+' ');
+ repository.read();assert.throws(()=>captured(),/another tab/);
+ const latest=repository.captureFreshness();latest();
+ unavailable=true;assert.throws(()=>latest(),/could not be checked.*no file/);
+});

@@ -209,7 +209,9 @@ function openResearchCheckin(contextId=selectedContext.value){
 const downloadResearchJson=downloadJson
 function exportResearchRecords() {
   if (!confirm('Export raw local research records? This file includes exact timestamps, answers, conditions and any notes. Share it only if you choose to.')) return
-  downloadResearchJson(executeCapability('export.raw',{confirmed:true}), 'neuroprofiler-private-research-records.json')
+  profileError.value=''
+  try{downloadResearchJson(executeCapability('export.raw',{confirmed:true}), 'neuroprofiler-private-research-records.json')}
+  catch(e){profileError.value=e.message; savedNotice.value=''}
 }
 const contextAssessmentId = ref('work')
 const lastCompletedContextId = ref('')
@@ -467,9 +469,12 @@ function resetLocal(){
  }
 }
 function exportProfile(){
- const payload=executeCapability('export.summary')
- downloadJson(payload,'neuroprofile-'+payload.createdDate+'.json')
- savedNotice.value='Private summary exported'
+ profileError.value=''
+ try{
+  const payload=executeCapability('export.summary')
+  downloadJson(payload,'neuroprofile-'+payload.createdDate+'.json')
+  savedNotice.value='Private summary exported'
+ }catch(e){profileError.value=e.message;savedNotice.value=''}
 }
 
 function openStat(stat) { detailStat.value = stat }

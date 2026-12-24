@@ -8,10 +8,12 @@ import {initializeProfiles,hydrateProfileView,availableContextsFor,normalizeColl
 const clone=value=>JSON.parse(JSON.stringify(value));
 const patchKeys=new Set(['scores','answers','observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','memoryGardenRecords','recallRecords','responseRecords','patternRecords','learningRecords','longitudinalProgrammes','anchorExposureStarts','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords','dashboardPreferences','interactionPreferences','contextIntake','contextAnswers','contextScores','contextWeights','contextSetupCompleted','completed']);
 const appendablePilotCollections=new Set(['memoryGardenRecords','recallRecords','responseRecords','patternRecords','learningRecords','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords']);
+const personalExports=new Set(['export.summary','export.raw','export.portable-preview','export.portable']);
 const collections=['observations','contextSessions','assessmentAdministrations','researchSessions','facetSessions','dynamicMoments','observationPlans','memoryGardenRecords','recallRecords','responseRecords','patternRecords','learningRecords','longitudinalProgrammes','anchorExposureStarts','inquiryRecords','explorationRecords','physiologyRecords','endocrineRecords'];
 export function createLocalWorkspace({repository,initialName,newProfileId,clock=()=>new Date().toISOString()}){
  if(typeof newProfileId!=='function'||typeof clock!=='function'||!repository)throw TypeError('Workspace ports required');
  let collection=initializeProfiles(repository,{now:clock(),newId:newProfileId(),name:initialName});
+ let checkExportFreshness=repository.captureFreshness?.();
  let revision=0,scopeRevision=0,warning='';
  let raw=collection.profiles.find(p=>p.id===collection.activeProfileId),view=hydrateProfileView(raw);
  function readActive(){
@@ -24,6 +26,7 @@ export function createLocalWorkspace({repository,initialName,newProfileId,clock=
   const scopeChanged=raw.id!==nextRaw.id||type==='reset';
   // Hydrate before writing so invalid data cannot publish a partially updated view.
   repository.write(prepared);
+  checkExportFreshness=repository.captureFreshness?.();
   collection=prepared;raw=nextRaw;view=nextView;revision++;
   if(scopeChanged)scopeRevision++;
   warning='';
@@ -58,5 +61,15 @@ export function createLocalWorkspace({repository,initialName,newProfileId,clock=
   // A UI never receives raw records just to render a header or settings.
   return clone({revision,scopeRevision,warning,activeProfile:{id:raw.id,name:raw.name,completed:Boolean(raw.completed)},compareProfileIds:collection.compareProfileIds,contextIntake:view.contextIntake,contextWeights:view.contextWeights,contextScores:view.contextScores,contextSetupCompleted:view.contextSetupCompleted,scores:view.scores,dashboardPreferences:view.dashboardPreferences,interactionPreferences:view.interactionPreferences});
  }
- return Object.freeze({execute:api.execute,describe:api.describe,momentInstrument:api.momentInstrument,snapshot,revision:()=>revision});
+ function execute(id,input={}){
+  if(!personalExports.has(id))return api.execute(id,input);
+  if(!checkExportFreshness)throw Error('Local workspace freshness is unavailable. Reload this page before exporting; no file was created.');
+  // Check before deriving private data and again before returning it to the caller.
+  // This is a conservative current-byte check, not an atomic inter-tab lock.
+  checkExportFreshness();
+  const result=api.execute(id,input);
+  checkExportFreshness();
+  return result;
+ }
+ return Object.freeze({execute,describe:api.describe,momentInstrument:api.momentInstrument,snapshot,revision:()=>revision});
 }
